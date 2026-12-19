@@ -13,7 +13,7 @@ local Body = Root.Body
 local Pelvis = Body.Pelvis
 local Torso = Pelvis.Torso
 local Neck = Torso.NeckJoint
-local Head = Root.Head
+local Head = Neck.Head
 
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
@@ -46,7 +46,7 @@ Root.LeftArm.Hand_L.LeftItemPivot:setScale(0.8, 0.8, 0.8)
 -- to the vanilla head pivot without shifting the neck itself.
 --------------------------------------------------
 
-squapi.smoothHead:new({Head}, 1, 0.1, 1, false)
+squapi.smoothHead:new({Neck}, 1, 0.1, 1, false)
 
 --------------------------------------------------
 -- FLOPPY EAR CHAINS
