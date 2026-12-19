@@ -262,12 +262,17 @@ events.RENDER:register(function(delta)
     -- Give the root a raised pivot so a cartwheel rotates around the torso,
     -- not around the feet. Restore the normal pivot after the move.
     if flip > 0 then
-        -- Cartwheel: add a little rabbit-like spring before and through the roll.
+        -- A lively rabbit-jester cartwheel with a springy takeoff and landing.
         Root:setOffsetPivot(0, 12, 0)
-        local lift = math.sin(gestureProgress * math.pi) * 14
-            + math.abs(math.sin(gestureProgress * math.pi * 3)) * 2.2
+        local lift = math.sin(gestureProgress * math.pi) * 17
+            + math.abs(math.sin(gestureProgress * math.pi * 3)) * 3.5
+            + math.sin(gestureProgress * math.pi * 2) * 1.5
         Root:setPos(rootBasePos[1], rootBasePos[2] + lift, rootBasePos[3])
-        Root:setOffsetRot(vec(0, 0, spinProgress * 360))
+        Root:setOffsetRot(vec(
+            math.sin(gestureProgress * math.pi * 2) * 9,
+            math.sin(gestureProgress * math.pi * 2) * 7,
+            spinProgress * 360
+        ))
     elseif tumble > 0 then
         -- Forward somersault with a soft, bouncy takeoff and landing.
         Root:setOffsetPivot(0, 12, 0)
@@ -303,6 +308,8 @@ events.RENDER:register(function(delta)
     -- Each ball travels hand-to-hand, then returns the other way. The
     -- two-way arc avoids snapping back to the first hand at the end.
     local function tossBall(item, offset)
+        -- Space the balls across the full out-and-back cycle. This makes
+        -- neighbouring balls travel in opposite directions at the same time.
         local phase = (ticks * 0.045 + offset) % 2
         local progress = phase <= 1 and phase or (2 - phase)
         local x = phase <= 1 and (-5 + progress * 10) or (5 - progress * 10)
@@ -310,8 +317,8 @@ events.RENDER:register(function(delta)
         item:setPos(x, y, -8)
     end
     tossBall(juggleCubeA, 0)
-    tossBall(juggleCubeB, 1 / 3)
-    tossBall(juggleCubeC, 2 / 3)
+    tossBall(juggleCubeB, 2 / 3)
+    tossBall(juggleCubeC, 4 / 3)
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
     local tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
@@ -321,8 +328,16 @@ events.RENDER:register(function(delta)
         tailYaw + tailIdle, tailYaw * 0.45 + tailFlick))
 
     -- Tiny ear asymmetry helps the occasional gesture read as an expression.
-    Head.Ear_L:setOffsetRot(vec(juggle * 2 - bow * 1.5 + tumble * 2, 0, -juggle * 3))
-    Head.Ear_R:setOffsetRot(vec(juggle * 2 - bow * 1.5 + tumble * 2, 0, juggle * 3))
+    Head.Ear_L:setOffsetRot(vec(
+        juggle * 2 - bow * 1.5 + tumble * 2 + flip * math.sin(gestureProgress * math.pi * 4) * 13,
+        0,
+        -juggle * 3 - flip * 10
+    ))
+    Head.Ear_R:setOffsetRot(vec(
+        juggle * 2 - bow * 1.5 + tumble * 2 - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13,
+        0,
+        juggle * 3 + flip * 10
+    ))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
     -- they are gliding. The feet pivot at the ankle; each sole stays parented
@@ -393,15 +408,17 @@ events.RENDER:register(function(delta)
 
     LeftArm:setOffsetRot(vec(
         -rightStep * armSwing - armLift + leftAttack + swimLeft
-            + juggle * (44 + math.sin(ticks * 0.42) * 5) - tumble * 12,
+            + juggle * (44 + math.sin(ticks * 0.42) * 5) - tumble * 12
+            + flip * (18 + math.sin(gestureProgress * math.pi * 4) * 12),
         armSway + leftAttackYaw,
-        leftStep * armRoll + leftAttackRoll - tumble * 72
+        leftStep * armRoll + leftAttackRoll - tumble * 72 - flip * 48
     ))
     RightArm:setOffsetRot(vec(
         -leftStep * armSwing - armLift + rightAttack + swimRight
-            + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12,
+            + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12
+            + flip * (18 + math.sin(gestureProgress * math.pi * 4 + 1.1) * 12),
         -armSway + rightAttackYaw,
-        -rightStep * armRoll + rightAttackRoll + tumble * 72
+        -rightStep * armRoll + rightAttackRoll + tumble * 72 + flip * 48
     ))
     LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, 0))
     RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, 0))
