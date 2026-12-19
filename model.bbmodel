@@ -10855,7 +10855,30 @@
               "children": [
                 "701835fe-8339-4e7f-919d-363e629e9070",
                 "6d21e04f-e33d-4fac-9854-3ba02965cae6",
-                "00e74a44-3940-4016-9492-48bd4e68f89a"
+                "00e74a44-3940-4016-9492-48bd4e68f89a",
+                {
+                  "name": "LeftItemPivot",
+                  "origin": [
+                    -4.44,
+                    12.83,
+                    0
+                  ],
+                  "rotation": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "color": 0,
+                  "uuid": "f10ba382-c69c-943d-a8e9-347ee216f576",
+                  "export": true,
+                  "mirror_uv": false,
+                  "isOpen": true,
+                  "locked": false,
+                  "visibility": true,
+                  "autouv": 0,
+                  "selected": false,
+                  "children": []
+                }
               ]
             }
           ]
@@ -10933,7 +10956,30 @@
               "children": [
                 "26cc1534-f121-4a1c-8aad-183d7bf1c345",
                 "1862dd7a-9b84-4af0-a3f4-e4199b8be147",
-                "baa8ce1b-e946-4448-b2c3-63ea39e19177"
+                "baa8ce1b-e946-4448-b2c3-63ea39e19177",
+                {
+                  "name": "RightItemPivot",
+                  "origin": [
+                    4.44,
+                    12.83,
+                    0
+                  ],
+                  "rotation": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "color": 0,
+                  "uuid": "9349a24a-be73-91a3-e52f-d4e79edb1ac8",
+                  "export": true,
+                  "mirror_uv": false,
+                  "isOpen": true,
+                  "locked": false,
+                  "visibility": true,
+                  "autouv": 0,
+                  "selected": false,
+                  "children": []
+                }
               ]
             }
           ]
@@ -11067,52 +11113,6 @@
               ]
             }
           ]
-        },
-        {
-          "name": "LeftItemPivot",
-          "origin": [
-            -4.44,
-            12.83,
-            0
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "color": 0,
-          "uuid": "f10ba382-c69c-943d-a8e9-347ee216f576",
-          "export": true,
-          "mirror_uv": false,
-          "isOpen": true,
-          "locked": false,
-          "visibility": true,
-          "autouv": 0,
-          "selected": false,
-          "children": []
-        },
-        {
-          "name": "RightItemPivot",
-          "origin": [
-            4.44,
-            12.83,
-            0
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "color": 0,
-          "uuid": "9349a24a-be73-91a3-e52f-d4e79edb1ac8",
-          "export": true,
-          "mirror_uv": false,
-          "isOpen": true,
-          "locked": false,
-          "visibility": true,
-          "autouv": 0,
-          "selected": false,
-          "children": []
         }
       ]
     }
