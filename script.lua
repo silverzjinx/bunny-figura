@@ -162,12 +162,8 @@ events.RENDER:register(function(delta)
     -- and plant instead of a continuous skating motion.
     local leftToe = -math.max(0, leftSwing) * 0.62 + math.max(0, -leftSwing) * 0.16
     local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16
-    local leftLift = math.max(0, leftStep) * 0.32 * gaitAmount
-    local rightLift = math.max(0, rightStep) * 0.32 * gaitAmount
     local footRoll = clamp(gaitSide * 8 * gaitAmount, -8, 8)
 
-    LeftFoot:setOffsetPos(vec(0, leftLift, 0))
-    RightFoot:setOffsetPos(vec(0, rightLift, 0))
     LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
     RightFoot:setOffsetRot(vec(rightToe, 0, -footRoll))
 end)
