@@ -90,11 +90,19 @@ local tailYawVelocity = 0
 local wasOnGround = false
 local landingAge = -1
 
--- Small occasional gestures while standing still: wave, shrug, or bow.
+-- Action-wheel emotes. These only play when selected by the player.
+-- 1 = bow, 2 = juggle, 3 = flip, 4 = tumble.
 local gestureType = 0
 local gestureTimer = 0
 local gestureDuration = 1
-local gestureCooldown = 80
+
+function pings.playJesterEmote(emote)
+    local durations = {bow = 48, juggle = 84, flip = 54, tumble = 66}
+    local types = {bow = 1, juggle = 2, flip = 3, tumble = 4}
+    gestureType = types[emote] or 0
+    gestureDuration = durations[emote] or 1
+    gestureTimer = gestureDuration
+end
 
 -- Procedural walking cycle for the legs and feet.
 local gaitPhase = 0
@@ -162,22 +170,12 @@ events.TICK:register(function()
         if landingAge > 12 then landingAge = -1 end
     end
 
-    -- Let the avatar occasionally do a tiny jester-like idle gesture.
+    -- Emotes are started from the Action Wheel and then count down here.
     if gestureTimer > 0 then
         gestureTimer = gestureTimer - 1
         if gestureTimer <= 0 then
             gestureType = 0
-            gestureCooldown = math.random(180, 260)
         end
-    elseif onGround and speed < 0.015 and player:getPose() == "STANDING" then
-        gestureCooldown = gestureCooldown - 1
-        if gestureCooldown <= 0 then
-            gestureType = math.random(1, 3)
-            gestureDuration = math.random(70, 90)
-            gestureTimer = gestureDuration
-        end
-    else
-        gestureCooldown = math.max(gestureCooldown, 100)
     end
 
     -- Keep the previous tick's values so RENDER can interpolate between them.
@@ -222,14 +220,18 @@ events.RENDER:register(function(delta)
     if gestureTimer > 0 then
         gestureEnvelope = math.sin(gestureProgress * math.pi)
     end
-    local wave = gestureType == 1 and gestureEnvelope or 0
-    local shrug = gestureType == 2 and gestureEnvelope or 0
-    local bow = gestureType == 3 and gestureEnvelope or 0
+    local bow = gestureType == 1 and gestureEnvelope or 0
+    local juggle = gestureType == 2 and gestureEnvelope or 0
+    local flip = gestureType == 3 and gestureEnvelope or 0
+    local tumble = gestureType == 4 and gestureEnvelope or 0
+    local spinProgress = gestureProgress * gestureProgress * (3 - 2 * gestureProgress)
+    Root:setOffsetRot(vec(gestureType == 3 and spinProgress * 360 or 0,
+        0, gestureType == 4 and spinProgress * 360 or 0))
 
     Torso:setOffsetRot(vec(
-        breath + landingPulse * 7 + bow * 18,
+        breath + landingPulse * 7 + bow * 18 + tumble * 5,
         0,
-        idleSway + shrug * 5
+        idleSway + juggle * math.sin(ticks * 0.42) * 3 + flip * 2
     ))
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
@@ -240,8 +242,8 @@ events.RENDER:register(function(delta)
         tailYaw + tailIdle, tailYaw * 0.45 + tailFlick))
 
     -- Tiny ear asymmetry helps the occasional gesture read as an expression.
-    Head.Ear_L:setOffsetRot(vec(shrug * 2 - bow * 1.5, 0, -wave * 2))
-    Head.Ear_R:setOffsetRot(vec(shrug * 2 - bow * 1.5, 0, wave * 2))
+    Head.Ear_L:setOffsetRot(vec(juggle * 2 - bow * 1.5 + tumble * 2, 0, -juggle * 3))
+    Head.Ear_R:setOffsetRot(vec(juggle * 2 - bow * 1.5 + tumble * 2, 0, juggle * 3))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
     -- they are gliding. The feet pivot at the ankle; each sole stays parented
@@ -278,18 +280,18 @@ events.RENDER:register(function(delta)
     local armSway = math.sin(phase * 0.5) * 1.2
     local armLift = airArmLift * 0.55
     LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift - shrug * 28 - vanillaLeftArm[1],
+        -rightStep * armSwing - armLift - juggle * (24 + math.sin(ticks * 0.42) * 18) - vanillaLeftArm[1],
         armSway - vanillaLeftArm[2],
-        leftStep * armRoll - shrug * 25 - vanillaLeftArm[3]
+        leftStep * armRoll - juggle * (18 + math.sin(ticks * 0.42 + 1.2) * 12) - vanillaLeftArm[3]
     ))
     RightArm:setOffsetRot(vec(
-        -leftStep * armSwing - armLift - wave * 24 + shrug * 28 - vanillaRightArm[1],
+        -leftStep * armSwing - armLift - juggle * (24 + math.sin(ticks * 0.42 + 1.2) * 18) - vanillaRightArm[1],
         -armSway - vanillaRightArm[2],
-        -rightStep * armRoll + wave * 42 + shrug * 25 - vanillaRightArm[3]
+        -rightStep * armRoll + juggle * (18 + math.sin(ticks * 0.42) * 12) - vanillaRightArm[3]
     ))
 
     -- A little wrist flick completes the wave without changing the hand rig.
-    RightArm.Hand_R:setOffsetRot(vec(0, 0, math.sin(ticks * 0.9) * 20 * wave))
+    RightArm.Hand_R:setOffsetRot(vec(0, 0, math.sin(ticks * 0.9) * 20 * juggle))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
@@ -308,3 +310,32 @@ end)
 
 -- Shared bounce keeps the body, neck, and head moving together.
 squapi.bounceWalk:new(Root, 0.4)
+
+ 
+--------------------------------------------------
+-- JESTER EMOTE ACTION WHEEL
+--------------------------------------------------
+
+local emotePage = action_wheel:newPage("Morrowbells Emotes")
+action_wheel:setPage(emotePage)
+
+local function addEmoteAction(title, item, emote)
+    emotePage:newAction()
+        :title(title)
+        :item(item)
+        :onLeftClick(function()
+            pings.playJesterEmote(emote)
+        end)
+end
+
+addEmoteAction("Bow", "minecraft:golden_helmet", "bow")
+addEmoteAction("Juggle", "minecraft:slime_ball", "juggle")
+addEmoteAction("Flip", "minecraft:feather", "flip")
+addEmoteAction("Tumble", "minecraft:rabbit_foot", "tumble")
+
+emotePage:newAction()
+    :title("Stop Emote")
+    :item("minecraft:barrier")
+    :onLeftClick(function()
+        pings.playJesterEmote("stop")
+    end)
