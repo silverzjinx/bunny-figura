@@ -25,6 +25,11 @@ for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggl
     item:setScale(0.45, 0.45, 0.45)
 end
 
+-- A little snowball prop for the jester's balancing trick.
+local jesterBall = Root:newItem("JesterBall"):setItem("minecraft:snowball"):setDisplayMode("GROUND")
+jesterBall:setScale(1.65, 1.65, 1.65)
+jesterBall:setVisible(false)
+
 
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
@@ -124,7 +129,7 @@ function pings.playJesterEmote(emote)
         return
     end
 
-    local durations = {bow = 48, hop = 54, tumble = 78}
+    local durations = {bow = 48, hop = 72, tumble = 78}
     local types = {bow = 1, hop = 3, tumble = 4}
     if emote == "stop" then
         gestureType = 0
@@ -259,15 +264,22 @@ events.RENDER:register(function(delta)
     -- Flop down quickly, then stay sprawled until the timed emote ends.
     local tumble = gestureType == 4 and math.min(1, gestureProgress * 4) or 0
 
-    -- The hop is a big, simple spring with no awkward cartwheel rotation.
-    -- Tumble gets two forward rolls, extra bounce, and a goofy side wobble.
+    -- The bunny hop becomes a jester's ball trick: leap onto the ball,
+    -- tuck up, roll around it, then spring off with a little wobble.
+    -- Tumble keeps its separate two-roll, extra-bouncy routine.
     local spinProgress = gestureProgress * gestureProgress * (3 - 2 * gestureProgress)
+    jesterBall:setVisible(flip > 0.01)
     if flip > 0 then
-        Root:setOffsetPivot(0, 0, 0)
-        local lift = math.sin(gestureProgress * math.pi) * 11
-            + math.abs(math.sin(gestureProgress * math.pi * 2)) * 1.5
-        Root:setPos(rootBasePos[1], rootBasePos[2] + lift, rootBasePos[3])
-        Root:setOffsetRot(vec(0, 0, 0))
+        Root:setOffsetPivot(0, 3, 0)
+        local hopLift = math.sin(gestureProgress * math.pi) * 13
+            + math.abs(math.sin(gestureProgress * math.pi * 3)) * 2
+        local rollProgress = clamp((gestureProgress - 0.2) / 0.58, 0, 1)
+        local rollEase = rollProgress * rollProgress * (3 - 2 * rollProgress)
+        local wobble = math.sin(gestureProgress * math.pi * 8) * 9
+        Root:setPos(rootBasePos[1], rootBasePos[2] + hopLift, rootBasePos[3])
+        Root:setOffsetRot(vec(rollEase * 360, wobble, 0))
+        jesterBall:setPos(0, 1, -5)
+        jesterBall:setRot(0, ticks * 13, 0)
     elseif tumble > 0 then
         Root:setOffsetPivot(0, 12, 0)
         local lift = math.sin(gestureProgress * math.pi) * 10
@@ -301,20 +313,21 @@ events.RENDER:register(function(delta)
     for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggleCubeE, juggleCubeF}) do
         item:setVisible(jugglingNow)
     end
-    local function tossBall(item, offset, direction)
+    local function tossBall(item, offset, direction, arcHeight)
         local phase = (ticks * 0.045 + offset) % 1
         local x = direction > 0 and (-5 + phase * 10) or (5 - phase * 10)
-        local y = 1.5 + math.sin(phase * math.pi) * 8
+        local y = 1.5 + math.sin(phase * math.pi) * arcHeight
         item:setPos(x, y, -8)
     end
-    -- Main throws: left hand to right hand, staggered in this order.
-    tossBall(juggleCubeA, 0, 1)
-    tossBall(juggleCubeB, 1 / 3, 1)
-    tossBall(juggleCubeC, 2 / 3, 1)
-    -- Return throws: right hand to left hand, staggered in the reverse order.
-    tossBall(juggleCubeD, 0, -1)
-    tossBall(juggleCubeE, 2 / 3, -1)
-    tossBall(juggleCubeF, 1 / 3, -1)
+    -- Main throws: left hand to right hand, with the higher arc.
+    tossBall(juggleCubeA, 0, 1, 8)
+    tossBall(juggleCubeB, 1 / 3, 1, 8)
+    tossBall(juggleCubeC, 2 / 3, 1, 8)
+    -- Return throws: right hand to left hand in reverse order, with a lower arc
+    -- so this second row stays visually separate and doesn't clip the first.
+    tossBall(juggleCubeD, 0, -1, 4)
+    tossBall(juggleCubeE, 2 / 3, -1, 4)
+    tossBall(juggleCubeF, 1 / 3, -1, 4)
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
     local tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
@@ -462,7 +475,7 @@ end
 
 addEmoteAction("Bow", "minecraft:golden_helmet", "bow")
 addEmoteAction("Juggle", "minecraft:slime_ball", "juggle")
-addEmoteAction("Bunny Hop", "minecraft:rabbit_foot", "hop")
+addEmoteAction("Ball Trick", "minecraft:snowball", "hop")
 addEmoteAction("Tumble", "minecraft:rabbit_foot", "tumble")
 
 emotePage:newAction()
