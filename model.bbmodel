@@ -14821,9 +14821,9 @@
                     {
                       "name": "TrickCardA",
                       "origin": [
-                        -2.3,
-                        2.2,
-                        -8.4
+                        0,
+                        0,
+                        0
                       ],
                       "rotation": [
                         0,
@@ -14847,8 +14847,8 @@
                       "name": "TrickCardB",
                       "origin": [
                         0,
-                        2.2,
-                        -8.4
+                        0,
+                        0
                       ],
                       "rotation": [
                         0,
@@ -14871,9 +14871,9 @@
                     {
                       "name": "TrickCardC",
                       "origin": [
-                        2.3,
-                        2.2,
-                        -8.4
+                        0,
+                        0,
+                        0
                       ],
                       "rotation": [
                         0,
