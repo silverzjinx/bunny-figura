@@ -1028,14 +1028,16 @@ events.RENDER:register(function(delta, context)
 
         -- The three cards circle each other before lining up for the spin.
         local orbitBlend = smooth01((cardProgress - 0.30) / 0.16)
-        local preSlotX = (i - 2) * 4.55
-        local preSlotY = 18.25 + (i == 2 and 0.45 or 0)
-        local setupBlend = smooth01(switchT / 0.20)
-        local switchX = math.lerp(orbitX, preSlotX, setupBlend)
-        local switchY = math.lerp(orbitY, preSlotY, setupBlend)
-
         local slotIndex = switched and shuffledSlots[i] or i
-        local revealX = (slotIndex - 2) * 4.55
+        local targetSlotX = (slotIndex - 2) * 4.55
+        local targetSlotY = 18.25 + (slotIndex == 2 and 0.45 or 0)
+        local setupBlend = smooth01(switchT / 0.20)
+        -- At the halfway point, slotIndex changes while every card back faces
+        -- the audience, so the position swap is hidden by the matching backs.
+        local switchX = math.lerp(orbitX, targetSlotX, setupBlend)
+        local switchY = math.lerp(orbitY, targetSlotY, setupBlend)
+
+        local revealX = targetSlotX
         local revealY = 18.25 + (slotIndex == 2 and 0.72 or 0)
         local baseX = switchT > 0 and switchX or math.lerp(spawnX, orbitX, orbitBlend)
         local baseY = switchT > 0 and switchY or math.lerp(spawnY, orbitY, orbitBlend)
