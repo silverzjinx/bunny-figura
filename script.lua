@@ -32,7 +32,12 @@ for _, oldCard in ipairs({Torso.TrickCardA, Torso.TrickCardB, Torso.TrickCardC})
     if oldCard then oldCard:setVisible(false) end
 end
 
-local cardTexture = textures:get("jester_cards.png")
+-- Bracket lookup resolves textures embedded in the avatar model.
+-- textures:get() only searches textures registered by the TextureAPI.
+local cardTexture = textures["jester_cards.png"]
+if not cardTexture then
+    cardTexture = textures:get("jester_cards.png")
+end
 if not cardTexture then
     -- Ask the original card mesh for the texture it already uses.
     local cardMesh = Torso.TrickCardA and Torso.TrickCardA.TrickCardA_Card
