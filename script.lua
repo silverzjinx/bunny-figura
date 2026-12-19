@@ -124,17 +124,19 @@ end)
 
 events.RENDER:register(function(delta)
     for i = 1, 5 do
-        local phase = ticks * 0.085 - i * 0.55
-        local wave = math.sin(phase) * (2.8 - i * 0.25)
-        local wave2 = math.sin(phase + 0.75) * (2.8 - i * 0.25)
+        local phase = ticks * 0.085 - i * 0.72
+        -- Each section gets looser toward the bell end, like a soft weighted ear.
+        local tipWeight = 0.65 + i * 0.32
+        local wave = math.sin(phase) * (1.4 + i * 0.62)
+        local wave2 = math.sin(phase + 0.75) * (1.4 + i * 0.62)
 
-        -- The tips lag behind the base, especially while moving or changing direction.
+        -- Keep the roots calm; give the lower sections more delayed sway.
         local lag = 0.16 + math.abs(moveX) * 0.012 + math.abs(moveZ) * 0.01
-        local leftX = moveX * strength[i] * 0.42 + wave
-        local leftZ = moveZ * strength[i] * 0.42 + math.sin(phase + 0.4) * lag * 5
+        local leftX = moveX * strength[i] * 0.30 + wave
+        local leftZ = moveZ * strength[i] * 0.30 + math.sin(phase + 0.4) * lag * 5 * tipWeight
 
-        local rightX = moveX * strength[i] * 0.42 + wave2
-        local rightZ = -moveZ * strength[i] * 0.42 + math.sin(phase + 1.1) * lag * 5
+        local rightX = moveX * strength[i] * 0.30 + wave2
+        local rightZ = -moveZ * strength[i] * 0.30 + math.sin(phase + 1.1) * lag * 5 * tipWeight
 
         leftFlex[i]:setRot(leftX, 0, leftZ)
         rightFlex[i]:setRot(rightX, 0, rightZ)
