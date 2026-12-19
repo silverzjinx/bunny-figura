@@ -233,8 +233,8 @@ events.RENDER:register(function(delta)
     ))
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
-    local tailWalk = math.sin(phase * 0.5) * amount * 5
-    local tailIdle = math.sin(ticks * 0.075) * (1 - amount) * 1.6
+    local tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 5
+    local tailIdle = math.sin(ticks * 0.075) * (1 - gaitAmount) * 1.6
     Tail:setOffsetRot(vec(tailPitch + tailWalk + landingPulse * 5,
         tailYaw + tailIdle, tailYaw * 0.45))
 
