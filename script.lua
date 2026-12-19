@@ -31,12 +31,8 @@ local jesterBall = Root.JesterBall
 -- movement and flips from carrying it into the air with the player.
 jesterBall:setParentType("World")
 jesterBall:setOffsetPivot(0, 5, 0)
-local initialBallWorldPos = player:getPos()
-jesterBall:setPos(
-    initialBallWorldPos.x * 16,
-    initialBallWorldPos.y * 16 - 11.5,
-    initialBallWorldPos.z * 16
-)
+-- The world position is assigned inside RENDER, once Figura's player context exists.
+jesterBall:setPos(0, 0, 0)
 jesterBall:setScale(1.6, 1.6, 1.6)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
