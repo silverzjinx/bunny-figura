@@ -18,9 +18,9 @@ local Tail = Pelvis.Tail
 local juggleCubeA = Torso:newItem("JuggleCubeA"):setItem("minecraft:red_concrete"):setDisplayMode("GROUND")
 local juggleCubeB = Torso:newItem("JuggleCubeB"):setItem("minecraft:yellow_concrete"):setDisplayMode("GROUND")
 local juggleCubeC = Torso:newItem("JuggleCubeC"):setItem("minecraft:blue_concrete"):setDisplayMode("GROUND")
-local juggleCubeD = Torso:newItem("JuggleCubeD"):setItem("minecraft:lime_concrete"):setDisplayMode("GROUND")
-local juggleCubeE = Torso:newItem("JuggleCubeE"):setItem("minecraft:purple_concrete"):setDisplayMode("GROUND")
-local juggleCubeF = Torso:newItem("JuggleCubeF"):setItem("minecraft:orange_concrete"):setDisplayMode("GROUND")
+local juggleCubeD = Torso:newItem("JuggleCubeD"):setItem("minecraft:red_concrete"):setDisplayMode("GROUND")
+local juggleCubeE = Torso:newItem("JuggleCubeE"):setItem("minecraft:blue_concrete"):setDisplayMode("GROUND")
+local juggleCubeF = Torso:newItem("JuggleCubeF"):setItem("minecraft:yellow_concrete"):setDisplayMode("GROUND")
 for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggleCubeE, juggleCubeF}) do
     item:setScale(0.45, 0.45, 0.45)
 end
@@ -333,8 +333,8 @@ events.RENDER:register(function(delta)
     tossBall(juggleCubeA, 0, 1, 8)
     tossBall(juggleCubeB, 1 / 3, 1, 8)
     tossBall(juggleCubeC, 2 / 3, 1, 8)
-    -- Return throws: right hand to left hand in reverse order, with a lower arc
-    -- so this second row stays visually separate and doesn't clip the first.
+    -- Return throws: each returning cube matches its outgoing partner:
+    -- red returns red, yellow returns yellow, and blue returns blue.
     tossBall(juggleCubeD, 0, -1, 4)
     tossBall(juggleCubeE, 2 / 3, -1, 4)
     tossBall(juggleCubeF, 1 / 3, -1, 4)
