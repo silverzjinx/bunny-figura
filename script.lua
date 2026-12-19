@@ -103,10 +103,27 @@ local landingAge = -1
 local gestureType = 0
 local gestureTimer = 0
 local gestureDuration = 1
+local rootBasePos = Root:getPos()
 
 function pings.playJesterEmote(emote)
-    local durations = {bow = 48, juggle = 84, flip = 54, tumble = 66}
-    local types = {bow = 1, juggle = 2, flip = 3, tumble = 4}
+    if emote == "juggle" then
+        -- Juggling is a toggle: click again or choose Stop Emote to cancel.
+        if gestureType == 2 then
+            gestureType = 0
+        else
+            gestureType = 2
+        end
+        gestureTimer = 0
+        return
+    end
+
+    local durations = {bow = 48, flip = 54, tumble = 66}
+    local types = {bow = 1, flip = 3, tumble = 4}
+    if emote == "stop" then
+        gestureType = 0
+        gestureTimer = 0
+        return
+    end
     gestureType = types[emote] or 0
     gestureDuration = durations[emote] or 1
     gestureTimer = gestureDuration
@@ -229,19 +246,33 @@ events.RENDER:register(function(delta)
         gestureEnvelope = math.sin(gestureProgress * math.pi)
     end
     local bow = gestureType == 1 and gestureEnvelope or 0
-    local juggle = gestureType == 2 and gestureEnvelope or 0
+    local juggle = gestureType == 2 and 1 or 0
     local flip = gestureType == 3 and gestureEnvelope or 0
-    local tumble = gestureType == 4 and gestureEnvelope or 0
+    -- Flop down quickly, then stay sprawled until the timed emote ends.
+    local tumble = gestureType == 4 and math.min(1, gestureProgress * 4) or 0
 
     -- Acrobatic moves lift the whole rig while it rotates, so the model
     -- doesn't pivot through the floor at its feet.
     local spinProgress = gestureProgress * gestureProgress * (3 - 2 * gestureProgress)
-    -- Flip is a sideways cartwheel (roll around the model's forward axis).
-    -- Tumble is a flop, not a full-body spin.
-    Root:setOffsetRot(vec(0, 0, flip > 0 and spinProgress * 360 or 0))
+    -- Give the root a raised pivot so a cartwheel rotates around the torso,
+    -- not around the feet. Restore the normal pivot after the move.
+    if flip > 0 then
+        Root:setOffsetPivot(0, 8, 0)
+        local lift = math.sin(gestureProgress * math.pi) * 5
+        Root:setPos(rootBasePos[1], rootBasePos[2] + lift, rootBasePos[3])
+        Root:setOffsetRot(vec(0, 0, spinProgress * 360))
+    elseif tumble > 0 then
+        Root:setOffsetPivot(0, 8, 0)
+        Root:setPos(rootBasePos[1], rootBasePos[2] - 3, rootBasePos[3])
+        Root:setOffsetRot(vec(90 * tumble, 0, 0))
+    else
+        Root:setOffsetPivot(0, 0, 0)
+        Root:setPos(rootBasePos)
+        Root:setOffsetRot(vec(0, 0, 0))
+    end
 
     Torso:setOffsetRot(vec(
-        breath + landingPulse * 7 - bow * 68 - tumble * 88,
+        breath + landingPulse * 7 - bow * 68,
         0,
         idleSway + juggle * math.sin(ticks * 0.42) * 2
     ))
@@ -303,27 +334,27 @@ events.RENDER:register(function(delta)
     local armSway = math.sin(phase * 0.5) * 1.2
     local armLift = airArmLift * 0.55
     LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift + juggle * (68 + math.sin(ticks * 0.42) * 17) - bow * 32 - vanillaLeftArm[1],
-        armSway - juggle * 8 - vanillaLeftArm[2],
-        leftStep * armRoll + juggle * 3 - bow * 20 - vanillaLeftArm[3]
+        -rightStep * armSwing - armLift + juggle * (112 + math.sin(ticks * 0.42) * 20) - bow * 68 - tumble * 12 - vanillaLeftArm[1],
+        armSway - juggle * 4 - vanillaLeftArm[2],
+        leftStep * armRoll + juggle * 18 - bow * 38 - tumble * 72 - vanillaLeftArm[3]
     ))
     RightArm:setOffsetRot(vec(
-        -leftStep * armSwing - armLift + juggle * (68 + math.sin(ticks * 0.42 + 1.2) * 17) - bow * 32 - vanillaRightArm[1],
-        -armSway + juggle * 8 - vanillaRightArm[2],
-        -rightStep * armRoll - juggle * 3 + bow * 20 - vanillaRightArm[3]
+        -leftStep * armSwing - armLift + juggle * (112 + math.sin(ticks * 0.42 + 1.2) * 20) - bow * 68 - tumble * 12 - vanillaRightArm[1],
+        -armSway + juggle * 4 - vanillaRightArm[2],
+        -rightStep * armRoll - juggle * 18 + bow * 38 + tumble * 72 - vanillaRightArm[3]
     ))
 
     -- The bow tucks both forearms inward; the juggle keeps them forward
     -- and alternates the wrist/shoulder wave rather than splaying sideways.
     local wave = math.sin(ticks * 0.62)
-    LeftArm.Hand_L:setOffsetRot(vec(juggle * (wave * 24), 0, -bow * 18 + juggle * 4))
-    RightArm.Hand_R:setOffsetRot(vec(juggle * (-wave * 24), 0, bow * 18 - juggle * 4))
+    LeftArm.Hand_L:setOffsetRot(vec(juggle * (wave * 24), 0, -bow * 12 + juggle * 4))
+    RightArm.Hand_R:setOffsetRot(vec(juggle * (-wave * 24), 0, bow * 12 - juggle * 4))
 
     -- The flop spreads arms and legs like a face-down snow angel.
-    LeftArm:setOffsetRot(vec(-tumble * 12 - vanillaLeftArm[1], -vanillaLeftArm[2], -tumble * 72 - vanillaLeftArm[3]))
-    RightArm:setOffsetRot(vec(-tumble * 12 - vanillaRightArm[1], -vanillaRightArm[2], tumble * 72 - vanillaRightArm[3]))
-    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 - vanillaLeft[1] + tumble * 18, -vanillaLeft[2], -vanillaLeft[3] - tumble * 18))
-    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 - vanillaRight[1] + tumble * 18, -vanillaRight[2], -vanillaRight[3] + tumble * 18))
+    -- Arms stay tucked with the bow and spread wide for the face-down flop.
+    -- Legs also fan outward while the root lies over.
+    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 - vanillaLeft[1] + tumble * 22, -vanillaLeft[2], -vanillaLeft[3] - tumble * 22))
+    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 - vanillaRight[1] + tumble * 22, -vanillaRight[2], -vanillaRight[3] + tumble * 22))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
