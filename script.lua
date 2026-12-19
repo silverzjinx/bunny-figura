@@ -31,8 +31,8 @@ local jesterBall = Root.JesterBall
 -- This lets the bunny rise above it without dragging the ball into the floor.
 jesterBall:setParentType("Model")
 jesterBall:setOffsetPivot(0, 5, 0)
-jesterBall:setPos(0, -8.5, 0)
-jesterBall:setScale(1.3, 1.3, 1.3)
+jesterBall:setPos(0, -11.5, 0)
+jesterBall:setScale(1.6, 1.6, 1.6)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
 
@@ -123,9 +123,21 @@ local rightShieldBlend = 0
 local gestureType = 0
 local gestureTimer = 0
 local gestureDuration = 1
+local ballTrickBlend = 0
 local rootBasePos = Root:getPos()
 
 function pings.playJesterEmote(emote)
+    if emote == "hop" then
+        -- Ball Trick is a toggle. The render blend smoothly mounts and dismounts.
+        if gestureType == 3 then
+            gestureType = 0
+        else
+            gestureType = 3
+        end
+        gestureTimer = 0
+        return
+    end
+
     if emote == "juggle" then
         -- Juggling is a toggle: click again or choose Stop Emote to cancel.
         if gestureType == 2 then
@@ -137,8 +149,8 @@ function pings.playJesterEmote(emote)
         return
     end
 
-    local durations = {bow = 48, hop = 72, tumble = 78}
-    local types = {bow = 1, hop = 3, tumble = 4}
+    local durations = {bow = 48, tumble = 78}
+    local types = {bow = 1, tumble = 4}
     if emote == "stop" then
         gestureType = 0
         gestureTimer = 0
@@ -235,6 +247,15 @@ events.TICK:register(function()
         end
     end
 
+    -- Smoothly blend the ball trick on and off instead of snapping the pose.
+    local ballTrickTarget = gestureType == 3 and 1 or 0
+    ballTrickBlend = math.lerp(ballTrickBlend, ballTrickTarget, 0.18)
+    if ballTrickTarget == 1 and ballTrickBlend > 0.995 then
+        ballTrickBlend = 1
+    elseif ballTrickTarget == 0 and ballTrickBlend < 0.005 then
+        ballTrickBlend = 0
+    end
+
     -- Keep the previous tick's values so RENDER can interpolate between them.
     gaitPhaseOld = gaitPhase
     gaitAmountOld = gaitAmount
@@ -280,7 +301,7 @@ events.RENDER:register(function(delta)
     end
     local bow = gestureType == 1 and gestureEnvelope or 0
     local juggle = gestureType == 2 and 1 or 0
-    local flip = gestureType == 3 and gestureEnvelope or 0
+    local flip = ballTrickBlend
     -- Flop down quickly, then stay sprawled until the timed emote ends.
     local tumble = gestureType == 4 and math.min(1, gestureProgress * 4) or 0
 
@@ -298,16 +319,18 @@ events.RENDER:register(function(delta)
         local landingEase = landing * landing * (3 - 2 * landing)
         local mountBounce = math.sin(takeoffEase * math.pi * 0.5) * 8
         local dismountBounce = math.sin(landingEase * math.pi) * 5
-        local walkBob = math.abs(math.sin(ticks * 0.55)) * 0.8
-        local balanceSway = math.sin(ticks * 0.18) * 3
-        ballLift = (mountBounce * (1 - landingEase)) + (dismountBounce * (1 - landingEase))
-        -- Lift the feet onto the enlarged ball; the ball itself stays anchored
-        -- below the feet instead of following the raised avatar.
-        local standingHeight = 13 * (1 - landingEase)
-        local rootLift = standingHeight + ballLift + walkBob
+        local walkBob = math.abs(math.sin(ticks * 0.55)) * 0.8 * flip
+        local balanceSway = math.sin(ticks * 0.18) * 3 * flip
+        -- Lift the avatar smoothly onto the ball, then lower it when toggled off.
+        local standingHeight = 13 * flip
+        local rootLift = standingHeight + walkBob
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
-        Root:setOffsetRot(vec(math.sin(ticks * 0.32) * 2, balanceSway, math.sin(ticks * 0.24) * 2.5))
+        Root:setOffsetRot(vec(
+            math.sin(ticks * 0.32) * 2 * flip,
+            balanceSway,
+            math.sin(ticks * 0.24) * 2.5 * flip
+        ))
         -- Roll backward beneath the player's forward-facing stance.
         jesterBall:setRot(ticks * 8, 0, 0)
     elseif tumble > 0 then
@@ -393,7 +416,7 @@ events.RENDER:register(function(delta)
     local leftStep = math.sin(phase)
     local rightStep = math.sin(phase + math.pi)
     local airStep = math.sin(airMotion)
-    local ballWalk = flip > 0 and 0.85 or 0
+    local ballWalk = 0.85 * flip
     local leftSwing = (leftStep * 31 * amount + airStep * 13 * airborne
         + math.sin(ticks * 0.55) * 34 * ballWalk) * crouchScale
     local rightSwing = (rightStep * 31 * amount - airStep * 13 * airborne
