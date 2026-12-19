@@ -6,6 +6,7 @@ vanilla_model.ARMOR:setVisible(false)
 vanilla_model.HELD_ITEMS:setVisible(true)
 
 local squapi = require("SquAPI")
+local squassets = require("SquAssets")
 
 local Root = models.model.Morrowbells
 local Pelvis = Root.Pelvis
@@ -21,7 +22,7 @@ local Head = Torso.Rabbit_Head
 --------------------------------------------------
 
 events.TICK:register(function()
-    Head:setOffsetRot(squapi.getHeadRot and squapi.getHeadRot() or vanilla_model.HEAD:getOffsetRot())
+    Head:setOffsetRot(squassets.getHeadRot())
 end)
 
 --------------------------------------------------
@@ -98,8 +99,8 @@ end)
 -- original orientation.
 --------------------------------------------------
 
-local LeftItemPivot = Head.Hand_L.LeftItemPivot
-local RightItemPivot = Head.Hand_R.RightItemPivot
+local LeftItemPivot = Torso.Hand_L.LeftItemPivot
+local RightItemPivot = Torso.Hand_R.RightItemPivot
 
 local function isShield(stack)
     if not stack then return false end
