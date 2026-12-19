@@ -349,32 +349,34 @@ events.RENDER:register(function(delta)
 
     -- Relaxed arm motion: smaller shoulder swings, a little side roll, and
     -- slight asymmetry keep the arms from looking like stiff marching poles.
-    -- Freeze the shoulders in their authored neutral pose while crouching.
-    -- The blend also smoothly fades out any walking/air sway as the crouch starts.
-    local armMotion = 1 - crouch
-    local armSwing = 15 * amount * crouchScale * armMotion
-    local armRoll = 4.5 * amount * crouchScale * armMotion
-    local armSway = math.sin(phase * 0.5) * 1.2 * armMotion
-    local armLift = airArmLift * 0.55 * armMotion
-    LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
-        armSway,
-        leftStep * armRoll + bow * 24 - tumble * 72
-    ))
-    RightArm:setOffsetRot(vec(
-        -leftStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
-        -armSway,
-        -rightStep * armRoll - bow * 24 + tumble * 72
-    ))
+    -- While crouching, hold both arms and hands at their neutral authored
+    -- rotations. No walk, air, juggle, bow, or tumble arm motion is applied.
+    if crouch > 0.95 then
+        LeftArm:setOffsetRot(vec(0, 0, 0))
+        RightArm:setOffsetRot(vec(0, 0, 0))
+        LeftArm.Hand_L:setOffsetRot(vec(0, 0, 0))
+        RightArm.Hand_R:setOffsetRot(vec(0, 0, 0))
+    else
+        local armMotion = 1 - crouch
+        local armSwing = 15 * amount * crouchScale * armMotion
+        local armRoll = 4.5 * amount * crouchScale * armMotion
+        local armSway = math.sin(phase * 0.5) * 1.2 * armMotion
+        local armLift = airArmLift * 0.55 * armMotion
+        LeftArm:setOffsetRot(vec(
+            -rightStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
+            armSway,
+            leftStep * armRoll + bow * 24 - tumble * 72
+        ))
+        RightArm:setOffsetRot(vec(
+            -leftStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
+            -armSway,
+            -rightStep * armRoll - bow * 24 + tumble * 72
+        ))
+        LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, -bow * 12))
+        RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, bow * 12))
+    end
 
-    -- The bow tucks both forearms inward; the juggle keeps them forward
-    -- and alternates the wrist/shoulder wave rather than splaying sideways.
-    local wave = math.sin(ticks * 0.62)
-    -- Turn both palms into a catching pose during the toss, with only a
-    -- tiny wrist pulse so the hands don't swing sideways.
-    -- Catching pose: rotate around Y, not X. Restore the hands to neutral otherwise.
-    LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, -bow * 12))
-    RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, bow * 12))
+    -- Hand rotations are handled together with the arm crouch lock above.
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
