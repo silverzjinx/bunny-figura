@@ -38,8 +38,8 @@ Root.LeftArm.Hand_L.LeftItemPivot:setParentType("LeftItemPivot")
 --------------------------------------------------
 
 squapi.smoothHead:new(
-    {Torso, Head},
-    {0.22, 0.78},
+    {Torso, Neck, Head},
+    {0.08, 0.32, 0.60},
     0.08,
     0.85,
     true,
