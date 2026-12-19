@@ -33,7 +33,7 @@ local jesterBall = Root.JesterBall
 jesterBall:setParentType("World")
 jesterBall:setOffsetPivot(0, 5, 0)
 jesterBall:setPos(0, 0, 0)
-jesterBall:setScale(1.3, 1.3, 1.3)
+jesterBall:setScale(1.2, 1.2, 1.2)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
 
@@ -359,7 +359,7 @@ events.RENDER:register(function(delta)
 
         -- Lift the one-block-tall avatar up from the ball, then land back at
         -- the exact standing height. The ball's anchored position is untouched.
-        local standingHeight = 13 * flip
+        local standingHeight = 14.5 * flip
         local rootLift = standingHeight + walkBob + jumpBounce * flip
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
@@ -369,7 +369,7 @@ events.RENDER:register(function(delta)
             sprintWobbleRoll * flip
         ))
         -- Roll backward beneath the player's forward-facing stance.
-        jesterBall:setRot(ticks * 8, 0, 0)
+        jesterBall:setRot(-ticks * 8, 0, 0)
     elseif tumble > 0 then
         Root:setOffsetPivot(0, 12, 0)
         local lift = math.sin(gestureProgress * math.pi) * 10
@@ -556,7 +556,7 @@ end)
 events.POST_RENDER:register(function(delta)
     if ballTrickBlend > 0.01 then
         local modelWorld = models.model:partToWorldMatrix()
-        local ballWorldPos = modelWorld:apply(vec(0, -11.5, 0)) * 16
+        local ballWorldPos = modelWorld:apply(vec(0, -10.5, 0)) * 16
         jesterBall:setPos(ballWorldPos)
     end
 end)
