@@ -25,14 +25,12 @@ for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggl
     item:setScale(0.45, 0.45, 0.45)
 end
 
--- Three small, textured 3D playing-card models built into model.bbmodel.
-local trickCardA = Torso.TrickCardA
-local trickCardB = Torso.TrickCardB
-local trickCardC = Torso.TrickCardC
+-- These card groups are siblings of Body under Morrowbells (not children of Torso).
+-- Their geometry and UVs use the embedded jester_cards.png texture.
+local trickCardA = Root.TrickCardA
+local trickCardB = Root.TrickCardB
+local trickCardC = Root.TrickCardC
 for _, card in ipairs({trickCardA, trickCardB, trickCardC}) do
-    -- Keep the cards in model space, but enlarge them enough to read clearly.
-    -- Their dedicated jester_cards.png texture is embedded in model.bbmodel.
-    card:setParentType("Model")
     card:setScale(1.8, 1.8, 1.0)
     card:setVisible(false)
 end
@@ -594,7 +592,7 @@ events.RENDER:register(function(delta)
         -- the final vanish so the cards remain full-sized during the display.
         local cardScale = 1.8 * (1 - cardVanish)
         card:setScale(cardScale, cardScale, 1.0)
-        card:setPos(x * 1.8, 51.2 + y * 1.8, -9.2)
+        card:setPos(x * 1.8, 23.5 + y * 1.8, -6.0)
         card:setRot(0, turn, roll)
     end
 
