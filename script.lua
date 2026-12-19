@@ -1025,6 +1025,9 @@ events.RENDER:register(function(delta, context)
     tossBall(juggleCubeE, 2 / 3, -1, 4)
     tossBall(juggleCubeF, 1 / 3, -1, 4)
 
+    -- Keep the card trick's temporary animation variables in their own scope.
+    -- This prevents the large RENDER callback from exceeding Lua's 200-local limit.
+    do
     -- Full hare-jester routine: produce the cards one at a time, orbit them,
     -- turn every back toward the audience for the switcheroo, then reveal a
     -- deliberately scrambled order in a wide, readable fan.
@@ -1180,6 +1183,8 @@ events.RENDER:register(function(delta, context)
         glint:setRot(0, 0, ticks * (i % 2 == 0 and 3.2 or -3.2))
         glint:setScale(size, size, 1)
     end
+
+    end -- card trick local scope
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
     local tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
