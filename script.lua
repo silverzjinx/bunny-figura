@@ -33,7 +33,7 @@ local jesterBall = Root.JesterBall
 jesterBall:setParentType("World")
 jesterBall:setOffsetPivot(0, 5, 0)
 jesterBall:setPos(0, 0, 0)
-jesterBall:setScale(1.2, 1.2, 1.2)
+jesterBall:setScale(1.1, 1.1, 1.1)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
 
@@ -231,7 +231,7 @@ events.TICK:register(function()
         ballJumpAge = 0
         ballJumpLocked = true
         -- A very high hop for the one-block avatar, with an even taller sprint jump.
-        ballJumpPower = player:isSprinting() and 96 or 80
+        ballJumpPower = player:isSprinting() and 94 or 78
         ballJumpDuration = player:isSprinting() and 44 or 40
     end
     ballWasAscending = ascending
@@ -359,7 +359,7 @@ events.RENDER:register(function(delta)
 
         -- Lift the one-block-tall avatar up from the ball, then land back at
         -- the exact standing height. The ball's anchored position is untouched.
-        local standingHeight = 16 * flip
+        local standingHeight = 18 * flip
         local rootLift = standingHeight + walkBob + jumpBounce * flip
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
@@ -369,7 +369,7 @@ events.RENDER:register(function(delta)
             sprintWobbleRoll * flip
         ))
         -- Roll backward beneath the player's forward-facing stance.
-        jesterBall:setRot(-ticks * 8, 0, 0)
+        jesterBall:setRot(ticks * 8, 0, 0)
     elseif tumble > 0 then
         Root:setOffsetPivot(0, 12, 0)
         local lift = math.sin(gestureProgress * math.pi) * 10
