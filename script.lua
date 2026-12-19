@@ -12,6 +12,7 @@ local Root = models.model.Morrowbells
 local Body = Root.Body
 local Pelvis = Body.Pelvis
 local Torso = Pelvis.Torso
+local Neck = Torso.NeckJoint
 local Head = Root.Head
 
 --------------------------------------------------
