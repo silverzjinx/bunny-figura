@@ -9,7 +9,7 @@ local squapi = require("SquAPI")
 local squassets = require("SquAssets")
 
 local Root = models.model.Morrowbells
-local Pelvis = Root.Pelvis
+local Pelvis = Root.Body.Pelvis
 local Torso = Pelvis.Torso
 local Head = Torso.Rabbit_Head
 
