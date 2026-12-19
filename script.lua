@@ -365,8 +365,9 @@ events.RENDER:register(function(delta)
     local wave = math.sin(ticks * 0.62)
     -- Turn both palms into a catching pose during the toss, with only a
     -- tiny wrist pulse so the hands don't swing sideways.
-    LeftArm.Hand_L:setOffsetRot(vec(juggle * (90 + wave * 5), 0, -bow * 12))
-    RightArm.Hand_R:setOffsetRot(vec(juggle * (90 - wave * 5), 0, bow * 12))
+    -- Catching pose: rotate around Y, not X. Restore the hands to neutral otherwise.
+    LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, -bow * 12))
+    RightArm.Hand_R:setOffsetRot(vec(0, juggle * 90, bow * 12))
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
