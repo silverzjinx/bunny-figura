@@ -58,6 +58,7 @@ local LeftFoot = LeftLeg.Foot_L
 local RightFoot = RightLeg.Foot_R
 local LeftArm = Pelvis.LeftArm
 local RightArm = Pelvis.RightArm
+local armsInFirstPerson = false
 
 --------------------------------------------------
 -- VANILLA PLAYER RIG
@@ -750,7 +751,27 @@ events.TICK:register(function()
     airPhase = airPhase + 0.34 + math.abs(vertical) * 0.18
 end)
 
-events.RENDER:register(function(delta)
+events.RENDER:register(function(delta, context)
+    -- The custom arms normally stay in the model's manually animated rig.
+    -- In first person, temporarily attach them to Figura's vanilla arm pivots,
+    -- cancelling their Blockbench world-space pivot so the first-person arm
+    -- transform places them in front of the camera.
+    local firstPerson = context == "FIRST_PERSON"
+    if firstPerson ~= armsInFirstPerson then
+        if firstPerson then
+            LeftArm:setParentType("LeftArm")
+            LeftArm:setPos(4.03, -21.36, 0)
+            RightArm:setParentType("RightArm")
+            RightArm:setPos(-4.03, -21.36, 0)
+        else
+            LeftArm:setParentType("Model")
+            LeftArm:setPos(0, 0, 0)
+            RightArm:setParentType("Model")
+            RightArm:setPos(0, 0, 0)
+        end
+        armsInFirstPerson = firstPerson
+    end
+
     local isCrouching = player:getPose() == "CROUCHING"
     -- General idle fidgets only run while grounded, still, and outside other emotes.
     local idleBlend = clamp(1 - gaitAmount * 2.5, 0, 1)
@@ -909,17 +930,17 @@ events.RENDER:register(function(delta)
     local cardVanish = clamp((gestureProgress - 0.82) / 0.16, 0, 1)
 
     for i, card in ipairs(trickCards) do
-        local revealStart = 0.05 + (i - 1) * 0.11
+        local revealStart = (i - 1) * 0.09
         local reveal = clamp((gestureProgress - revealStart) / 0.10, 0, 1)
 
         -- The cards begin stacked near the middle and spread evenly left/right.
         local startX = (i - 2) * 0.22
-        local spreadX = (i - 2) * 2.05
+        local spreadX = (i - 2) * 1.65
         local x = math.lerp(startX, spreadX, cardFan)
 
         local flutter = math.sin(gestureProgress * math.pi * 8 + i * 0.85)
         local bob = math.sin(gestureProgress * math.pi * 3 + i * 0.7)
-        local y = 18.2 + reveal * 0.55
+        local y = 4.4 + reveal * 0.55
             + flutter * 0.13 * reveal * (1 - cardHold * 0.9)
             + bob * 0.08 * reveal
             - cardVanish * (1.2 + i * 0.10)
@@ -935,7 +956,7 @@ events.RENDER:register(function(delta)
         local cardScale = 1.45 * reveal * (1 - cardVanish)
         card:setScale(cardScale, cardScale, 1.0)
         -- Torso is the parent group, so this is a chest-local placement.
-        card:setPos(x * 1.45, y, -6.0)
+        card:setPos(x * 1.45, y, -3.6)
         card:setRot(0, yaw, roll)
     end
 
