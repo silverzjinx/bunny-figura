@@ -27,8 +27,8 @@ local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
 local LeftFoot = LeftLeg.Foot_L
 local RightFoot = RightLeg.Foot_R
-local LeftArm = Pelvis.LeftArm
-local RightArm = Pelvis.RightArm
+local LeftArm = Root.LeftArm
+local RightArm = Root.RightArm
 
 --------------------------------------------------
 -- VANILLA PLAYER RIG
@@ -41,9 +41,9 @@ Body:setParentType("Model")
 Root.RightLeg:setParentType("Model")
 Root.LeftLeg:setParentType("Model")
 
--- Keep the arm groups at the positions authored in the Blockbench model.
--- Do not setPos here: their pivots are already correctly placed under Torso.
--- Also do not setParentType("LeftArm"/"RightArm"), which overrides these pivots.
+-- Arms are top-level groups, independent of torso crouch rotation.
+LeftArm:setParentType("Model")
+RightArm:setParentType("Model")
 
 -- Keep item pivots attached to their matching hands.
 RightArm.Hand_R.RightItemPivot:setParentType("RightItemPivot")
