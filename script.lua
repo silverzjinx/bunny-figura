@@ -35,7 +35,7 @@ local trickCards = {trickCardA, trickCardB, trickCardC}
 for _, card in ipairs(trickCards) do
     card:setPos(0, 0, 0)
     card:setRot(0, 0, 0)
-    card:setScale(1.2, 1.2, 1.0)
+    card:setScale(1.45, 1.45, 1.0)
     card:setVisible(false)
 end
 
@@ -911,7 +911,7 @@ events.RENDER:register(function(delta)
 
         local flutter = math.sin(gestureProgress * math.pi * 8 + i * 0.85)
         local bob = math.sin(gestureProgress * math.pi * 3 + i * 0.7)
-        local y = 23.5 + reveal * 0.55
+        local y = 18.2 + reveal * 0.55
             + flutter * 0.13 * reveal * (1 - cardHold * 0.9)
             + bob * 0.08 * reveal
             - cardVanish * (1.2 + i * 0.10)
@@ -924,10 +924,10 @@ events.RENDER:register(function(delta)
         local visible = gestureType == 5 and reveal > 0.02 and cardVanish < 0.99
         card:setVisible(visible)
 
-        local cardScale = 1.2 * reveal * (1 - cardVanish)
+        local cardScale = 1.45 * reveal * (1 - cardVanish)
         card:setScale(cardScale, cardScale, 1.0)
         -- Torso is the parent group, so this is a chest-local placement.
-        card:setPos(x * 1.2, y, -6.0)
+        card:setPos(x * 1.45, y, -6.0)
         card:setRot(0, yaw, roll)
     end
 
