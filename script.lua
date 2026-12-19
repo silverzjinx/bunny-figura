@@ -228,7 +228,7 @@ events.TICK:register(function()
         + playerVelocity.z * math.cos(bodyYawRad)
     if gestureType == 3 then
         ballRollAngle = ballRollAngle
-            - forwardSpeed * (16 / 5.5) * (180 / math.pi)
+            - forwardSpeed * (16 / 5.5) * (180 / math.pi) * 0.9
     end
 
     local ascending = not onGround and playerVelocity.y > 0.12
