@@ -241,6 +241,148 @@ local gravityFallsTempo = 10.75
 local gravityFallsLength = 424
 local gravityFallsClock = 0
 local gravityFallsEventIndex = 1
+
+-- Pop Goes the Weasel: traditional G-major, 6/8 arrangement.
+-- Events are measured in eighth-note units from the ABC folk-tune transcription.
+local popGoesEvents = {
+    {0, 67},
+    {2, 67},
+    {3, 69},
+    {5, 69},
+    {6, 71},
+    {7, 74},
+    {8, 71},
+    {9, 67},
+    {12, 67},
+    {14, 67},
+    {15, 69},
+    {17, 72},
+    {18, 71},
+    {21, 67},
+    {24, 67},
+    {26, 67},
+    {27, 69},
+    {29, 69},
+    {30, 71},
+    {31, 74},
+    {32, 71},
+    {33, 67},
+    {36, 76},
+    {39, 69},
+    {41, 72},
+    {42, 71},
+    {45, 67},
+    {48, 79},
+    {51, 76},
+    {53, 79},
+    {54, 78},
+    {55, 81},
+    {56, 78},
+    {57, 74},
+    {60, 79},
+    {62, 79},
+    {63, 76},
+    {65, 79},
+    {66, 78},
+    {69, 74},
+    {71, 71},
+    {72, 72},
+    {74, 71},
+    {75, 72},
+    {77, 74},
+    {78, 76},
+    {80, 78},
+    {81, 79},
+    {84, 76},
+    {87, 69},
+    {89, 72},
+    {90, 71},
+    {93, 67},
+}
+local popGoesTempo = 157
+local popGoesLengthEighths = 96
+local popGoesClock = 0
+local popGoesEventIndex = 1
+local popGoesEighthTicks = 20 * 60 / (popGoesTempo * 2)
+
+-- Amazing Digital Circus: pitches follow the user's E-flat letter-note list.
+-- Intro/transition/main-section timing is a practical reconstruction because
+-- the supplied letter notes do not include note values or rests.
+local digitalCircusEvents = {
+    {0, "eb"},
+    {12, "g"},
+    {24, "bb"},
+    {36, "D"},
+    {48, "Eb"},
+    {60, "D"},
+    {72, "bb"},
+    {84, "g"},
+    {96, "ab"},
+    {106, "c"},
+    {116, "eb"},
+    {126, "G"},
+    {136, "Ab"},
+    {146, "G"},
+    {156, "eb"},
+    {166, "c"},
+    {176, "bb"},
+    {196, "eb"},
+    {206, "bb"},
+    {216, "g"},
+    {226, "g"},
+    {236, "f"},
+    {246, "eb"},
+    {256, "bb"},
+    {266, "g"},
+    {276, "g"},
+    {286, "f"},
+    {296, "f#"},
+    {306, "g"},
+    {316, "C"},
+    {326, "ab"},
+    {336, "ab"},
+    {346, "g"},
+    {356, "f"},
+    {366, "eb"},
+    {376, "d"},
+    {386, "eb"},
+    {396, "f"},
+    {406, "g"},
+    {416, "ab"},
+    {426, "bb"},
+    {436, "C"},
+    {446, "D"},
+    {456, "Eb"},
+    {466, "Bb"},
+    {476, "G"},
+    {486, "G"},
+    {496, "F"},
+    {506, "Eb"},
+    {516, "Bb"},
+    {526, "G"},
+    {536, "G"},
+    {546, "F"},
+    {556, "F#"},
+    {566, "G"},
+    {576, "Eb"},
+    {586, "C"},
+    {596, "Bb"},
+    {606, "Ab"},
+    {616, "G"},
+    {626, "F"},
+    {636, "Eb"},
+    {646, "D"},
+    {656, "C"},
+    {666, "Bb"},
+    {676, "Ab"},
+    {686, "G"},
+    {696, "F"},
+    {706, "Eb"},
+}
+local digitalCircusLength = 716
+local digitalCircusClock = 0
+local digitalCircusEventIndex = 1
+
 local lastBellBeat = -1
 local idleStillTicks = 0
 local idleTapSide = 0
@@ -254,17 +396,24 @@ local Face = Head["Face sculpt"]
 local Muzzle = Face["Rabbit muzzle"]
 local NoseBridge = Face["Nose bridge"]
 
+local function resetMusicPlayback()
+    gravityFallsClock = 0
+    gravityFallsEventIndex = 1
+    popGoesClock = 0
+    popGoesEventIndex = 1
+    digitalCircusClock = 0
+    digitalCircusEventIndex = 1
+end
+
 function pings.setBellSounds(state)
     bellSoundsEnabled = state
     bellSoundCooldown = 0
-    gravityFallsClock = 0
-    gravityFallsEventIndex = 1
+    resetMusicPlayback()
 end
 
 function pings.setMusicTrack(track)
     musicTrack = math.max(1, math.min(3, math.floor(track)))
-    gravityFallsClock = 0
-    gravityFallsEventIndex = 1
+    resetMusicPlayback()
 end
 
 function pings.setIdlePawTaps(state)
@@ -363,6 +512,7 @@ events.TICK:register(function()
     local function bellNotePitch(note)
         local letter = note:sub(1, 1):upper()
         local accidental = note:sub(2)
+        -- Pitch is relative to F#4, the note-block pitch at 1.0.
         local semitones = {
             C = -6, ["C#"] = -5, Db = -5, D = -4,
             ["D#"] = -3, Eb = -3, E = -2, F = -1,
@@ -370,14 +520,19 @@ events.TICK:register(function()
             Ab = 2, A = 3, ["A#"] = 4, Bb = 4, B = 5
         }
         local offset = semitones[letter .. accidental] or semitones[letter] or 0
+        -- Lowercase = lower octave; uppercase = higher octave.
         if note:sub(1, 1) == note:sub(1, 1):lower() then
             offset = offset - 12
         end
         return 2 ^ (offset / 12)
     end
 
-    if bellSoundsEnabled and onGround and player:isSprinting() and speed > 0.10 and gestureType ~= 5 then
+    -- Songs advance during ordinary walking, sprinting, and jumps.
+    -- They pause when the player is standing still, then resume at the same spot.
+    local musicMoving = speed > 0.025 or not onGround
+    if bellSoundsEnabled and musicMoving and gestureType ~= 5 then
         if musicTrack == 2 then
+            -- Gravity Falls: exact event positions from the public NBS arrangement.
             gravityFallsClock = gravityFallsClock + gravityFallsTempo / 20
             while gravityFallsEventIndex <= #gravityFallsEvents do
                 local event = gravityFallsEvents[gravityFallsEventIndex]
@@ -390,33 +545,37 @@ events.TICK:register(function()
                 gravityFallsClock = 0
                 gravityFallsEventIndex = 1
             end
-        elseif ticks % 7 == 0 then
-            local tunes = {
-                [1] = {
-                    0.749, 0.749, 0.749, 0.749, 0.841, 0.944, 0.841, 0.749,
-                    0.707, 0.749, 0.841, 0.944, 1.000, 0.944, 0.841, 0.749,
-                    0.749, 0.749, 0.841, 0.944, 0.841, 0.749, 0.707, 0.749
-                },
-                [3] = {
-                    -- The Amazing Digital Circus: supplied E-flat letter-note arrangement.
-                    "eb", "g", "bb", "D", "Eb", "D", "bb", "g",
-                    "ab", "c", "eb", "G", "Ab", "G", "eb", "c", "bb",
-                    "eb", "bb", "g", "g", "f",
-                    "eb", "bb", "g", "g", "f", "f#",
-                    "g", "C", "ab", "ab", "g", "f", "eb",
-                    "d", "eb", "f", "g", "ab", "bb", "C", "D",
-                    "Eb", "Bb", "G", "G", "F",
-                    "Eb", "Bb", "G", "G", "F", "F#",
-                    "G", "Eb", "C", "Bb", "Ab", "G", "F",
-                    "Eb", "D", "C", "Bb", "Ab", "G", "F", "Eb"
-                }
-            }
-            local tune = tunes[musicTrack]
-            if tune then
-                local note = tune[(math.floor(ticks / 7) % #tune) + 1]
-                local pitch = type(note) == "number" and note or bellNotePitch(note)
+
+        elseif musicTrack == 1 then
+            -- Pop Goes the Weasel: eighth-note rhythm in 6/8, approximately 157 BPM.
+            popGoesClock = popGoesClock + 1
+            while popGoesEventIndex <= #popGoesEvents do
+                local event = popGoesEvents[popGoesEventIndex]
+                local eventTick = event[1] * popGoesEighthTicks
+                if eventTick > popGoesClock then break end
                 sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
-                    0.48, pitch, false)
+                    0.48, 2 ^ ((event[2] - 66) / 12), false)
+                popGoesEventIndex = popGoesEventIndex + 1
+            end
+            if popGoesClock >= popGoesLengthEighths * popGoesEighthTicks then
+                popGoesClock = 0
+                popGoesEventIndex = 1
+            end
+
+        elseif musicTrack == 3 then
+            -- Amazing Digital Circus: note order from the supplied score.
+            -- Timing uses a slower intro and a brighter, quicker main section.
+            digitalCircusClock = digitalCircusClock + 1
+            while digitalCircusEventIndex <= #digitalCircusEvents do
+                local event = digitalCircusEvents[digitalCircusEventIndex]
+                if event[1] > digitalCircusClock then break end
+                sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
+                    0.48, bellNotePitch(event[2]), false)
+                digitalCircusEventIndex = digitalCircusEventIndex + 1
+            end
+            if digitalCircusClock >= digitalCircusLength then
+                digitalCircusClock = 0
+                digitalCircusEventIndex = 1
             end
         end
     end
