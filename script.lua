@@ -25,6 +25,15 @@ for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggl
     item:setScale(0.45, 0.45, 0.45)
 end
 
+-- Three temporary paper props for a quick card flourish.
+local trickCardA = Torso:newItem("TrickCardA"):setItem("minecraft:paper"):setDisplayMode("FIXED")
+local trickCardB = Torso:newItem("TrickCardB"):setItem("minecraft:paper"):setDisplayMode("FIXED")
+local trickCardC = Torso:newItem("TrickCardC"):setItem("minecraft:paper"):setDisplayMode("FIXED")
+for _, card in ipairs({trickCardA, trickCardB, trickCardC}) do
+    card:setScale(0.72, 0.72, 0.72)
+    card:setVisible(false)
+end
+
 -- A large, round slime-ball prop for the jester's rolling-ball routine.
 local jesterBall = Root.JesterBall
 -- Keep the ball in world space so Root's extra jump lift and somersault do not
@@ -132,7 +141,14 @@ local ballJumpLocked = false
 local ballWasAscending = false
 local ballRollAngle = 0
 local ballMomentum = 0
+local bellSoundsEnabled = false
+local bellSoundCooldown = 0
 local rootBasePos = Root:getPos()
+
+function pings.setBellSounds(state)
+    bellSoundsEnabled = state
+    bellSoundCooldown = 0
+end
 
 function pings.playJesterEmote(emote)
     if emote == "hop" then
@@ -157,8 +173,8 @@ function pings.playJesterEmote(emote)
         return
     end
 
-    local durations = {bow = 48, tumble = 78}
-    local types = {bow = 1, tumble = 4}
+    local durations = {bow = 48, tumble = 78, cards = 96}
+    local types = {bow = 1, tumble = 4, cards = 5}
     if emote == "stop" then
         gestureType = 0
         gestureTimer = 0
@@ -212,6 +228,17 @@ events.TICK:register(function()
         earZVelocity[i] = (earZVelocity[i] + (targetZ - earZ[i]) * 0.34) * 0.72
         earX[i] = clamp(earX[i] + earXVelocity[i], -10, 10)
         earZ[i] = clamp(earZ[i] + earZVelocity[i], -9, 9)
+    end
+
+    -- Optional soft bell chimes when the ear tips make a quick flick.
+    if bellSoundCooldown > 0 then
+        bellSoundCooldown = bellSoundCooldown - 1
+    end
+    local earTipMotion = math.abs(earXVelocity[5]) + math.abs(earZVelocity[5])
+    if bellSoundsEnabled and bellSoundCooldown <= 0 and earTipMotion > 1.35 then
+        local bellPitch = 1.35 + (ticks % 3) * 0.12
+        sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.55, 0), 0.7, bellPitch, false)
+        bellSoundCooldown = 10
     end
 
     local speed = math.sqrt(forward * forward + sideways * sideways)
@@ -356,6 +383,8 @@ events.RENDER:register(function(delta)
     end
     local bow = gestureType == 1 and gestureEnvelope or 0
     local juggle = gestureType == 2 and 1 or 0
+    local cardTrick = gestureType == 5 and gestureEnvelope or 0
+    local cardWave = math.sin(gestureProgress * math.pi * 4)
     local flip = ballTrickBlend
     local ballMoveBlend = clamp(gaitAmount / 0.12, 0, 1)
     local ballJumpProgress = ballJumpAge >= 0 and clamp(ballJumpAge / ballJumpDuration, 0, 1) or 0
@@ -458,6 +487,24 @@ events.RENDER:register(function(delta)
     tossBall(juggleCubeE, 2 / 3, -1, 4)
     tossBall(juggleCubeF, 1 / 3, -1, 4)
 
+    -- Draw three cards, sweep them into a fan, then let them vanish with the emote.
+    local cardFan = clamp((gestureProgress - 0.40) / 0.26, 0, 1)
+    local cardItems = {trickCardA, trickCardB, trickCardC}
+    for i, card in ipairs(cardItems) do
+        local revealStart = 0.07 + (i - 1) * 0.12
+        local reveal = clamp((gestureProgress - revealStart) / 0.16, 0, 1)
+        local finalX = (i - 2) * 2.15
+        local startX = 2.4 - (i - 1) * 0.48
+        local x = math.lerp(startX, finalX, cardFan)
+        local y = 0.35 + reveal * 1.2
+            + math.sin(gestureProgress * math.pi * 3 + i * 0.9) * 0.35 * reveal
+        local roll = (i - 2) * 13 + math.sin(gestureProgress * math.pi * 5 + i) * 5
+        local turn = math.sin(gestureProgress * math.pi * 4 + i * 0.75) * 8
+        card:setVisible(gestureType == 5 and reveal > 0.01)
+        card:setPos(x, y, -8.1)
+        card:setRot(0, turn, roll)
+    end
+
     -- Tail wag follows the walk cycle, with a slower idle swish.
     local tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
     local tailIdle = math.sin(ticks * 0.12) * (1 - gaitAmount) * 7
@@ -555,8 +602,10 @@ events.RENDER:register(function(delta)
     local leftArmX = -rightStep * armSwing - armLift + leftAttack + swimLeft
         + juggle * (44 + math.sin(ticks * 0.42) * 5) - tumble * 12
         + flip * (18 + math.sin(gestureProgress * math.pi * 4) * 12)
-    local leftArmY = armSway + leftAttackYaw
+        + cardTrick * (24 + cardWave * 8)
+    local leftArmY = armSway + leftAttackYaw + cardTrick * (6 + cardWave * 4)
     local leftArmZ = leftStep * armRoll + leftAttackRoll - tumble * 72 - flip * 48
+        - cardTrick * (12 - cardWave * 4)
     -- Raise the shield slightly forward and inward; blend back to normal movement
     -- when it leaves the offhand. Existing emotes still take priority.
     local leftShieldPose = leftShieldBlend * (1 - juggle) * (1 - tumble) * (1 - flip)
@@ -574,8 +623,10 @@ events.RENDER:register(function(delta)
     local rightArmX = -leftStep * armSwing - armLift + rightAttack + swimRight
         + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12
         + flip * (18 + math.sin(gestureProgress * math.pi * 4 + 1.1) * 12)
-    local rightArmY = -armSway + rightAttackYaw
+        + cardTrick * (24 - cardWave * 6)
+    local rightArmY = -armSway + rightAttackYaw - cardTrick * (6 + cardWave * 4)
     local rightArmZ = -rightStep * armRoll + rightAttackRoll + tumble * 72 + flip * 48
+        + cardTrick * (12 + cardWave * 4)
     local rightShieldPose = rightShieldBlend * (1 - juggle) * (1 - tumble) * (1 - flip)
     rightArmX = math.lerp(rightArmX, 42, rightShieldPose)
     rightArmY = math.lerp(rightArmY, 5, rightShieldPose)
@@ -586,8 +637,8 @@ events.RENDER:register(function(delta)
     rightArmY = rightArmY - idleArmRelax * 0.55 * (1 - rightShieldBlend)
     rightArmZ = rightArmZ - idleArmRelax * 0.65 * (1 - rightShieldBlend)
     RightArm:setOffsetRot(vec(rightArmX, rightArmY, rightArmZ))
-    LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, 0))
-    RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, 0))
+    LeftArm.Hand_L:setOffsetRot(vec(cardTrick * (16 + cardWave * 7), juggle * 90, -cardTrick * 10))
+    RightArm.Hand_R:setOffsetRot(vec(cardTrick * (16 - cardWave * 7), juggle * -90, cardTrick * 10))
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
@@ -658,6 +709,7 @@ addEmoteAction("Bow", "minecraft:golden_helmet", "bow")
 addEmoteAction("Juggle", "minecraft:slime_ball", "juggle")
 addEmoteAction("Ball Trick (Toggle)", "minecraft:snowball", "hop")
 addEmoteAction("Tumble", "minecraft:rabbit_foot", "tumble")
+addEmoteAction("Card Trick", "minecraft:paper", "cards")
 
 emotePage:newAction()
     :title("Stop Emote")
@@ -665,3 +717,10 @@ emotePage:newAction()
     :onLeftClick(function()
         pings.playJesterEmote("stop")
     end)
+
+emotePage:newAction()
+    :title("Ear Bells: Off")
+    :toggleTitle("Ear Bells: On")
+    :item("minecraft:note_block")
+    :toggleItem("minecraft:bell")
+    :setOnToggle(pings.setBellSounds)
