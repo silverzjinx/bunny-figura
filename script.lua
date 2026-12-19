@@ -37,8 +37,6 @@ local RightArm = Root.RightArm
 --------------------------------------------------
 
 Body:setParentType("Body")
-Root.RightArm:setParentType("RightArm")
-Root.LeftArm:setParentType("LeftArm")
 Root.RightLeg:setParentType("RightLeg")
 Root.LeftLeg:setParentType("LeftLeg")
 
@@ -326,8 +324,6 @@ events.RENDER:register(function(delta)
 
     local vanillaLeft = vanilla_model.LEFT_LEG:getOriginRot()
     local vanillaRight = vanilla_model.RIGHT_LEG:getOriginRot()
-    local vanillaLeftArm = vanilla_model.LEFT_ARM:getOriginRot()
-    local vanillaRightArm = vanilla_model.RIGHT_ARM:getOriginRot()
 
     LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 - vanillaLeft[1], -vanillaLeft[2], -vanillaLeft[3]))
     RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 - vanillaRight[1], -vanillaRight[2], -vanillaRight[3]))
@@ -339,14 +335,14 @@ events.RENDER:register(function(delta)
     local armSway = math.sin(phase * 0.5) * 1.2
     local armLift = airArmLift * 0.55
     LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift + juggle * (88 + math.sin(ticks * 0.42) * 12) - bow * 68 - tumble * 12 - vanillaLeftArm[1],
-        armSway - juggle * 4 - vanillaLeftArm[2],
-        leftStep * armRoll + juggle * 5 - bow * 24 - tumble * 72 - vanillaLeftArm[3]
+        -rightStep * armSwing - armLift + juggle * (88 + math.sin(ticks * 0.42) * 12) - bow * 68 - tumble * 12,
+        armSway - juggle * 4,
+        leftStep * armRoll + juggle * 5 - bow * 24 - tumble * 72
     ))
     RightArm:setOffsetRot(vec(
-        -leftStep * armSwing - armLift - juggle * (88 + math.sin(ticks * 0.42 + 1.2) * 12) - bow * 68 - tumble * 12 - vanillaRightArm[1],
-        -armSway + juggle * 4 - vanillaRightArm[2],
-        -rightStep * armRoll - juggle * 5 + bow * 24 + tumble * 72 - vanillaRightArm[3]
+        -leftStep * armSwing - armLift - juggle * (88 + math.sin(ticks * 0.42 + 1.2) * 12) - bow * 68 - tumble * 12,
+        -armSway + juggle * 4,
+        -rightStep * armRoll - juggle * 5 + bow * 24 + tumble * 72
     ))
 
     -- The bow tucks both forearms inward; the juggle keeps them forward
