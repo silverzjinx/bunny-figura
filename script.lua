@@ -145,6 +145,102 @@ local ballMomentum = 0
 local bellSoundsEnabled = false
 local musicTrack = 1
 local bellSoundCooldown = 0
+-- Gravity Falls melody transcribed from the public NBS arrangement.
+-- NBS layer 1 supplies the 88-note melody with event timing.
+local gravityFallsEvents = {
+    {0, 44},
+    {2, 41},
+    {4, 36},
+    {6, 41},
+    {8, 44},
+    {10, 41},
+    {12, 36},
+    {14, 41},
+    {16, 44},
+    {18, 39},
+    {20, 36},
+    {22, 39},
+    {24, 44},
+    {26, 39},
+    {28, 36},
+    {30, 39},
+    {32, 43},
+    {34, 40},
+    {36, 36},
+    {38, 40},
+    {40, 43},
+    {42, 40},
+    {44, 36},
+    {46, 40},
+    {48, 43},
+    {50, 40},
+    {52, 36},
+    {54, 40},
+    {56, 43},
+    {58, 40},
+    {60, 36},
+    {62, 40},
+    {64, 41},
+    {76, 43},
+    {80, 44},
+    {96, 48},
+    {102, 46},
+    {108, 48},
+    {112, 39},
+    {128, 41},
+    {140, 43},
+    {144, 44},
+    {152, 43},
+    {160, 46},
+    {168, 48},
+    {176, 46},
+    {184, 44},
+    {196, 44},
+    {200, 44},
+    {204, 44},
+    {208, 48},
+    {212, 48},
+    {216, 46},
+    {220, 44},
+    {228, 48},
+    {232, 48},
+    {236, 48},
+    {240, 46},
+    {244, 48},
+    {248, 46},
+    {252, 44},
+    {260, 44},
+    {264, 44},
+    {268, 44},
+    {272, 48},
+    {276, 48},
+    {280, 46},
+    {284, 44},
+    {292, 48},
+    {296, 48},
+    {300, 48},
+    {308, 52},
+    {312, 52},
+    {316, 52},
+    {324, 44},
+    {328, 44},
+    {332, 44},
+    {336, 48},
+    {340, 48},
+    {344, 46},
+    {348, 44},
+    {356, 49},
+    {360, 49},
+    {364, 49},
+    {368, 48},
+    {376, 51},
+    {384, 48},
+    {392, 52},
+}
+local gravityFallsTempo = 10.75
+local gravityFallsLength = 424
+local gravityFallsClock = 0
+local gravityFallsEventIndex = 1
 local lastBellBeat = -1
 local idleStillTicks = 0
 local idleTapSide = 0
@@ -161,10 +257,14 @@ local NoseBridge = Face["Nose bridge"]
 function pings.setBellSounds(state)
     bellSoundsEnabled = state
     bellSoundCooldown = 0
+    gravityFallsClock = 0
+    gravityFallsEventIndex = 1
 end
 
 function pings.setMusicTrack(track)
     musicTrack = math.max(1, math.min(3, math.floor(track)))
+    gravityFallsClock = 0
+    gravityFallsEventIndex = 1
 end
 
 function pings.setIdlePawTaps(state)
@@ -258,20 +358,18 @@ events.TICK:register(function()
     local speed = math.sqrt(forward * forward + sideways * sideways)
     local onGround = player:isOnGround()
 
-    -- Selectable bell themes. Letter notes are converted to semitone pitch ratios.
-    -- Lowercase notes are the lower octave; uppercase notes are the higher octave.
+    -- Gravity Falls uses the NBS arrangement's event timing. Other themes
+    -- still use the currently supplied note lists until full timing is available.
     local function bellNotePitch(note)
-        if type(note) == "number" then return note end
         local letter = note:sub(1, 1):upper()
         local accidental = note:sub(2)
         local semitones = {
-            C = -5, ["C#"] = -4, Db = -4, D = -3,
-            ["D#"] = -2, Eb = -2, E = -1, F = 0,
-            ["F#"] = 1, Gb = 1, G = 2, ["G#"] = 3,
-            Ab = 3, A = 4, ["A#"] = 5, Bb = 5, B = 6
+            C = -6, ["C#"] = -5, Db = -5, D = -4,
+            ["D#"] = -3, Eb = -3, E = -2, F = -1,
+            ["F#"] = 0, Gb = 0, G = 1, ["G#"] = 2,
+            Ab = 2, A = 3, ["A#"] = 4, Bb = 4, B = 5
         }
-        local key = letter .. accidental
-        local offset = semitones[key] or semitones[letter] or 0
+        local offset = semitones[letter .. accidental] or semitones[letter] or 0
         if note:sub(1, 1) == note:sub(1, 1):lower() then
             offset = offset - 12
         end
@@ -279,51 +377,47 @@ events.TICK:register(function()
     end
 
     if bellSoundsEnabled and onGround and player:isSprinting() and speed > 0.10 and gestureType ~= 5 then
-        if ticks % 7 == 0 then
+        if musicTrack == 2 then
+            gravityFallsClock = gravityFallsClock + gravityFallsTempo / 20
+            while gravityFallsEventIndex <= #gravityFallsEvents do
+                local event = gravityFallsEvents[gravityFallsEventIndex]
+                if event[1] > gravityFallsClock then break end
+                sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
+                    0.48, 2 ^ ((event[2] - 45) / 12), false)
+                gravityFallsEventIndex = gravityFallsEventIndex + 1
+            end
+            if gravityFallsClock >= gravityFallsLength then
+                gravityFallsClock = 0
+                gravityFallsEventIndex = 1
+            end
+        elseif ticks % 7 == 0 then
             local tunes = {
-                -- Pop Goes the Weasel (existing bell arrangement).
-                {
+                [1] = {
                     0.749, 0.749, 0.749, 0.749, 0.841, 0.944, 0.841, 0.749,
                     0.707, 0.749, 0.841, 0.944, 1.000, 0.944, 0.841, 0.749,
                     0.749, 0.749, 0.841, 0.944, 0.841, 0.749, 0.707, 0.749
                 },
-                -- Gravity Falls: supplied intro arpeggios and main melody.
-                {
-                    "F", "D", "A", "D", "F", "D", "A", "D",
-                    "F", "C", "A", "C", "F", "C", "A", "C",
-                    "E", "C#", "A", "C#", "E", "C#", "A", "C#",
-                    "E", "C#", "A", "C#", "E", "C#", "A", "C#",
-                    "D", "E", "F", "A", "G", "A", "C",
-                    "D", "E", "F", "E", "G", "A", "G", "F",
-                    "F", "F", "F", "F", "A", "A", "G", "F",
-                    "A", "A", "A", "G", "A", "G", "F",
-                    "F", "F", "F", "F", "A", "A", "G", "F",
-                    "A", "A", "A", "C#", "C#", "C#",
-                    "F", "F", "F", "A", "A", "G", "F",
-                    "Bb", "Bb", "Bb", "G", "C", "A", "C#", "D"
-                },
-                -- The Amazing Digital Circus: supplied E-flat arrangement.
-                {
-                    -- Slow, dramatic intro.
+                [3] = {
+                    -- The Amazing Digital Circus: supplied E-flat letter-note arrangement.
                     "eb", "g", "bb", "D", "Eb", "D", "bb", "g",
                     "ab", "c", "eb", "G", "Ab", "G", "eb", "c", "bb",
-                    -- Main theme, Part A.
                     "eb", "bb", "g", "g", "f",
                     "eb", "bb", "g", "g", "f", "f#",
                     "g", "C", "ab", "ab", "g", "f", "eb",
                     "d", "eb", "f", "g", "ab", "bb", "C", "D",
-                    -- Main theme, Part B.
                     "Eb", "Bb", "G", "G", "F",
                     "Eb", "Bb", "G", "G", "F", "F#",
                     "G", "Eb", "C", "Bb", "Ab", "G", "F",
-                    -- Ending.
                     "Eb", "D", "C", "Bb", "Ab", "G", "F", "Eb"
                 }
             }
-            local tune = tunes[musicTrack] or tunes[1]
-            local note = (math.floor(ticks / 7) % #tune) + 1
-            sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
-                0.48, bellNotePitch(tune[note]), false)
+            local tune = tunes[musicTrack]
+            if tune then
+                local note = tune[(math.floor(ticks / 7) % #tune) + 1]
+                local pitch = type(note) == "number" and note or bellNotePitch(note)
+                sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
+                    0.48, pitch, false)
+            end
         end
     end
 
