@@ -83,32 +83,11 @@ end)
 
 --------------------------------------------------
 -- BODY MOVEMENT
+-- Arm groups use Figura ParentTypes by their names:
+-- RightArm and LeftArm. No manual arm controller.
 --------------------------------------------------
 
 squapi.bounceWalk:new(Pelvis, 0.4)
 
-local rightArm = squapi.arm:new(Torso.Arm_R, 0.45, true, false)
-local leftArm = squapi.arm:new(Torso.Arm_L, 0.45, false, false)
-
 squapi.leg:new(Pelvis.Leg_R, 0.7, true, false)
 squapi.leg:new(Pelvis.Leg_L, 0.7, false, false)
-
---------------------------------------------------
--- SWIMMING ARM FIX
--- Vanilla arm pose data looks extreme while swimming.
--- Fade the arm controllers out during swimming and
--- restore them when standing/walking again.
---------------------------------------------------
-
-local swimming = false
-
-events.TICK:register(function()
-    local pose = player:getPose()
-    local nowSwimming = pose == "SWIMMING"
-
-    if nowSwimming ~= swimming then
-        swimming = nowSwimming
-        rightArm:setEnabled(not swimming)
-        leftArm:setEnabled(not swimming)
-    end
-end)
