@@ -542,7 +542,7 @@ local function applyJesterEmote(emote, enabled, cardSeed)
         return
     end
 
-    local durations = {bow = 48, tumble = 78, cards = 360}
+    local durations = {bow = 48, tumble = 78, cards = 420}
     local types = {bow = 1, tumble = 4, cards = 5}
     if emote == "stop" then
         gestureType = 0
@@ -1041,8 +1041,8 @@ events.RENDER:register(function(delta, context)
         if cardProgress >= 0.12 then cue = 2 end
         if cardProgress >= 0.22 then cue = 3 end
         if cardProgress >= 0.46 then cue = 4 end
-        if cardProgress >= 0.68 then cue = 5 end
-        if cardProgress >= 0.80 then cue = 6 end
+        if cardProgress >= 0.82 then cue = 5 end
+        if cardProgress >= 0.90 then cue = 6 end
         if cue ~= lastCardSoundCue then
             local pitches = {[1] = 1.22, [2] = 1.48, [3] = 1.70, [4] = 0.78, [5] = 1.92, [6] = 1.28}
             local sound = cue == 4 and "block.note_block.chime" or "block.note_block.pling"
@@ -1056,8 +1056,8 @@ events.RENDER:register(function(delta, context)
     end
 
     local switchT = clamp((cardProgress - 0.46) / 0.22, 0, 1)
-    local revealT = smooth01((cardProgress - 0.68) / 0.10)
-    local backFacing = cardProgress >= 0.46 and cardProgress <= 0.68
+    local revealT = smooth01((cardProgress - 0.82) / 0.06)
+    local backFacing = cardProgress >= 0.46 and cardProgress <= 0.82
         and math.cos(math.rad(switchT * 360)) < -0.12
     local switched = switchT >= 0.5
     -- The seeded arrangement guarantees exactly one Hare and randomises
@@ -1098,7 +1098,7 @@ events.RENDER:register(function(delta, context)
         local baseX = switchT > 0 and switchX or math.lerp(spawnX, orbitX, orbitBlend)
         local baseY = switchT > 0 and switchY or math.lerp(spawnY, orbitY, orbitBlend)
 
-        if cardProgress >= 0.68 then
+        if cardProgress >= 0.82 then
             baseX = math.lerp(revealX, revealX + side * 0.10, revealT)
             baseY = math.lerp(revealY, revealY + (slotIndex == 2 and 0.15 or -0.05), revealT)
                 + math.sin(ticks * 0.11 + i * 1.1) * 0.07
@@ -1106,19 +1106,23 @@ events.RENDER:register(function(delta, context)
 
         -- During the switch, every card makes a full turn. The fronts vanish
         -- as the backs face the crowd; the positions swap at the halfway point.
-        local yaw = cardProgress >= 0.46 and cardProgress <= 0.68
-            and switchT * 360 + (i - 2) * 18 or 0
+        local yaw = 0
+        if cardProgress >= 0.46 and cardProgress <= 0.68 then
+            yaw = switchT * 360 + (i - 2) * 18
+        elseif cardProgress > 0.68 and cardProgress <= 0.82 then
+            yaw = 180
+        end
         local roll = (i - 2) * 12 + math.sin(cardProgress * math.pi * 10 + i) * 4.5
         local scale = 0.20 * spawnT
         if cardProgress >= 0.30 then scale = 0.20 end
 
         -- Reveal phase: settle into a spaced fan. Finish phase: flick them
         -- back into the hand one by one instead of simply vanishing in place.
-        local returnStart = 0.84 + (i - 1) * 0.04
+        local returnStart = 0.90 + (i - 1) * 0.025
         local individualReturn = smooth01((cardProgress - returnStart) / 0.08)
         local finalX = baseX
         local finalY = baseY
-        if cardProgress >= 0.84 then
+        if cardProgress >= 0.90 then
             local startX = (slotIndex - 2) * 9.0
             local startY = 18.25 + (slotIndex == 2 and 0.72 or 0)
             finalX = math.lerp(startX, handX, individualReturn)
@@ -1156,8 +1160,8 @@ events.RENDER:register(function(delta, context)
     -- A little burst of stage magic at the hidden swap and the final reveal.
     local swapSpark = smooth01((cardProgress - 0.44) / 0.035)
         * (1 - smooth01((cardProgress - 0.60) / 0.05))
-    local revealSpark = smooth01((cardProgress - 0.68) / 0.035)
-        * (1 - smooth01((cardProgress - 0.86) / 0.06))
+    local revealSpark = smooth01((cardProgress - 0.82) / 0.035)
+        * (1 - smooth01((cardProgress - 0.94) / 0.04))
     local sparkleWindow = math.max(swapSpark, revealSpark)
     for i, glint in ipairs(cardGlints) do
         local phase = ticks * 0.17 + i * (math.pi * 2 / #cardGlints)
