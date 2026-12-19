@@ -18,7 +18,7 @@ local Head = Root.Head
 -- Make the head a real child of the neck so the neck carries it.
 -- These are the model-space pivot differences between NeckJoint and Head.
 Head:moveTo(Neck)
-Head:setPos(0, 0.45, -0.01)
+Head:setPos(0, 0.20, -0.01)
 
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
@@ -91,6 +91,8 @@ local moveZ = 0
 local gaitPhase = 0
 local gaitAmount = 0
 local gaitSide = 0
+local jumpBlend = 0
+local airPhase = 0
 
 local function clamp(value, minimum, maximum)
     return math.max(minimum, math.min(maximum, value))
@@ -109,7 +111,9 @@ events.TICK:register(function()
     local speed = math.sqrt(forward * forward + sideways * sideways)
     local onGround = player:isOnGround()
     local targetAmount = onGround and clamp(speed / 0.13, 0, 1) or 0
-    gaitAmount = math.lerp(gaitAmount, targetAmount, 0.32)
+    gaitAmount = math.lerp(gaitAmount, targetAmount, onGround and 0.24 or 0.12)
+    jumpBlend = math.lerp(jumpBlend, onGround and 0 or 1, onGround and 0.22 or 0.16)
+    airPhase = airPhase + 0.24 + math.abs(vertical) * 0.12
     gaitSide = sideways
 
     if onGround and speed > 0.003 then
@@ -141,27 +145,30 @@ events.RENDER:register(function(delta)
     local rightStep = math.sin(gaitPhase + math.pi)
     local leftSwing = leftStep * 31 * gaitAmount * crouchScale
     local rightSwing = rightStep * 31 * gaitAmount * crouchScale
-    local airBend = player:isOnGround() and 0 or clamp(-squassets.verticalVel() * 18, -8, 18)
+    local verticalSpeed = squassets.verticalVel()
+    local airBend = jumpBlend * clamp(-verticalSpeed * 20, -12, 16)
+    local tuck = jumpBlend * (10 + math.sin(airPhase) * 3)
+    local airArmLift = jumpBlend * (13 + math.sin(airPhase) * 2)
 
     local vanillaLeft = vanilla_model.LEFT_LEG:getOriginRot()
     local vanillaRight = vanilla_model.RIGHT_LEG:getOriginRot()
     local vanillaLeftArm = vanilla_model.LEFT_ARM:getOriginRot()
     local vanillaRightArm = vanilla_model.RIGHT_ARM:getOriginRot()
 
-    LeftLeg:setOffsetRot(vec(leftSwing + airBend - vanillaLeft[1], -vanillaLeft[2], -vanillaLeft[3]))
-    RightLeg:setOffsetRot(vec(rightSwing + airBend - vanillaRight[1], -vanillaRight[2], -vanillaRight[3]))
+    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 - vanillaLeft[1], -vanillaLeft[2], -vanillaLeft[3]))
+    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 - vanillaRight[1], -vanillaRight[2], -vanillaRight[3]))
 
     -- Counter-swing the arms with the same step cycle, so the hands/paws
     -- follow the walk instead of keeping a separate vanilla rhythm.
     local armSwing = 22 * gaitAmount * crouchScale
-    LeftArm:setOffsetRot(vec(-rightStep * armSwing - vanillaLeftArm[1], -vanillaLeftArm[2], -vanillaLeftArm[3]))
-    RightArm:setOffsetRot(vec(-leftStep * armSwing - vanillaRightArm[1], -vanillaRightArm[2], -vanillaRightArm[3]))
+    LeftArm:setOffsetRot(vec(-rightStep * armSwing - airArmLift - vanillaLeftArm[1], -vanillaLeftArm[2], -vanillaLeftArm[3]))
+    RightArm:setOffsetRot(vec(-leftStep * armSwing - airArmLift - vanillaRightArm[1], -vanillaRightArm[2], -vanillaRightArm[3]))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
     -- and plant instead of a continuous skating motion.
-    local leftToe = -math.max(0, leftSwing) * 0.62 + math.max(0, -leftSwing) * 0.16
-    local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16
+    local leftToe = -math.max(0, leftSwing) * 0.62 + math.max(0, -leftSwing) * 0.16 - tuck
+    local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16 - tuck
     local footRoll = clamp(gaitSide * 8 * gaitAmount, -8, 8)
 
     LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
