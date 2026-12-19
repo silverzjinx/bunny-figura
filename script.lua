@@ -594,7 +594,7 @@ events.RENDER:register(function(delta)
         -- the final vanish so the cards remain full-sized during the display.
         local cardScale = 1.8 * (1 - cardVanish)
         card:setScale(cardScale, cardScale, 1.0)
-        card:setPos(x * 1.8, 19.5 + y * 1.8, -9.2)
+        card:setPos(x * 1.8, 51.2 + y * 1.8, -9.2)
         card:setRot(0, turn, roll)
     end
 
