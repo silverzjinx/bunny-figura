@@ -40,10 +40,10 @@ Body:setParentType("Body")
 Root.RightLeg:setParentType("RightLeg")
 Root.LeftLeg:setParentType("LeftLeg")
 
--- Give the shoulder groups their own vanilla arm anchors. This prevents
--- the torso's crouch lean from dragging the custom arms down with it.
-LeftArm:setParentType("LeftArm")
-RightArm:setParentType("RightArm")
+-- Keep the arms attached to fixed shoulder positions on the torso.
+-- These are local model coordinates relative to the Torso pivot.
+LeftArm:setPos(-4.03, 7.36, 0)
+RightArm:setPos(4.03, 7.36, 0)
 
 -- Keep item pivots attached to their matching hands.
 RightArm.Hand_R.RightItemPivot:setParentType("RightItemPivot")
@@ -367,7 +367,7 @@ events.RENDER:register(function(delta)
     -- tiny wrist pulse so the hands don't swing sideways.
     -- Catching pose: rotate around Y, not X. Restore the hands to neutral otherwise.
     LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, -bow * 12))
-    RightArm.Hand_R:setOffsetRot(vec(0, juggle * 90, bow * 12))
+    RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, bow * 12))
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
