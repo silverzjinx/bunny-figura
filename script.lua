@@ -135,4 +135,5 @@ end)
 -- BODY MOVEMENT
 --------------------------------------------------
 
-squapi.bounceWalk:new(Pelvis, 0.4)
+-- Apply one shared bounce to the whole avatar so the head and body stay in sync.
+squapi.bounceWalk:new(Root, 0.4)
