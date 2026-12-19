@@ -237,8 +237,6 @@ events.RENDER:register(function(delta)
     -- doesn't pivot through the floor at its feet.
     local spinProgress = gestureProgress * gestureProgress * (3 - 2 * gestureProgress)
     local acrobat = math.max(flip, tumble)
-    local lift = acrobat * math.sin(spinProgress * math.pi) * 18
-    Root:setOffsetPos(vec(0, lift, 0))
     Root:setOffsetRot(vec(flip * spinProgress * 360, 0, tumble * spinProgress * 360))
 
     Torso:setOffsetRot(vec(
