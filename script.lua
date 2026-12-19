@@ -41,9 +41,10 @@ Body:setParentType("Model")
 Root.RightLeg:setParentType("Model")
 Root.LeftLeg:setParentType("Model")
 
--- Keep the arm groups at the positions authored in the Blockbench model.
--- Do not setPos here: their pivots are already correctly placed under Torso.
--- Also do not setParentType("LeftArm"/"RightArm"), which overrides these pivots.
+-- These group names automatically match Figura's vanilla arm ParentTypes.
+-- Remove that extra vanilla arm transform because these arms are animated here.
+LeftArm:setParentType("Model")
+RightArm:setParentType("Model")
 
 -- Keep item pivots attached to their matching hands.
 RightArm.Hand_R.RightItemPivot:setParentType("RightItemPivot")
