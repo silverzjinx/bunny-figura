@@ -56,19 +56,30 @@ end
 local trickCards = {}
 if cardTexture then
     for i = 1, 3 do
-        local sprite = Root:newSprite("JesterCard" .. i)
-        sprite:setTexture(cardTexture, 32, 32)
-        sprite:setDimensions(32, 32)
-        sprite:setRegion(8, 12)
-        sprite:setUVPixels((i - 1) * 8, 0)
-        sprite:setSize(8, 12)
-        sprite:setLight(15, 15)
-        sprite:setVisible(false)
+        local front = Root:newSprite("JesterCardFront" .. i)
+        front:setTexture(cardTexture, 32, 32)
+        front:setDimensions(32, 32)
+        front:setRegion(8, 12)
+        front:setUVPixels((i - 1) * 8, 0)
+        front:setSize(8, 12)
+        front:setRenderType("CUTOUT")
+        front:setLight(15, 15)
+        front:setVisible(false)
 
-        trickCards[i] = sprite
+        local back = Root:newSprite("JesterCardBack" .. i)
+        back:setTexture(cardTexture, 32, 32)
+        back:setDimensions(32, 32)
+        back:setRegion(8, 12)
+        back:setUVPixels(24, 0)
+        back:setSize(8, 12)
+        back:setRenderType("CUTOUT")
+        back:setLight(15, 15)
+        back:setVisible(false)
+
+        trickCards[i] = {front = front, back = back}
     end
 else
-    log("Morrowbells: jester_cards.png could not be found; Card Trick sprites were not created.")
+    log("Morrowbells: model.jester_cards could not be found; Card Trick sprites were not created.")
 end
 
 -- A large, round slime-ball prop for the jester's rolling-ball routine.
@@ -171,6 +182,7 @@ local rightShieldBlend = 0
 local gestureType = 0
 local gestureTimer = 0
 local gestureDuration = 1
+local lastCardSoundCue = -1
 local ballTrickBlend = 0
 local ballJumpAge = -1
 local ballJumpPower = 0
@@ -480,7 +492,7 @@ local function applyJesterEmote(emote, enabled)
         return
     end
 
-    local durations = {bow = 48, tumble = 78, cards = 240}
+    local durations = {bow = 48, tumble = 78, cards = 360}
     local types = {bow = 1, tumble = 4, cards = 5}
     if emote == "stop" then
         gestureType = 0
@@ -490,6 +502,7 @@ local function applyJesterEmote(emote, enabled)
     gestureType = types[emote] or 0
     gestureDuration = durations[emote] or 1
     gestureTimer = gestureDuration
+    lastCardSoundCue = -1
 end
 
 function pings.setJesterEmote(emote, enabled)
@@ -853,7 +866,7 @@ events.RENDER:register(function(delta, context)
     end
     local bow = gestureType == 1 and gestureEnvelope or 0
     local juggle = gestureType == 2 and 1 or 0
-    local cardTrick = gestureType == 5 and gestureEnvelope or 0
+    local cardTrick = gestureType == 5 and (0.88 + 0.12 * math.sin(gestureProgress * math.pi * 2)) or 0
     local cardWave = math.sin(gestureProgress * math.pi * 4)
     local flip = ballTrickBlend
     local ballMoveBlend = clamp(gaitAmount / 0.12, 0, 1)
@@ -957,39 +970,130 @@ events.RENDER:register(function(delta, context)
     tossBall(juggleCubeE, 2 / 3, -1, 4)
     tossBall(juggleCubeF, 1 / 3, -1, 4)
 
-    -- New sprite-based card trick: the cards rise at chest height,
-    -- spread into a clear fan, hold, then shrink away.
+    -- Full hare-jester routine: produce the cards one at a time, orbit them,
+    -- turn every back toward the audience for the switcheroo, then reveal a
+    -- deliberately scrambled order in a wide, readable fan.
     local cardProgress = gestureType == 5 and clamp(gestureProgress, 0, 1) or 0
-    local cardAppear = clamp(cardProgress / 0.12, 0, 1)
-    local cardFan = clamp((cardProgress - 0.12) / 0.22, 0, 1)
-    local cardVanish = clamp((cardProgress - 0.86) / 0.13, 0, 1)
+    local function smooth01(t)
+        t = clamp(t, 0, 1)
+        return t * t * (3 - 2 * t)
+    end
+
+    -- A few quiet music-box cues punctuate the three productions and the swap.
+    if gestureType == 5 then
+        local cue = 0
+        if cardProgress >= 0.02 then cue = 1 end
+        if cardProgress >= 0.12 then cue = 2 end
+        if cardProgress >= 0.22 then cue = 3 end
+        if cardProgress >= 0.46 then cue = 4 end
+        if cardProgress >= 0.68 then cue = 5 end
+        if cardProgress >= 0.88 then cue = 6 end
+        if cue ~= lastCardSoundCue then
+            local pitches = {[1] = 1.22, [2] = 1.48, [3] = 1.70, [4] = 0.78, [5] = 1.92, [6] = 1.28}
+            local sound = cue == 4 and "block.note_block.chime" or "block.note_block.pling"
+            if cue > 0 then
+                sounds:playSound(sound, player:getPos() + vec(0, 1.2, 0), 0.48, pitches[cue], false)
+            end
+            lastCardSoundCue = cue
+        end
+    else
+        lastCardSoundCue = -1
+    end
+
+    local orbitT = smooth01((cardProgress - 0.30) / 0.16)
+    local switchT = clamp((cardProgress - 0.46) / 0.22, 0, 1)
+    local switchEase = smooth01(switchT)
+    local revealT = smooth01((cardProgress - 0.68) / 0.10)
+    local returnT = smooth01((cardProgress - 0.88) / 0.12)
+    local backFacing = cardProgress >= 0.46 and cardProgress <= 0.68
+        and math.cos(math.rad(switchT * 360)) < -0.12
+    local switched = switchT >= 0.5
+    -- Card 1 moves to the right, card 2 to the left, card 3 to the middle.
+    -- Their backs all share the same ornate burgundy-and-gold pattern.
+    local shuffledSlots = {3, 1, 2}
 
     for i, card in ipairs(trickCards) do
         local side = i - 2
-        local flutter = math.sin(cardProgress * math.pi * 8 + i * 0.85)
-        local bob = math.sin(cardProgress * math.pi * 3 + i * 0.7)
-        local centerX = math.lerp(side * 0.35, side * 2.25, cardFan)
-        local centerY = 18.4 + side * 0.18 + cardAppear * 0.22 + bob * 0.10 + flutter * 0.05
-        local z = -3.25
-        local scale = 0.45 * cardAppear * (1 - cardVanish)
-        local visible = gestureType == 5 and scale > 0.005
+        local angle = ((cardProgress - 0.30) / 0.16) * math.pi * 2
+            + (i - 1) * (math.pi * 2 / 3)
+        local orbitX = math.cos(angle) * 2.25
+        local orbitY = 18.25 + math.sin(angle) * 1.45
 
-        -- SpriteTask's quad extends from its origin toward negative X/Y.
-        -- Offset by half its scaled size so the position below is its center.
+        -- Each card appears from Jinxx's right hand, one after another.
+        local spawnStart = (i - 1) * 0.10
+        local spawnT = smooth01((cardProgress - spawnStart) / 0.12)
+        local handX, handY = 5.0, 14.0
+        local openingX = (i - 2) * 4.55
+        local openingY = 18.25 + (i == 2 and 0.45 or 0)
+        local spawnX = math.lerp(handX, openingX, spawnT)
+        local spawnY = math.lerp(handY, openingY, spawnT)
+            + math.sin(spawnT * math.pi) * 1.35
+
+        -- The three cards circle each other before lining up for the spin.
+        local orbitBlend = smooth01((cardProgress - 0.30) / 0.16)
+        local preSlotX = (i - 2) * 4.55
+        local preSlotY = 18.25 + (i == 2 and 0.45 or 0)
+        local setupBlend = smooth01(switchT / 0.20)
+        local switchX = math.lerp(orbitX, preSlotX, setupBlend)
+        local switchY = math.lerp(orbitY, preSlotY, setupBlend)
+
+        local slotIndex = switched and shuffledSlots[i] or i
+        local revealX = (slotIndex - 2) * 4.55
+        local revealY = 18.25 + (slotIndex == 2 and 0.72 or 0)
+        local baseX = switchT > 0 and switchX or math.lerp(spawnX, orbitX, orbitBlend)
+        local baseY = switchT > 0 and switchY or math.lerp(spawnY, orbitY, orbitBlend)
+
+        if cardProgress >= 0.68 then
+            baseX = math.lerp(revealX, revealX + side * 0.10, revealT)
+            baseY = math.lerp(revealY, revealY + (slotIndex == 2 and 0.15 or -0.05), revealT)
+                + math.sin(ticks * 0.11 + i * 1.1) * 0.07
+        end
+
+        -- During the switch, every card makes a full turn. The fronts vanish
+        -- as the backs face the crowd; the positions swap at the halfway point.
+        local yaw = cardProgress >= 0.46 and cardProgress <= 0.68
+            and switchT * 360 or 0
+        local roll = (i - 2) * 7 + math.sin(cardProgress * math.pi * 10 + i) * 2.2
+        local scale = 0.40 * spawnT
+        if cardProgress >= 0.30 then scale = 0.40 end
+
+        -- Reveal phase: settle into a spaced fan. Finish phase: flick them
+        -- back into the hand one by one instead of simply vanishing in place.
+        local returnStart = 0.88 + (i - 1) * 0.025
+        local individualReturn = smooth01((cardProgress - returnStart) / 0.10)
+        local finalX = baseX
+        local finalY = baseY
+        if cardProgress >= 0.88 then
+            local startX = (slotIndex - 2) * 4.55
+            local startY = 18.25 + (slotIndex == 2 and 0.72 or 0)
+            finalX = math.lerp(startX, handX, individualReturn)
+            finalY = math.lerp(startY, handY, individualReturn)
+                + math.sin(individualReturn * math.pi) * 1.1
+            scale = 0.40 * (1 - individualReturn)
+            yaw = individualReturn * 360
+            roll = roll + individualReturn * (i - 2) * 34
+        end
+
+        -- Account for the sprite quad extending left/down from its origin.
+        -- Rotate its anchor around the visual center so the fan stays separated.
         local halfWidth = 4 * scale
         local halfHeight = 6 * scale
-        local roll = -side * 13 + flutter * 2
-        local angle = math.rad(roll)
-        -- Compensate for the quad rotating around its top-right origin so
-        -- the visual center stays at centerX/centerY throughout the fan.
-        local anchorX = centerX + halfWidth * math.cos(angle) - halfHeight * math.sin(angle)
-        local anchorY = centerY + halfWidth * math.sin(angle) + halfHeight * math.cos(angle)
+        local rollRad = math.rad(roll)
+        local anchorX = finalX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
+        local anchorY = finalY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
+        local visible = gestureType == 5 and scale > 0.006
+        local frontVisible = visible and not backFacing
+        local backVisible = visible and backFacing
 
-        card:setVisible(visible)
-        card:setPos(anchorX, anchorY, z)
-        -- SpriteTask's default normal faces -Z, the front of this model.
-        card:setRot(0, 0, roll)
-        card:setScale(scale, scale, 1)
+        card.front:setVisible(frontVisible)
+        card.front:setPos(anchorX, anchorY, -3.30)
+        card.front:setRot(0, yaw, roll)
+        card.front:setScale(scale, scale, 1)
+
+        card.back:setVisible(backVisible)
+        card.back:setPos(anchorX, anchorY + 0.015, -3.34)
+        card.back:setRot(0, yaw, roll)
+        card.back:setScale(scale, scale, 1)
     end
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
