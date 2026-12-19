@@ -287,7 +287,6 @@ events.RENDER:register(function(delta)
     if isCrouching then
         Body:setPos(0, -1.2, 0)
         Torso:setOffsetRot(vec(0, 0, idleSway * 0.2))
-        Head:setOffsetRot(vec(0, 0, 0))
     else
         Body:setPos(0, 0, 0)
         Torso:setOffsetRot(vec(
@@ -295,7 +294,6 @@ events.RENDER:register(function(delta)
             0,
             idleSway + juggle * math.sin(ticks * 0.42) * 2
         ))
-        Head:setOffsetRot(vec(0, 0, 0))
     end
 
     -- Toss three little colored blocks in an alternating arc between the hands.
