@@ -432,25 +432,18 @@ function pings.setIdlePawTaps(state)
     end
 end
 
-local function playJesterEmote(emote)
+local function applyJesterEmote(emote, enabled)
     if emote == "hop" then
-        -- Ball Trick is a toggle. The render blend smoothly mounts and dismounts.
-        if gestureType == 3 then
-            gestureType = 0
-        else
-            gestureType = 3
-        end
+        -- Explicit state prevents the owner's local action and ping from
+        -- toggling the ball trick straight back off.
+        gestureType = enabled and 3 or (gestureType == 3 and 0 or gestureType)
         gestureTimer = 0
         return
     end
 
     if emote == "juggle" then
-        -- Juggling is a toggle: click again or choose Stop Emote to cancel.
-        if gestureType == 2 then
-            gestureType = 0
-        else
-            gestureType = 2
-        end
+        -- Explicit state makes this toggle safe on both the owner and viewers.
+        gestureType = enabled and 2 or (gestureType == 2 and 0 or gestureType)
         gestureTimer = 0
         return
     end
@@ -466,13 +459,22 @@ local function playJesterEmote(emote)
     gestureDuration = durations[emote] or 1
     gestureTimer = gestureDuration
 end
--- Keep a local callable copy for the avatar owner, and expose the same handler
--- through pings so other Figura clients receive the emote too.
-pings.playJesterEmote = playJesterEmote
+
+function pings.setJesterEmote(emote, enabled)
+    applyJesterEmote(emote, enabled)
+end
 
 local function sendJesterEmote(emote)
-    playJesterEmote(emote)
-    pings.playJesterEmote(emote)
+    local enabled = true
+    if emote == "hop" then
+        enabled = gestureType ~= 3
+    elseif emote == "juggle" then
+        enabled = gestureType ~= 2
+    end
+
+    -- Start locally at once, then send the same on/off state to viewers.
+    applyJesterEmote(emote, enabled)
+    pings.setJesterEmote(emote, enabled)
 end
 
 -- Procedural walking cycle for the legs and feet.
