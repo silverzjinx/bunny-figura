@@ -27,12 +27,12 @@ end
 
 -- A large, round slime-ball prop for the jester's rolling-ball routine.
 local jesterBall = Root.JesterBall
--- Attach the ball to the player's model origin, outside the animated Morrowbells
--- root. It follows the player through normal movement and physical jumps, but
--- does not inherit the extra lift or somersault applied to Root during Ball Trick.
-jesterBall:setParentType("Model")
+-- Keep the ball in world space so Root's extra jump lift and somersault do not
+-- carry it. POST_RENDER positions it from the model file's world matrix, using
+-- the same local -11.5 offset that gave the ball its preferred placement.
+jesterBall:setParentType("World")
 jesterBall:setOffsetPivot(0, 5, 0)
-jesterBall:setPos(0, -11.5, 0)
+jesterBall:setPos(0, 0, 0)
 jesterBall:setScale(1.6, 1.6, 1.6)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
@@ -220,8 +220,8 @@ events.TICK:register(function()
     local ascending = not onGround and playerVelocity.y > 0.12
     if gestureType == 3 and ascending and not ballWasAscending then
         ballJumpAge = 0
-        -- A much higher hop for the one-block avatar, with an extra-tall sprint jump.
-        ballJumpPower = player:isSprinting() and 80 or 64
+        -- A very high hop for the one-block avatar, with an even taller sprint jump.
+        ballJumpPower = player:isSprinting() and 112 or 96
         ballJumpDuration = player:isSprinting() and 44 or 40
     end
     ballWasAscending = ascending
@@ -541,6 +541,17 @@ events.RENDER:register(function(delta)
 
     LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
     RightFoot:setOffsetRot(vec(rightToe, 0, -footRoll))
+end)
+
+-- Keep the world-parented ball at the player's model origin, not the
+-- animated Morrowbells root. partToWorldMatrix returns world coordinates in
+-- blocks, so convert to ModelPart units before placing the World-parented part.
+events.POST_RENDER:register(function(delta)
+    if ballTrickBlend > 0.01 then
+        local modelWorld = models.model:partToWorldMatrix()
+        local ballWorldPos = modelWorld:apply(vec(0, -11.5, 0)) * 16
+        jesterBall:setPos(ballWorldPos)
+    end
 end)
 
 --------------------------------------------------
