@@ -31,7 +31,7 @@ local jesterBall = Root.JesterBall
 -- This lets the bunny rise above it without dragging the ball into the floor.
 jesterBall:setParentType("Model")
 jesterBall:setOffsetPivot(0, 5, 0)
-jesterBall:setPos(0, -4.5, 0)
+jesterBall:setPos(0, -8.5, 0)
 jesterBall:setScale(1.3, 1.3, 1.3)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
