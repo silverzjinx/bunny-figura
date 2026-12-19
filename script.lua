@@ -236,11 +236,12 @@ events.RENDER:register(function(delta)
     -- Acrobatic moves lift the whole rig while it rotates, so the model
     -- doesn't pivot through the floor at its feet.
     local spinProgress = gestureProgress * gestureProgress * (3 - 2 * gestureProgress)
-    local acrobat = math.max(flip, tumble)
-    Root:setOffsetRot(vec(flip * spinProgress * 360, 0, tumble * spinProgress * 360))
+    -- Flip is a sideways cartwheel (roll around the model's forward axis).
+    -- Tumble is a flop, not a full-body spin.
+    Root:setOffsetRot(vec(0, 0, flip > 0 and spinProgress * 360 or 0))
 
     Torso:setOffsetRot(vec(
-        breath + landingPulse * 7 + bow * 52,
+        breath + landingPulse * 7 - bow * 68 - tumble * 88,
         0,
         idleSway + juggle * math.sin(ticks * 0.42) * 2
     ))
@@ -251,9 +252,10 @@ events.RENDER:register(function(delta)
     juggleCubeB:setVisible(jugglingNow)
     juggleCubeC:setVisible(jugglingNow)
     local toss = ticks * 0.34
-    juggleCubeA:setPos(-5 + math.sin(toss) * 3, 1 + (math.sin(toss) + 1) * 3.5, -5)
-    juggleCubeB:setPos(math.sin(toss + 2.1) * 5, 1 + (math.sin(toss + 2.1) + 1) * 3.5, -5)
-    juggleCubeC:setPos(5 + math.sin(toss + 4.2) * 3, 1 + (math.sin(toss + 4.2) + 1) * 3.5, -5)
+    -- Keep the props in a tall, mostly vertical cascade in front of the chest.
+    juggleCubeA:setPos(-2, 3 + (math.sin(toss) + 1) * 5.5, -8)
+    juggleCubeB:setPos(0, 3 + (math.sin(toss + 2.1) + 1) * 5.5, -8)
+    juggleCubeC:setPos(2, 3 + (math.sin(toss + 4.2) + 1) * 5.5, -8)
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
     local tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
@@ -301,21 +303,27 @@ events.RENDER:register(function(delta)
     local armSway = math.sin(phase * 0.5) * 1.2
     local armLift = airArmLift * 0.55
     LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift - juggle * (68 + math.sin(ticks * 0.42) * 17) - bow * 32 - vanillaLeftArm[1],
+        -rightStep * armSwing - armLift + juggle * (68 + math.sin(ticks * 0.42) * 17) - bow * 32 - vanillaLeftArm[1],
         armSway - juggle * 8 - vanillaLeftArm[2],
-        leftStep * armRoll + juggle * 5 + bow * 34 - vanillaLeftArm[3]
+        leftStep * armRoll + juggle * 3 - bow * 20 - vanillaLeftArm[3]
     ))
     RightArm:setOffsetRot(vec(
-        -leftStep * armSwing - armLift - juggle * (68 + math.sin(ticks * 0.42 + 1.2) * 17) - bow * 32 - vanillaRightArm[1],
+        -leftStep * armSwing - armLift + juggle * (68 + math.sin(ticks * 0.42 + 1.2) * 17) - bow * 32 - vanillaRightArm[1],
         -armSway + juggle * 8 - vanillaRightArm[2],
-        -rightStep * armRoll - juggle * 5 - bow * 34 - vanillaRightArm[3]
+        -rightStep * armRoll - juggle * 3 + bow * 20 - vanillaRightArm[3]
     ))
 
     -- The bow tucks both forearms inward; the juggle keeps them forward
     -- and alternates the wrist/shoulder wave rather than splaying sideways.
     local wave = math.sin(ticks * 0.62)
-    LeftArm.Hand_L:setOffsetRot(vec(juggle * (wave * 18), 0, -bow * 18 + juggle * 5))
-    RightArm.Hand_R:setOffsetRot(vec(juggle * (-wave * 18), 0, bow * 18 - juggle * 5))
+    LeftArm.Hand_L:setOffsetRot(vec(juggle * (wave * 24), 0, -bow * 18 + juggle * 4))
+    RightArm.Hand_R:setOffsetRot(vec(juggle * (-wave * 24), 0, bow * 18 - juggle * 4))
+
+    -- The flop spreads arms and legs like a face-down snow angel.
+    LeftArm:setOffsetRot(vec(-tumble * 12 - vanillaLeftArm[1], -vanillaLeftArm[2], -tumble * 72 - vanillaLeftArm[3]))
+    RightArm:setOffsetRot(vec(-tumble * 12 - vanillaRightArm[1], -vanillaRightArm[2], tumble * 72 - vanillaRightArm[3]))
+    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 - vanillaLeft[1] + tumble * 18, -vanillaLeft[2], -vanillaLeft[3] - tumble * 18))
+    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 - vanillaRight[1] + tumble * 18, -vanillaRight[2], -vanillaRight[3] + tumble * 18))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
