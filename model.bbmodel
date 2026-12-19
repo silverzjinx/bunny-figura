@@ -10743,8 +10743,8 @@
           "name": "Head",
           "origin": [
             0,
-            23.8,
-            0
+            23.35,
+            0.01
           ],
           "color": 0,
           "uuid": "ed0db164-63bd-4ee7-bfe8-fb999a51a0a0",
