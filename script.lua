@@ -32,9 +32,13 @@ for _, oldCard in ipairs({Torso.TrickCardA, Torso.TrickCardB, Torso.TrickCardC})
     if oldCard then oldCard:setVisible(false) end
 end
 
--- Bracket lookup resolves textures embedded in the avatar model.
--- textures:get() only searches textures registered by the TextureAPI.
-local cardTexture = textures["jester_cards.png"]
+-- Bundled Blockbench textures are keyed by model-name.texture-name.
+-- This model is named "model" and jester_cards.png is stored as model.jester_cards.
+local cardTexture = textures["model.jester_cards"]
+if not cardTexture then
+    -- Also check the original filename in case the avatar was repacked differently.
+    cardTexture = textures["jester_cards.png"]
+end
 if not cardTexture then
     cardTexture = textures:get("jester_cards.png")
 end
