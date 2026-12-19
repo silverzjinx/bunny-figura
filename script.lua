@@ -198,6 +198,12 @@ local gestureType = 0
 local gestureTimer = 0
 local gestureDuration = 1
 local lastCardSoundCue = -1
+
+-- These are generated once by the performer and shared to every viewer by ping.
+-- Face IDs: 1 = Fool, 2 = Moon, 3 = Hare. Exactly one Hare is always present.
+local cardFaceOrder = {3, 1, 2}
+-- Each card's index points to its final left/center/right destination.
+local cardFinalSlots = {1, 2, 3}
 local ballTrickBlend = 0
 local ballJumpAge = -1
 local ballJumpPower = 0
@@ -491,7 +497,36 @@ function pings.setIdlePawTaps(state)
     end
 end
 
-local function applyJesterEmote(emote, enabled)
+local function makeCardTrickArrangement(seed)
+    -- Small deterministic PRNG: the same seed builds the same trick on every client.
+    local state = math.floor(math.abs(tonumber(seed) or 1)) % 2147483647
+    if state == 0 then state = 1 end
+
+    local function roll(maximum)
+        state = (state * 48271) % 2147483647
+        return (state % maximum) + 1
+    end
+
+    -- One guaranteed Hare, plus two independently chosen Fool/Moon cards.
+    local faces = {3, roll(2), roll(2)}
+    -- Shuffle which physical card receives each face.
+    for i = 3, 2, -1 do
+        local j = roll(i)
+        faces[i], faces[j] = faces[j], faces[i]
+    end
+
+    -- Independently randomise the three final positions.
+    local slots = {1, 2, 3}
+    for i = 3, 2, -1 do
+        local j = roll(i)
+        slots[i], slots[j] = slots[j], slots[i]
+    end
+
+    cardFaceOrder = faces
+    cardFinalSlots = slots
+end
+
+local function applyJesterEmote(emote, enabled, cardSeed)
     if emote == "hop" then
         -- Explicit state prevents the owner's local action and ping from
         -- toggling the ball trick straight back off.
@@ -518,10 +553,13 @@ local function applyJesterEmote(emote, enabled)
     gestureDuration = durations[emote] or 1
     gestureTimer = gestureDuration
     lastCardSoundCue = -1
+    if emote == "cards" then
+        makeCardTrickArrangement(cardSeed)
+    end
 end
 
-function pings.setJesterEmote(emote, enabled)
-    applyJesterEmote(emote, enabled)
+function pings.setJesterEmote(emote, enabled, cardSeed)
+    applyJesterEmote(emote, enabled, cardSeed)
 end
 
 local function sendJesterEmote(emote)
@@ -532,9 +570,11 @@ local function sendJesterEmote(emote)
         enabled = gestureType ~= 2
     end
 
-    -- Start locally at once, then send the same on/off state to viewers.
-    applyJesterEmote(emote, enabled)
-    pings.setJesterEmote(emote, enabled)
+    -- The performer creates one seed and shares it, so all viewers see
+    -- the same card identities and the same final random positions.
+    local cardSeed = emote == "cards" and math.random(1, 2147483646) or 0
+    applyJesterEmote(emote, enabled, cardSeed)
+    pings.setJesterEmote(emote, enabled, cardSeed)
 end
 
 -- Procedural walking cycle for the legs and feet.
@@ -1020,9 +1060,8 @@ events.RENDER:register(function(delta, context)
     local backFacing = cardProgress >= 0.46 and cardProgress <= 0.68
         and math.cos(math.rad(switchT * 360)) < -0.12
     local switched = switchT >= 0.5
-    -- Card 1 moves to the right, card 2 to the left, card 3 to the middle.
-    -- Their backs all share the same ornate burgundy-and-gold pattern.
-    local shuffledSlots = {3, 1, 2}
+    -- The seeded arrangement guarantees exactly one Hare and randomises
+    -- both which two other faces appear and where all three finish.
 
     for i, card in ipairs(trickCards) do
         local side = i - 2
@@ -1045,7 +1084,7 @@ events.RENDER:register(function(delta, context)
 
         -- The three cards circle each other before lining up for the spin.
         local orbitBlend = smooth01((cardProgress - 0.30) / 0.16)
-        local slotIndex = switched and shuffledSlots[i] or i
+        local slotIndex = switched and cardFinalSlots[i] or i
         local targetSlotX = (slotIndex - 2) * 9.0
         local targetSlotY = 18.25 + (slotIndex == 2 and 0.45 or 0)
         local setupBlend = smooth01(switchT / 0.20)
@@ -1098,6 +1137,8 @@ events.RENDER:register(function(delta, context)
         local anchorX = finalX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
         local anchorY = finalY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
         local visible = gestureType == 5 and scale > 0.006
+        -- Change each front to this performance's randomly selected face.
+        card.front:setUVPixels((cardFaceOrder[i] - 1) * 16, 0)
         local frontVisible = visible and not backFacing
         local backVisible = visible and backFacing
 
