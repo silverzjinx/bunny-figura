@@ -357,90 +357,6 @@
       "uuid": "007707a7-3a83-4fc5-90d8-e3be1e7a8409"
     },
     {
-      "name": "Neck",
-      "box_uv": false,
-      "rescale": false,
-      "locked": false,
-      "light_emission": 0,
-      "render_order": "default",
-      "allow_mirror_modeling": true,
-      "from": [
-        -1.58,
-        22.85,
-        -1.36
-      ],
-      "to": [
-        1.58,
-        24.5,
-        1.38
-      ],
-      "autouv": 0,
-      "color": 0,
-      "origin": [
-        0,
-        23.675,
-        0.01
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            0.79,
-            0.4125
-          ],
-          "texture": 0
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            0.685,
-            0.4125
-          ],
-          "texture": 0
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            0.79,
-            0.4125
-          ],
-          "texture": 0
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            0.685,
-            0.4125
-          ],
-          "texture": 0
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            0.79,
-            0.685
-          ],
-          "texture": 0
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            0.79,
-            0.685
-          ],
-          "texture": 0
-        }
-      },
-      "type": "cube",
-      "uuid": "5644c68d-ff24-42d1-a448-87b8e41df5aa"
-    },
-    {
       "name": "Ruff foundation",
       "box_uv": false,
       "rescale": false,
@@ -10265,425 +10181,6 @@
                   "autouv": 0,
                   "selected": false,
                   "children": [
-                    {
-                      "name": "NeckJoint",
-                      "origin": [
-                        0,
-                        23.35,
-                        0.01
-                      ],
-                      "color": 0,
-                      "uuid": "b3c2d4e5-f607-489a-9abc-def012345678",
-                      "export": true,
-                      "mirror_uv": false,
-                      "isOpen": true,
-                      "locked": false,
-                      "visibility": true,
-                      "autouv": 0,
-                      "selected": false,
-                      "children": [
-                        "5644c68d-ff24-42d1-a448-87b8e41df5aa",
-                        {
-                          "name": "Head",
-                          "origin": [
-                            0,
-                            23.35,
-                            0.01
-                          ],
-                          "color": 0,
-                          "uuid": "ed0db164-63bd-4ee7-bfe8-fb999a51a0a0",
-                          "export": true,
-                          "mirror_uv": false,
-                          "isOpen": true,
-                          "locked": false,
-                          "visibility": true,
-                          "autouv": 0,
-                          "selected": false,
-                          "children": [
-                            "7bfb568a-45b2-4a75-8f7f-8bfdcc5146ce",
-                            "dc0a1f37-7876-8a26-b646-8bfb4329a422",
-                            {
-                              "name": "Face sculpt",
-                              "origin": [
-                                0,
-                                0,
-                                0
-                              ],
-                              "color": 0,
-                              "uuid": "b21cf018-8aeb-4413-af85-d8cd484c9f79",
-                              "export": true,
-                              "mirror_uv": false,
-                              "isOpen": true,
-                              "locked": false,
-                              "visibility": true,
-                              "autouv": 0,
-                              "selected": false,
-                              "children": [
-                                "a5e3f707-9630-468a-8867-43af364195ca",
-                                "7f9fc426-3a45-40b0-a5ab-27b3ba8900ef",
-                                "8879239a-13d8-44e8-b424-5f3ebd82a3d9",
-                                "928342f8-870b-4b03-860c-56880139bad2",
-                                "6bcb4fa9-f2b0-4666-b6eb-613ed146b615",
-                                "62e70d28-e149-4a3e-be31-f6458b252509"
-                              ]
-                            },
-                            "3240f8a0-c30f-4d0a-8ed5-1c7e759f1b92",
-                            {
-                              "name": "Ear_L",
-                              "origin": [
-                                2.9,
-                                31.75,
-                                -0.04
-                              ],
-                              "rotation": [
-                                7.25526,
-                                5.5356,
-                                2.85102
-                              ],
-                              "color": 0,
-                              "uuid": "51a31dc1-7b28-4db2-8b14-3be51d40cd1c",
-                              "export": true,
-                              "mirror_uv": false,
-                              "isOpen": false,
-                              "locked": false,
-                              "visibility": true,
-                              "autouv": 0,
-                              "selected": false,
-                              "children": [
-                                {
-                                  "name": "EarHat_L",
-                                  "origin": [
-                                    2.12454,
-                                    28.77406,
-                                    1.90808
-                                  ],
-                                  "color": 0,
-                                  "uuid": "0616f240-f011-d14b-1f8c-beb5ff531d71",
-                                  "export": true,
-                                  "mirror_uv": false,
-                                  "isOpen": true,
-                                  "locked": false,
-                                  "visibility": true,
-                                  "autouv": 0,
-                                  "selected": false,
-                                  "children": [
-                                    "a58e83e5-b4b6-7754-6622-bb8834806613",
-                                    {
-                                      "name": "EarChain_L",
-                                      "origin": [
-                                        4.92454,
-                                        29.67406,
-                                        3.90808
-                                      ],
-                                      "color": 0,
-                                      "uuid": "37128182-f9dd-a50c-21a5-5fa42436f6bf",
-                                      "export": true,
-                                      "mirror_uv": false,
-                                      "isOpen": true,
-                                      "locked": false,
-                                      "visibility": true,
-                                      "autouv": 0,
-                                      "selected": false,
-                                      "children": [
-                                        "884aa688-7e2e-8d7c-77c6-dae489ccc0a4",
-                                        "6788d9b5-cd76-a236-c8a9-10b584933a30",
-                                        "1f8f25e9-aa78-3d64-9c66-3e8ea14c1844",
-                                        {
-                                          "name": "EarFlex_L_01",
-                                          "origin": [
-                                            8.90163,
-                                            27.65879,
-                                            7.14483
-                                          ],
-                                          "color": 0,
-                                          "uuid": "37307c0a-9ed8-71d3-7c26-8c4f84c06108",
-                                          "export": true,
-                                          "mirror_uv": false,
-                                          "isOpen": true,
-                                          "locked": false,
-                                          "visibility": true,
-                                          "autouv": 0,
-                                          "selected": false,
-                                          "children": [
-                                            "b67ecd5b-fd17-b493-e4ea-c34c9a85a78c",
-                                            {
-                                              "name": "EarFlex_L_02",
-                                              "origin": [
-                                                9.52454,
-                                                25.96613,
-                                                7.48221
-                                              ],
-                                              "color": 0,
-                                              "uuid": "607972af-6c85-44f7-a0a4-6483c6a6d96b",
-                                              "export": true,
-                                              "mirror_uv": false,
-                                              "isOpen": true,
-                                              "locked": false,
-                                              "visibility": true,
-                                              "autouv": 0,
-                                              "selected": false,
-                                              "children": [
-                                                "74f175b4-dbf4-0397-dfe1-d32583ff2f4f",
-                                                {
-                                                  "name": "EarFlex_L_03",
-                                                  "origin": [
-                                                    9.22454,
-                                                    22.96613,
-                                                    7.88221
-                                                  ],
-                                                  "color": 0,
-                                                  "uuid": "0e6eaadc-c5e2-627d-35c3-3ae7a5f55d37",
-                                                  "export": true,
-                                                  "mirror_uv": false,
-                                                  "isOpen": true,
-                                                  "locked": false,
-                                                  "visibility": true,
-                                                  "autouv": 0,
-                                                  "selected": false,
-                                                  "children": [
-                                                    "efefe1e4-4449-f30d-39c0-ebf3b617754d",
-                                                    {
-                                                      "name": "EarFlex_L_04",
-                                                      "origin": [
-                                                        9.62454,
-                                                        20.56613,
-                                                        8.38221
-                                                      ],
-                                                      "color": 0,
-                                                      "uuid": "62e3e6c0-380e-56ab-e08e-248dcf77e33b",
-                                                      "export": true,
-                                                      "mirror_uv": false,
-                                                      "isOpen": true,
-                                                      "locked": false,
-                                                      "visibility": true,
-                                                      "autouv": 0,
-                                                      "selected": false,
-                                                      "children": [
-                                                        "813c4ce6-0492-6ec1-13c2-5a7b95176f80",
-                                                        {
-                                                          "name": "EarFlex_L_05",
-                                                          "origin": [
-                                                            10.52454,
-                                                            17.96613,
-                                                            9.48221
-                                                          ],
-                                                          "color": 0,
-                                                          "uuid": "03b590eb-593b-3571-9c44-b1398e8c76d0",
-                                                          "export": true,
-                                                          "mirror_uv": false,
-                                                          "isOpen": true,
-                                                          "locked": false,
-                                                          "visibility": true,
-                                                          "autouv": 0,
-                                                          "selected": false,
-                                                          "children": [
-                                                            "5a37d494-a67b-4b2b-466d-659419dff5e1"
-                                                          ]
-                                                        }
-                                                      ]
-                                                    }
-                                                  ]
-                                                }
-                                              ]
-                                            }
-                                          ],
-                                          "rotation": [
-                                            -7.5,
-                                            0,
-                                            0
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ],
-                                  "rotation": [
-                                    -2.61298,
-                                    -9.65594,
-                                    15.22074
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "name": "Ear_R",
-                              "origin": [
-                                -2.9,
-                                31.75,
-                                -0.04
-                              ],
-                              "rotation": [
-                                7.25526,
-                                -5.5356,
-                                -2.85102
-                              ],
-                              "color": 0,
-                              "uuid": "39a0b8fd-5769-6345-5dc9-90c647e6a60b",
-                              "export": true,
-                              "mirror_uv": false,
-                              "isOpen": true,
-                              "locked": false,
-                              "visibility": true,
-                              "autouv": 0,
-                              "selected": false,
-                              "children": [
-                                {
-                                  "name": "EarHat_R",
-                                  "origin": [
-                                    -2.12454,
-                                    28.77406,
-                                    1.90808
-                                  ],
-                                  "rotation": [
-                                    -2.61298,
-                                    9.65594,
-                                    -15.22074
-                                  ],
-                                  "color": 0,
-                                  "uuid": "803de96e-f96c-0319-f4c1-baca3d467c9e",
-                                  "export": true,
-                                  "mirror_uv": false,
-                                  "isOpen": true,
-                                  "locked": false,
-                                  "visibility": true,
-                                  "autouv": 0,
-                                  "selected": false,
-                                  "children": [
-                                    "0fa03c45-548d-0330-2b54-fc87125e5a5a",
-                                    {
-                                      "name": "EarChain_R",
-                                      "origin": [
-                                        -4.92454,
-                                        29.67406,
-                                        3.90808
-                                      ],
-                                      "color": 0,
-                                      "uuid": "b22138c2-aa04-ed86-c01b-524e1466624c",
-                                      "export": true,
-                                      "mirror_uv": false,
-                                      "isOpen": true,
-                                      "locked": false,
-                                      "visibility": true,
-                                      "autouv": 0,
-                                      "selected": true,
-                                      "children": [
-                                        "e31112af-9621-2bca-06e0-0bef561c1c18",
-                                        "409a055f-2b66-6e73-96c3-b24d8be1a2a3",
-                                        "aa95b634-4957-153e-3974-87e85b8f5551",
-                                        {
-                                          "name": "EarFlex_R_01",
-                                          "origin": [
-                                            -8.90163,
-                                            27.65879,
-                                            7.14483
-                                          ],
-                                          "rotation": [
-                                            -7.5,
-                                            0,
-                                            0
-                                          ],
-                                          "color": 0,
-                                          "uuid": "d12b4f2d-1b9a-190d-4d49-858410231e78",
-                                          "export": true,
-                                          "mirror_uv": false,
-                                          "isOpen": true,
-                                          "locked": false,
-                                          "visibility": true,
-                                          "autouv": 0,
-                                          "selected": false,
-                                          "children": [
-                                            "7d1a6037-2455-4c35-d0c4-c61f12160232",
-                                            {
-                                              "name": "EarFlex_R_02",
-                                              "origin": [
-                                                -9.52454,
-                                                25.96613,
-                                                7.48221
-                                              ],
-                                              "color": 0,
-                                              "uuid": "5440864e-330c-e466-20ee-f131b218e9ad",
-                                              "export": true,
-                                              "mirror_uv": false,
-                                              "isOpen": true,
-                                              "locked": false,
-                                              "visibility": true,
-                                              "autouv": 0,
-                                              "selected": false,
-                                              "children": [
-                                                "7803a2be-9629-98fe-9a24-f9834645f229",
-                                                {
-                                                  "name": "EarFlex_R_03",
-                                                  "origin": [
-                                                    -9.22454,
-                                                    22.96613,
-                                                    7.88221
-                                                  ],
-                                                  "color": 0,
-                                                  "uuid": "8686ad47-a4e6-8853-99be-daef3e199fc2",
-                                                  "export": true,
-                                                  "mirror_uv": false,
-                                                  "isOpen": true,
-                                                  "locked": false,
-                                                  "visibility": true,
-                                                  "autouv": 0,
-                                                  "selected": false,
-                                                  "children": [
-                                                    "8ee22188-66a3-cc25-ae43-be2cf83bead2",
-                                                    {
-                                                      "name": "EarFlex_R_04",
-                                                      "origin": [
-                                                        -9.62454,
-                                                        20.56613,
-                                                        8.38221
-                                                      ],
-                                                      "color": 0,
-                                                      "uuid": "3f962d4d-555b-5bd0-848a-a99a60f4715f",
-                                                      "export": true,
-                                                      "mirror_uv": false,
-                                                      "isOpen": true,
-                                                      "locked": false,
-                                                      "visibility": true,
-                                                      "autouv": 0,
-                                                      "selected": false,
-                                                      "children": [
-                                                        "8485395f-ddcb-3a20-ee61-8008d00105ea",
-                                                        {
-                                                          "name": "EarFlex_R_05",
-                                                          "origin": [
-                                                            -10.52454,
-                                                            17.96613,
-                                                            9.48221
-                                                          ],
-                                                          "color": 0,
-                                                          "uuid": "42426da5-c760-0514-832c-c6b1ed4f201f",
-                                                          "export": true,
-                                                          "mirror_uv": false,
-                                                          "isOpen": true,
-                                                          "locked": false,
-                                                          "visibility": true,
-                                                          "autouv": 0,
-                                                          "selected": false,
-                                                          "children": [
-                                                            "fdee388c-a7b2-dc89-4504-b6a95ca1b44c"
-                                                          ]
-                                                        }
-                                                      ]
-                                                    }
-                                                  ]
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    },
                     "6017c6eb-d4d8-40ba-840d-7ab2f46d2e3d",
                     {
                       "name": "Jacket_and_ruff",
@@ -10778,6 +10275,405 @@
                             "113dc358-1e1e-472d-ba74-a5601aafe011",
                             "4017c84c-8f80-4951-8f72-7dbdcd8b01b1",
                             "61b97678-3c23-4db2-8c62-47c9b5045816"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Head",
+                      "origin": [
+                        0,
+                        23.35,
+                        0.01
+                      ],
+                      "color": 0,
+                      "uuid": "ed0db164-63bd-4ee7-bfe8-fb999a51a0a0",
+                      "export": true,
+                      "mirror_uv": false,
+                      "isOpen": true,
+                      "locked": false,
+                      "visibility": true,
+                      "autouv": 0,
+                      "selected": false,
+                      "children": [
+                        "7bfb568a-45b2-4a75-8f7f-8bfdcc5146ce",
+                        "dc0a1f37-7876-8a26-b646-8bfb4329a422",
+                        {
+                          "name": "Face sculpt",
+                          "origin": [
+                            0,
+                            0,
+                            0
+                          ],
+                          "color": 0,
+                          "uuid": "b21cf018-8aeb-4413-af85-d8cd484c9f79",
+                          "export": true,
+                          "mirror_uv": false,
+                          "isOpen": true,
+                          "locked": false,
+                          "visibility": true,
+                          "autouv": 0,
+                          "selected": false,
+                          "children": [
+                            "a5e3f707-9630-468a-8867-43af364195ca",
+                            "7f9fc426-3a45-40b0-a5ab-27b3ba8900ef",
+                            "8879239a-13d8-44e8-b424-5f3ebd82a3d9",
+                            "928342f8-870b-4b03-860c-56880139bad2",
+                            "6bcb4fa9-f2b0-4666-b6eb-613ed146b615",
+                            "62e70d28-e149-4a3e-be31-f6458b252509"
+                          ]
+                        },
+                        "3240f8a0-c30f-4d0a-8ed5-1c7e759f1b92",
+                        {
+                          "name": "Ear_L",
+                          "origin": [
+                            2.9,
+                            31.75,
+                            -0.04
+                          ],
+                          "rotation": [
+                            7.25526,
+                            5.5356,
+                            2.85102
+                          ],
+                          "color": 0,
+                          "uuid": "51a31dc1-7b28-4db2-8b14-3be51d40cd1c",
+                          "export": true,
+                          "mirror_uv": false,
+                          "isOpen": false,
+                          "locked": false,
+                          "visibility": true,
+                          "autouv": 0,
+                          "selected": false,
+                          "children": [
+                            {
+                              "name": "EarHat_L",
+                              "origin": [
+                                2.12454,
+                                28.77406,
+                                1.90808
+                              ],
+                              "color": 0,
+                              "uuid": "0616f240-f011-d14b-1f8c-beb5ff531d71",
+                              "export": true,
+                              "mirror_uv": false,
+                              "isOpen": true,
+                              "locked": false,
+                              "visibility": true,
+                              "autouv": 0,
+                              "selected": false,
+                              "children": [
+                                "a58e83e5-b4b6-7754-6622-bb8834806613",
+                                {
+                                  "name": "EarChain_L",
+                                  "origin": [
+                                    4.92454,
+                                    29.67406,
+                                    3.90808
+                                  ],
+                                  "color": 0,
+                                  "uuid": "37128182-f9dd-a50c-21a5-5fa42436f6bf",
+                                  "export": true,
+                                  "mirror_uv": false,
+                                  "isOpen": true,
+                                  "locked": false,
+                                  "visibility": true,
+                                  "autouv": 0,
+                                  "selected": false,
+                                  "children": [
+                                    "884aa688-7e2e-8d7c-77c6-dae489ccc0a4",
+                                    "6788d9b5-cd76-a236-c8a9-10b584933a30",
+                                    "1f8f25e9-aa78-3d64-9c66-3e8ea14c1844",
+                                    {
+                                      "name": "EarFlex_L_01",
+                                      "origin": [
+                                        8.90163,
+                                        27.65879,
+                                        7.14483
+                                      ],
+                                      "color": 0,
+                                      "uuid": "37307c0a-9ed8-71d3-7c26-8c4f84c06108",
+                                      "export": true,
+                                      "mirror_uv": false,
+                                      "isOpen": true,
+                                      "locked": false,
+                                      "visibility": true,
+                                      "autouv": 0,
+                                      "selected": false,
+                                      "children": [
+                                        "b67ecd5b-fd17-b493-e4ea-c34c9a85a78c",
+                                        {
+                                          "name": "EarFlex_L_02",
+                                          "origin": [
+                                            9.52454,
+                                            25.96613,
+                                            7.48221
+                                          ],
+                                          "color": 0,
+                                          "uuid": "607972af-6c85-44f7-a0a4-6483c6a6d96b",
+                                          "export": true,
+                                          "mirror_uv": false,
+                                          "isOpen": true,
+                                          "locked": false,
+                                          "visibility": true,
+                                          "autouv": 0,
+                                          "selected": false,
+                                          "children": [
+                                            "74f175b4-dbf4-0397-dfe1-d32583ff2f4f",
+                                            {
+                                              "name": "EarFlex_L_03",
+                                              "origin": [
+                                                9.22454,
+                                                22.96613,
+                                                7.88221
+                                              ],
+                                              "color": 0,
+                                              "uuid": "0e6eaadc-c5e2-627d-35c3-3ae7a5f55d37",
+                                              "export": true,
+                                              "mirror_uv": false,
+                                              "isOpen": true,
+                                              "locked": false,
+                                              "visibility": true,
+                                              "autouv": 0,
+                                              "selected": false,
+                                              "children": [
+                                                "efefe1e4-4449-f30d-39c0-ebf3b617754d",
+                                                {
+                                                  "name": "EarFlex_L_04",
+                                                  "origin": [
+                                                    9.62454,
+                                                    20.56613,
+                                                    8.38221
+                                                  ],
+                                                  "color": 0,
+                                                  "uuid": "62e3e6c0-380e-56ab-e08e-248dcf77e33b",
+                                                  "export": true,
+                                                  "mirror_uv": false,
+                                                  "isOpen": true,
+                                                  "locked": false,
+                                                  "visibility": true,
+                                                  "autouv": 0,
+                                                  "selected": false,
+                                                  "children": [
+                                                    "813c4ce6-0492-6ec1-13c2-5a7b95176f80",
+                                                    {
+                                                      "name": "EarFlex_L_05",
+                                                      "origin": [
+                                                        10.52454,
+                                                        17.96613,
+                                                        9.48221
+                                                      ],
+                                                      "color": 0,
+                                                      "uuid": "03b590eb-593b-3571-9c44-b1398e8c76d0",
+                                                      "export": true,
+                                                      "mirror_uv": false,
+                                                      "isOpen": true,
+                                                      "locked": false,
+                                                      "visibility": true,
+                                                      "autouv": 0,
+                                                      "selected": false,
+                                                      "children": [
+                                                        "5a37d494-a67b-4b2b-466d-659419dff5e1"
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ],
+                                      "rotation": [
+                                        -7.5,
+                                        0,
+                                        0
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ],
+                              "rotation": [
+                                -2.61298,
+                                -9.65594,
+                                15.22074
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "name": "Ear_R",
+                          "origin": [
+                            -2.9,
+                            31.75,
+                            -0.04
+                          ],
+                          "rotation": [
+                            7.25526,
+                            -5.5356,
+                            -2.85102
+                          ],
+                          "color": 0,
+                          "uuid": "39a0b8fd-5769-6345-5dc9-90c647e6a60b",
+                          "export": true,
+                          "mirror_uv": false,
+                          "isOpen": true,
+                          "locked": false,
+                          "visibility": true,
+                          "autouv": 0,
+                          "selected": false,
+                          "children": [
+                            {
+                              "name": "EarHat_R",
+                              "origin": [
+                                -2.12454,
+                                28.77406,
+                                1.90808
+                              ],
+                              "rotation": [
+                                -2.61298,
+                                9.65594,
+                                -15.22074
+                              ],
+                              "color": 0,
+                              "uuid": "803de96e-f96c-0319-f4c1-baca3d467c9e",
+                              "export": true,
+                              "mirror_uv": false,
+                              "isOpen": true,
+                              "locked": false,
+                              "visibility": true,
+                              "autouv": 0,
+                              "selected": false,
+                              "children": [
+                                "0fa03c45-548d-0330-2b54-fc87125e5a5a",
+                                {
+                                  "name": "EarChain_R",
+                                  "origin": [
+                                    -4.92454,
+                                    29.67406,
+                                    3.90808
+                                  ],
+                                  "color": 0,
+                                  "uuid": "b22138c2-aa04-ed86-c01b-524e1466624c",
+                                  "export": true,
+                                  "mirror_uv": false,
+                                  "isOpen": true,
+                                  "locked": false,
+                                  "visibility": true,
+                                  "autouv": 0,
+                                  "selected": true,
+                                  "children": [
+                                    "e31112af-9621-2bca-06e0-0bef561c1c18",
+                                    "409a055f-2b66-6e73-96c3-b24d8be1a2a3",
+                                    "aa95b634-4957-153e-3974-87e85b8f5551",
+                                    {
+                                      "name": "EarFlex_R_01",
+                                      "origin": [
+                                        -8.90163,
+                                        27.65879,
+                                        7.14483
+                                      ],
+                                      "rotation": [
+                                        -7.5,
+                                        0,
+                                        0
+                                      ],
+                                      "color": 0,
+                                      "uuid": "d12b4f2d-1b9a-190d-4d49-858410231e78",
+                                      "export": true,
+                                      "mirror_uv": false,
+                                      "isOpen": true,
+                                      "locked": false,
+                                      "visibility": true,
+                                      "autouv": 0,
+                                      "selected": false,
+                                      "children": [
+                                        "7d1a6037-2455-4c35-d0c4-c61f12160232",
+                                        {
+                                          "name": "EarFlex_R_02",
+                                          "origin": [
+                                            -9.52454,
+                                            25.96613,
+                                            7.48221
+                                          ],
+                                          "color": 0,
+                                          "uuid": "5440864e-330c-e466-20ee-f131b218e9ad",
+                                          "export": true,
+                                          "mirror_uv": false,
+                                          "isOpen": true,
+                                          "locked": false,
+                                          "visibility": true,
+                                          "autouv": 0,
+                                          "selected": false,
+                                          "children": [
+                                            "7803a2be-9629-98fe-9a24-f9834645f229",
+                                            {
+                                              "name": "EarFlex_R_03",
+                                              "origin": [
+                                                -9.22454,
+                                                22.96613,
+                                                7.88221
+                                              ],
+                                              "color": 0,
+                                              "uuid": "8686ad47-a4e6-8853-99be-daef3e199fc2",
+                                              "export": true,
+                                              "mirror_uv": false,
+                                              "isOpen": true,
+                                              "locked": false,
+                                              "visibility": true,
+                                              "autouv": 0,
+                                              "selected": false,
+                                              "children": [
+                                                "8ee22188-66a3-cc25-ae43-be2cf83bead2",
+                                                {
+                                                  "name": "EarFlex_R_04",
+                                                  "origin": [
+                                                    -9.62454,
+                                                    20.56613,
+                                                    8.38221
+                                                  ],
+                                                  "color": 0,
+                                                  "uuid": "3f962d4d-555b-5bd0-848a-a99a60f4715f",
+                                                  "export": true,
+                                                  "mirror_uv": false,
+                                                  "isOpen": true,
+                                                  "locked": false,
+                                                  "visibility": true,
+                                                  "autouv": 0,
+                                                  "selected": false,
+                                                  "children": [
+                                                    "8485395f-ddcb-3a20-ee61-8008d00105ea",
+                                                    {
+                                                      "name": "EarFlex_R_05",
+                                                      "origin": [
+                                                        -10.52454,
+                                                        17.96613,
+                                                        9.48221
+                                                      ],
+                                                      "color": 0,
+                                                      "uuid": "42426da5-c760-0514-832c-c6b1ed4f201f",
+                                                      "export": true,
+                                                      "mirror_uv": false,
+                                                      "isOpen": true,
+                                                      "locked": false,
+                                                      "visibility": true,
+                                                      "autouv": 0,
+                                                      "selected": false,
+                                                      "children": [
+                                                        "fdee388c-a7b2-dc89-4504-b6a95ca1b44c"
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
                           ]
                         }
                       ]
