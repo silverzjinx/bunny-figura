@@ -215,6 +215,7 @@ events.TICK:register(function()
     jumpBlendOld = jumpBlend
     crouchBlendOld = crouchBlend
     local crouching = player:getPose() == "CROUCHING"
+    animations.model.crouch:setPlaying(crouching)
     crouchBlend = math.lerp(crouchBlend, crouching and 1 or 0, crouching and 0.28 or 0.22)
     airPhaseOld = airPhase
 
@@ -286,11 +287,16 @@ events.RENDER:register(function(delta)
 
     local crouch = math.lerp(crouchBlendOld, crouchBlend, delta)
     -- Custom crouch pose; the model no longer copies vanilla body/leg crouch.
-    Torso:setOffsetRot(vec(
-        breath + landingPulse * 7 - bow * 68 - crouch * 16,
-        0,
-        idleSway + juggle * math.sin(ticks * 0.42) * 2
-    ))
+    if isCrouching then
+        -- The Blockbench crouch clip owns the torso rotation while crouched.
+        Torso:setOffsetRot(vec(0, 0, 0))
+    else
+        Torso:setOffsetRot(vec(
+            breath + landingPulse * 7 - bow * 68,
+            0,
+            idleSway + juggle * math.sin(ticks * 0.42) * 2
+        ))
+    end
 
     -- Toss three little colored blocks in an alternating arc between the hands.
     local jugglingNow = juggle > 0.01
@@ -344,8 +350,14 @@ events.RENDER:register(function(delta)
     local tuck = airborne * (8 + math.sin(airMotion + 0.5) * 3)
     local airArmLift = airborne * (13 + math.sin(airMotion) * 2)
 
-    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 + crouch * 18, 0, 0))
-    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 + crouch * 18, 0, 0))
+    if isCrouching then
+        -- The crouch clip owns both leg rotations.
+        LeftLeg:setOffsetRot(vec(0, 0, 0))
+        RightLeg:setOffsetRot(vec(0, 0, 0))
+    else
+        LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45, 0, 0))
+        RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
+    end
 
     -- Relaxed arm motion: smaller shoulder swings, a little side roll, and
     -- slight asymmetry keep the arms from looking like stiff marching poles.
@@ -381,8 +393,10 @@ events.RENDER:register(function(delta)
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
     -- Legs also fan outward while the root lies over.
-    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 + crouch * 18 + tumble * 22, 0, -tumble * 22))
-    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 + crouch * 18 + tumble * 22, 0, tumble * 22))
+    if not isCrouching then
+        LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 + tumble * 22, 0, -tumble * 22))
+        RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 + tumble * 22, 0, tumble * 22))
+    end
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
@@ -391,8 +405,13 @@ events.RENDER:register(function(delta)
     local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16 - tuck
     local footRoll = clamp(side * 8 * amount, -8, 8)
 
-    LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
-    RightFoot:setOffsetRot(vec(rightToe, 0, -footRoll))
+    if isCrouching then
+        LeftFoot:setOffsetRot(vec(0, 0, 0))
+        RightFoot:setOffsetRot(vec(0, 0, 0))
+    else
+        LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
+        RightFoot:setOffsetRot(vec(rightToe, 0, -footRoll))
+    end
 end)
 
 --------------------------------------------------
