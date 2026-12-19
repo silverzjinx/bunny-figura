@@ -240,7 +240,7 @@ events.TICK:register(function()
     local onGround = player:isOnGround()
 
     -- Eight-note jester melody, triggered on stride beats rather than random ear flicks.
-    if bellSoundsEnabled and onGround and speed > 0.10 and gestureType ~= 5 then
+    if bellSoundsEnabled and onGround and player:isSprinting() and speed > 0.10 and gestureType ~= 5 then
         local beat = math.floor(gaitPhase / (math.pi / 2))
         if beat ~= lastBellBeat then
             local tune = {1.00, 1.26, 1.50, 1.26, 1.12, 1.34, 1.59, 1.34}
