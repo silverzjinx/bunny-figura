@@ -516,9 +516,9 @@ events.TICK:register(function()
         local soundPos = player:getPos() + vec(0, 1.65, 0)
         sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
         if noteIndex % 8 == 0 then
-            sounds:playSound("block.note_block.chime", soundPos, 0.12, pitch * 2, false)
+            sounds:playSound("block.note_block.chime", soundPos, 0.26, math.min(pitch * 2, 2.0), false)
         elseif noteIndex % 4 == 0 then
-            sounds:playSound("block.note_block.harp", soundPos, 0.16, pitch * 0.5, false)
+            sounds:playSound("block.note_block.harp", soundPos, 0.30, pitch * 0.5, false)
         end
     end
 
