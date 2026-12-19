@@ -556,7 +556,9 @@ end)
 events.POST_RENDER:register(function(delta)
     if ballTrickBlend > 0.01 then
         local modelWorld = models.model:partToWorldMatrix()
-        local ballWorldPos = modelWorld:apply(vec(0, -10.5, 0)) * 16
+        -- The sphere mesh begins at its bottom edge (Y=0), so keep that
+        -- edge just above the player's ground-level origin.
+        local ballWorldPos = modelWorld:apply(vec(0, 1.5, 0)) * 16
         jesterBall:setPos(ballWorldPos)
     end
 end)
