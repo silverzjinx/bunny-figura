@@ -27,6 +27,10 @@ end
 
 -- A large, round slime-ball prop for the jester's rolling-ball routine.
 local jesterBall = Root.JesterBall
+-- Keep the ball anchored to the player's model origin, not the animated root.
+-- This lets the bunny rise above it without dragging the ball into the floor.
+jesterBall:setParentType("Model")
+jesterBall:setPos(0, 0, 0)
 jesterBall:setVisible(false)
 
 
@@ -299,9 +303,9 @@ events.RENDER:register(function(delta)
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
         Root:setOffsetRot(vec(math.sin(ticks * 0.32) * 2, balanceSway, math.sin(ticks * 0.24) * 2.5))
-        -- Counter the avatar's lift so the ball remains on the floor beneath them.
-        jesterBall:setPos(0, -rootLift, 0)
-        -- Roll the actual modelled sphere under the bunny's feet.
+        -- The ball is detached from the lifted root, so its position stays
+        -- fixed beneath the player's feet while only its sphere rotates.
+        jesterBall:setPos(0, 0, 0)
         jesterBall:setRot(-ticks * 9, 0, 0)
     elseif tumble > 0 then
         Root:setOffsetPivot(0, 12, 0)
