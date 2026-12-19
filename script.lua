@@ -958,7 +958,7 @@ events.RENDER:register(function(delta, context)
 
         local cardScale = 1.45 * reveal * (1 - cardVanish)
         card:setScale(cardScale, cardScale, 1.0)
-        -- Torso is the parent group; keep this offset small because its origin is already at chest height.
+        -- Apply this from each card's original model-origin pivot so it stays in front of the chest.
         card:setPos(x * 1.45, y, -3.6)
         card:setRot(0, yaw, roll)
     end
