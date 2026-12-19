@@ -287,7 +287,7 @@ events.RENDER:register(function(delta)
     local crouch = math.lerp(crouchBlendOld, crouchBlend, delta)
     -- Custom crouch pose; the model no longer copies vanilla body/leg crouch.
     Torso:setOffsetRot(vec(
-        breath + landingPulse * 7 - bow * 68 + crouch * 16,
+        breath + landingPulse * 7 - bow * 68 - crouch * 16,
         0,
         idleSway + juggle * math.sin(ticks * 0.42) * 2
     ))
@@ -354,12 +354,12 @@ events.RENDER:register(function(delta)
     local armSway = math.sin(phase * 0.5) * 1.2
     local armLift = airArmLift * 0.55
     LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift + crouch * 9 + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
+        -rightStep * armSwing - armLift + crouch * 35 + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
         armSway,
         leftStep * armRoll + bow * 24 - tumble * 72
     ))
     RightArm:setOffsetRot(vec(
-        -leftStep * armSwing - armLift + crouch * 9 + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
+        -leftStep * armSwing - armLift + crouch * 35 + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
         -armSway,
         -rightStep * armRoll - bow * 24 + tumble * 72
     ))
