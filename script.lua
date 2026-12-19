@@ -53,6 +53,9 @@ squapi.smoothHead:new(
 -- Segment-by-segment bend with springy momentum and jump response.
 --------------------------------------------------
 
+-- Ease the main upper ear section instead of forcing a sharp angle at the flex tips.
+local leftChain = Head.Ear_L.EarHat_L.EarChain_L
+local rightChain = Head.Ear_R.EarHat_R.EarChain_R
 local leftFlex = {
     Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_01,
     Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_01.EarFlex_L_02,
@@ -69,9 +72,8 @@ local rightFlex = {
     Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_01.EarFlex_R_02.EarFlex_R_03.EarFlex_R_04.EarFlex_R_05
 }
 
--- The first segment barely turns; the lower segments curve progressively.
--- Opposite Z values mirror the bend across the two ears.
-local restBend = {0, 5, 11, 18, 26}
+-- Keep the flex-chain bend subtle; the main ear angle is handled at EarChain.
+local restBend = {0, 2, 5, 8, 11}
 local strength = {0.35, 0.65, 0.90, 1.15, 1.35}
 local leftSpringX, leftSpringZ = {}, {}
 local rightSpringX, rightSpringZ = {}, {}
@@ -109,6 +111,10 @@ events.TICK:register(function()
 end)
 
 events.RENDER:register(function(delta)
+    -- Slightly lift the chain roots so the upper ears transition more gently.
+    leftChain:setRot(0, 0, -4)
+    rightChain:setRot(0, 0, 4)
+
     for i = 1, 5 do
         local phase = ticks * 0.09 - i * 0.42
         local idle = math.sin(phase) * 4.5
