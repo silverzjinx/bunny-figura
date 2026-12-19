@@ -397,18 +397,18 @@ events.RENDER:register(function(delta)
 
     LeftArm:setOffsetRot(vec(
         -rightStep * armSwing - armLift + leftAttack + swimLeft
-            + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
+            + juggle * (44 + math.sin(ticks * 0.42) * 5) + bow * 18 - tumble * 12,
         armSway + leftAttackYaw,
-        leftStep * armRoll + leftAttackRoll + bow * 24 - tumble * 72
+        leftStep * armRoll + leftAttackRoll - bow * 4 - tumble * 72
     ))
     RightArm:setOffsetRot(vec(
         -leftStep * armSwing - armLift + rightAttack + swimRight
-            + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
+            + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) + bow * 18 - tumble * 12,
         -armSway + rightAttackYaw,
-        -rightStep * armRoll + rightAttackRoll - bow * 24 + tumble * 72
+        -rightStep * armRoll + rightAttackRoll + bow * 4 + tumble * 72
     ))
-    LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, -bow * 12))
-    RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, bow * 12))
+    LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, 0))
+    RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, 0))
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
