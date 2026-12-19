@@ -13,6 +13,7 @@ local Body = Root.Body
 local Pelvis = Body.Pelvis
 local Torso = Pelvis.Torso
 local Head = Torso.Head
+local Tail = Pelvis.Tail
 
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
@@ -81,6 +82,20 @@ local previousForward = 0
 local previousVertical = 0
 local previousSideways = 0
 
+-- Tail follow-through and soft idle personality.
+local tailPitch = 0
+local tailYaw = 0
+local tailPitchVelocity = 0
+local tailYawVelocity = 0
+local wasOnGround = player:isOnGround()
+local landingAge = -1
+
+-- Small occasional gestures while standing still: wave, shrug, or bow.
+local gestureType = 0
+local gestureTimer = 0
+local gestureDuration = 1
+local gestureCooldown = 300
+
 -- Procedural walking cycle for the legs and feet.
 local gaitPhase = 0
 local gaitPhaseOld = 0
@@ -129,6 +144,42 @@ events.TICK:register(function()
     local speed = math.sqrt(forward * forward + sideways * sideways)
     local onGround = player:isOnGround()
 
+    -- Tail reacts to starts, stops, jumps, and changes of direction.
+    local tailTargetPitch = clamp(-forwardAccel * 28 - verticalAccel * 13, -11, 11)
+    local tailTargetYaw = clamp(sideAccel * 24, -9, 9)
+    tailPitchVelocity = (tailPitchVelocity + (tailTargetPitch - tailPitch) * 0.30) * 0.73
+    tailYawVelocity = (tailYawVelocity + (tailTargetYaw - tailYaw) * 0.30) * 0.73
+    tailPitch = clamp(tailPitch + tailPitchVelocity, -12, 12)
+    tailYaw = clamp(tailYaw + tailYawVelocity, -10, 10)
+
+    -- A short, soft recoil when the feet touch down.
+    if onGround and not wasOnGround then
+        landingAge = 0
+    end
+    wasOnGround = onGround
+    if landingAge >= 0 then
+        landingAge = landingAge + 1
+        if landingAge > 12 then landingAge = -1 end
+    end
+
+    -- Let the avatar occasionally do a tiny jester-like idle gesture.
+    if gestureTimer > 0 then
+        gestureTimer = gestureTimer - 1
+        if gestureTimer <= 0 then
+            gestureType = 0
+            gestureCooldown = math.random(260, 440)
+        end
+    elseif onGround and speed < 0.015 and player:getPose() == "STANDING" then
+        gestureCooldown = gestureCooldown - 1
+        if gestureCooldown <= 0 then
+            gestureType = math.random(1, 3)
+            gestureDuration = math.random(42, 60)
+            gestureTimer = gestureDuration
+        end
+    else
+        gestureCooldown = math.max(gestureCooldown, 100)
+    end
+
     -- Keep the previous tick's values so RENDER can interpolate between them.
     gaitPhaseOld = gaitPhase
     gaitAmountOld = gaitAmount
@@ -157,6 +208,39 @@ events.RENDER:register(function(delta)
         leftFlex[i]:setRot(earX[i] + idle, 0, earZ[i])
         rightFlex[i]:setRot(earX[i] + idle2, 0, -earZ[i])
     end
+
+    -- Gentle breathing, idle sway, and a little landing bounce.
+    local breath = math.sin(ticks * 0.055) * 0.45
+    local idleSway = math.sin(ticks * 0.035) * 0.35
+    local landingPulse = 0
+    if landingAge >= 0 then
+        landingPulse = math.sin(landingAge * 0.85) * math.exp(-landingAge * 0.22)
+    end
+
+    local gestureProgress = 1 - gestureTimer / gestureDuration
+    local gestureEnvelope = 0
+    if gestureTimer > 0 then
+        gestureEnvelope = math.sin(gestureProgress * math.pi)
+    end
+    local wave = gestureType == 1 and gestureEnvelope or 0
+    local shrug = gestureType == 2 and gestureEnvelope or 0
+    local bow = gestureType == 3 and gestureEnvelope or 0
+
+    Torso:setOffsetRot(vec(
+        breath + landingPulse * 3 + bow * 8,
+        0,
+        idleSway + shrug * 2
+    ))
+
+    -- Tail wag follows the walk cycle, with a slower idle swish.
+    local tailWalk = math.sin(phase * 0.5) * amount * 5
+    local tailIdle = math.sin(ticks * 0.075) * (1 - amount) * 1.6
+    Tail:setOffsetRot(vec(tailPitch + tailWalk + landingPulse * 5,
+        tailYaw + tailIdle, tailYaw * 0.45))
+
+    -- Tiny ear asymmetry helps the occasional gesture read as an expression.
+    Head.Ear_L:setOffsetRot(vec(shrug * 2 - bow * 1.5, 0, -wave * 2))
+    Head.Ear_R:setOffsetRot(vec(shrug * 2 - bow * 1.5, 0, wave * 2))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
     -- they are gliding. The feet pivot at the ankle; each sole stays parented
@@ -193,15 +277,18 @@ events.RENDER:register(function(delta)
     local armSway = math.sin(phase * 0.5) * 1.2
     local armLift = airArmLift * 0.55
     LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift - vanillaLeftArm[1],
+        -rightStep * armSwing - armLift - shrug * 18 - vanillaLeftArm[1],
         armSway - vanillaLeftArm[2],
-        leftStep * armRoll - vanillaLeftArm[3]
+        leftStep * armRoll - shrug * 18 - vanillaLeftArm[3]
     ))
     RightArm:setOffsetRot(vec(
-        -leftStep * armSwing - armLift - vanillaRightArm[1],
+        -leftStep * armSwing - armLift - wave * 20 + shrug * 18 - vanillaRightArm[1],
         -armSway - vanillaRightArm[2],
-        -rightStep * armRoll - vanillaRightArm[3]
+        -rightStep * armRoll + wave * 32 + shrug * 18 - vanillaRightArm[3]
     ))
+
+    -- A little wrist flick completes the wave without changing the hand rig.
+    RightArm.Hand_R:setOffsetRot(vec(0, 0, math.sin(ticks * 0.9) * 12 * wave))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
