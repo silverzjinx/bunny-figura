@@ -1,5 +1,5 @@
 -- MORROWBELLS
--- Smooth body/head movement with rope-style ears.
+-- Native player rig, smooth head movement, and floppy rope ears.
 
 vanilla_model.PLAYER:setVisible(false)
 vanilla_model.ARMOR:setVisible(false)
@@ -9,14 +9,29 @@ local squapi = require("SquAPI")
 local squassets = require("SquAssets")
 
 local Root = models.model.Morrowbells
-local Pelvis = Root.Body.Pelvis
+local Body = Root.Body
+local Pelvis = Body.Pelvis
 local Torso = Pelvis.Torso
-local Head = Torso.Rabbit_Head
+local Head = Root.Head
 
 --------------------------------------------------
--- HEAD + NECK TRANSITION
--- Share the look rotation between torso and head so
--- the head doesn't look detached from the neck.
+-- VANILLA PLAYER RIG
+-- Names are mirrored to Minecraft's actual model sides:
+-- negative X = right, positive X = left.
+--------------------------------------------------
+
+Body:setParentType("Body")
+Root.RightArm:setParentType("RightArm")
+Root.LeftArm:setParentType("LeftArm")
+Root.RightLeg:setParentType("RightLeg")
+Root.LeftLeg:setParentType("LeftLeg")
+Root.RightItemPivot:setParentType("RightItemPivot")
+Root.LeftItemPivot:setParentType("LeftItemPivot")
+
+--------------------------------------------------
+-- HEAD + NECK
+-- Keep the head/neck blend, but also follow the vanilla
+-- head position so crouching moves the head into place.
 --------------------------------------------------
 
 squapi.smoothHead:new(
@@ -24,67 +39,84 @@ squapi.smoothHead:new(
     {0.22, 0.78},
     0.08,
     0.85,
-    false,
+    true,
     false
 )
 
 --------------------------------------------------
--- ROPE EARS
--- Keep Ear_L / Ear_R, hats, and the thick bases still.
--- Only the nested rope bones bend. Each segment gets
--- progressively more rotation toward the tip.
+-- FLOPPY EAR CHAINS
+-- Five nested flex groups per ear. X bends front/back;
+-- Z bends in the visible plane of the ears.
 --------------------------------------------------
 
-local leftRope = {
-    Head.Ear_L.jesterhat1.physBoob.physBoneRope2,
-    Head.Ear_L.jesterhat1.physBoob.physBoneRope2.physBoneRope3,
-    Head.Ear_L.jesterhat1.physBoob.physBoneRope2.physBoneRope3.physBoneRope4,
-    Head.Ear_L.jesterhat1.physBoob.physBoneRope2.physBoneRope3.physBoneRope4.physBoneRope5,
-    Head.Ear_L.jesterhat1.physBoob.physBoneRope2.physBoneRope3.physBoneRope4.physBoneRope5.physBoneRope6
+local leftFlex = {
+    Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_01,
+    Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_02,
+    Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_03,
+    Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_04,
+    Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_05
 }
 
-local rightRope = {
-    Head.Ear_R.jesterhat2.physBoob2.physBoneRope7,
-    Head.Ear_R.jesterhat2.physBoob2.physBoneRope7.physBoneRope8,
-    Head.Ear_R.jesterhat2.physBoob2.physBoneRope7.physBoneRope8.physBoneRope9,
-    Head.Ear_R.jesterhat2.physBoob2.physBoneRope7.physBoneRope8.physBoneRope9.physBoneRope10,
-    Head.Ear_R.jesterhat2.physBoob2.physBoneRope7.physBoneRope8.physBoneRope9.physBoneRope10.physBoneRope11
+local rightFlex = {
+    Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_01,
+    Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_02,
+    Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_03,
+    Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_04,
+    Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_05
 }
 
-local bendStrength = {0.08, 0.18, 0.32, 0.50, 0.72}
+local strength = {0.12, 0.18, 0.26, 0.34, 0.42}
 local leftSprings = {}
 local rightSprings = {}
 
 for i = 1, 5 do
-    leftSprings[i] = squassets.BERP:new(0.10, 0.72)
-    rightSprings[i] = squassets.BERP:new(0.10, 0.72)
+    leftSprings[i] = {
+        x = squassets.BERP:new(0.12, 0.72),
+        z = squassets.BERP:new(0.12, 0.72)
+    }
+    rightSprings[i] = {
+        x = squassets.BERP:new(0.12, 0.72),
+        z = squassets.BERP:new(0.12, 0.72)
+    }
 end
 
-local earTarget = 0
+local function clamp(value, minimum, maximum)
+    return math.max(minimum, math.min(maximum, value))
+end
+
+local earTargetX = 0
+local earTargetZ = 0
+local ticks = 0
 
 events.TICK:register(function()
-    local forward = math.max(-0.75, math.min(0.75, squassets.forwardVel()))
-    local vertical = math.max(-1.0, math.min(1.0, squassets.verticalVel()))
+    ticks = ticks + 1
 
-    -- A small lag when moving, jumping, or landing.
-    earTarget = math.max(-12, math.min(12, -(forward * 7 + vertical * 2.5)))
+    local forward = clamp(squassets.forwardVel(), -0.8, 0.8)
+    local vertical = clamp(squassets.verticalVel(), -1.0, 1.0)
+    local sideways = clamp(squassets.sideVel(), -0.65, 0.65)
+
+    earTargetX = clamp(-forward * 42 - vertical * 12, -34, 34)
+    earTargetZ = clamp(sideways * 34, -26, 26)
 end)
 
 events.RENDER:register(function(delta)
     for i = 1, 5 do
-        local strength = bendStrength[i]
-        local leftAngle = leftSprings[i]:berp(earTarget * strength, delta)
-        local rightAngle = rightSprings[i]:berp(earTarget * strength, delta)
+        local wave = math.sin(ticks * 0.07 - i * 0.55) * 2.2
+        local rightWave = math.sin(ticks * 0.07 - i * 0.55 + 0.65) * 2.2
 
-        leftRope[i]:setOffsetRot(leftAngle, 0, 0)
-        rightRope[i]:setOffsetRot(rightAngle, 0, 0)
+        local leftX = leftSprings[i].x:berp(earTargetX * strength[i] + wave, delta)
+        local leftZ = leftSprings[i].z:berp(earTargetZ * strength[i] + wave * 0.55, delta)
+
+        local rightX = rightSprings[i].x:berp(earTargetX * strength[i] + rightWave, delta)
+        local rightZ = rightSprings[i].z:berp(-earTargetZ * strength[i] + rightWave * 0.55, delta)
+
+        leftFlex[i]:setOffsetRot(leftX, 0, leftZ)
+        rightFlex[i]:setOffsetRot(rightX, 0, rightZ)
     end
 end)
 
 --------------------------------------------------
 -- BODY MOVEMENT
--- Arms and legs use Figura's native ParentTypes.
--- Held-item pivots are children of their matching arm groups.
 --------------------------------------------------
 
 squapi.bounceWalk:new(Pelvis, 0.4)
