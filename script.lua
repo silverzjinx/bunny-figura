@@ -27,8 +27,8 @@ local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
 local LeftFoot = LeftLeg.Foot_L
 local RightFoot = RightLeg.Foot_R
-local LeftArm = Root.LeftArm
-local RightArm = Root.RightArm
+local LeftArm = Torso.LeftArm
+local RightArm = Torso.RightArm
 
 --------------------------------------------------
 -- VANILLA PLAYER RIG
@@ -41,10 +41,10 @@ Root.RightLeg:setParentType("RightLeg")
 Root.LeftLeg:setParentType("LeftLeg")
 
 -- Keep item pivots attached to their matching hands.
-Root.RightArm.Hand_R.RightItemPivot:setParentType("RightItemPivot")
-Root.RightArm.Hand_R.RightItemPivot:setScale(0.8, 0.8, 0.8)
-Root.LeftArm.Hand_L.LeftItemPivot:setParentType("LeftItemPivot")
-Root.LeftArm.Hand_L.LeftItemPivot:setScale(0.8, 0.8, 0.8)
+RightArm.Hand_R.RightItemPivot:setParentType("RightItemPivot")
+RightArm.Hand_R.RightItemPivot:setScale(0.8, 0.8, 0.8)
+LeftArm.Hand_L.LeftItemPivot:setParentType("LeftItemPivot")
+LeftArm.Hand_L.LeftItemPivot:setScale(0.8, 0.8, 0.8)
 
 --------------------------------------------------
 -- HEAD
