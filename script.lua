@@ -26,8 +26,7 @@ for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggl
 end
 
 -- A large, round slime-ball prop for the jester's rolling-ball routine.
-local jesterBall = Root:newItem("JesterBall"):setItem("minecraft:slime_ball"):setDisplayMode("GROUND")
-jesterBall:setScale(3.2, 3.2, 3.2)
+local jesterBall = Root.JesterBall
 jesterBall:setVisible(false)
 
 
@@ -287,8 +286,8 @@ events.RENDER:register(function(delta)
         Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
         Root:setOffsetRot(vec(math.sin(ticks * 0.32) * 2, balanceSway, math.sin(ticks * 0.24) * 2.5))
         -- Counter the avatar's lift so the ball remains on the floor beneath them.
-        jesterBall:setPos(0, 1 - rootLift, 0)
-        -- Rotate the ball continuously as if the bunny is walking it forward.
+        jesterBall:setPos(0, -rootLift, 0)
+        -- Roll the actual modelled sphere under the bunny's feet.
         jesterBall:setRot(ticks * 9, 0, 0)
     elseif tumble > 0 then
         Root:setOffsetPivot(0, 12, 0)
