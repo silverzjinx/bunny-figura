@@ -285,7 +285,9 @@ events.RENDER:register(function(delta)
     -- Keeping the tracked head free lets the player look up without dragging
     -- the shoulders down through the torso rotation.
     if isCrouching then
-        Body:setPos(0, -1.2, 0)
+        -- Keep the body at its normal height; crouching is shown through a
+        -- small leg bend instead of lowering the whole model into the floor.
+        Body:setPos(0, 0, 0)
         Torso:setOffsetRot(vec(0, 0, idleSway * 0.2))
     else
         Body:setPos(0, 0, 0)
@@ -347,8 +349,9 @@ events.RENDER:register(function(delta)
     local tuck = airborne * (8 + math.sin(airMotion + 0.5) * 3)
     local airArmLift = airborne * (13 + math.sin(airMotion) * 2)
 
-    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45, 0, 0))
-    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
+    local crouchBend = isCrouching and 7 or 0
+    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 + crouchBend, 0, 0))
+    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 + crouchBend, 0, 0))
 
     -- Arms use one shared animation layer for walking, attacks, swimming, and emotes.
     -- Figura exposes the active swing arm and swing timer through the Player API.
@@ -420,8 +423,9 @@ events.RENDER:register(function(delta)
     local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16 - tuck
     local footRoll = clamp(side * 8 * amount, -8, 8)
 
-    LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
-    RightFoot:setOffsetRot(vec(rightToe, 0, -footRoll))
+    -- Counter the small crouch bend at the ankles so the feet stay level.
+    LeftFoot:setOffsetRot(vec(leftToe - crouchBend, 0, footRoll))
+    RightFoot:setOffsetRot(vec(rightToe - crouchBend, 0, -footRoll))
 end)
 
 --------------------------------------------------
