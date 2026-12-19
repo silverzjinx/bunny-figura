@@ -50,8 +50,8 @@ squapi.smoothHead:new(
 
 --------------------------------------------------
 -- FLOPPY EAR CHAINS
--- Five nested flex groups per ear. X bends front/back;
--- Z bends in the visible plane of the ears.
+-- Direct Figura model-part rotations with visible idle sway
+-- and stronger movement response.
 --------------------------------------------------
 
 local leftFlex = {
@@ -70,53 +70,40 @@ local rightFlex = {
     Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_01.EarFlex_R_02.EarFlex_R_03.EarFlex_R_04.EarFlex_R_05
 }
 
-local strength = {0.12, 0.18, 0.26, 0.34, 0.42}
-local leftSprings = {}
-local rightSprings = {}
-
-for i = 1, 5 do
-    leftSprings[i] = {
-        x = squassets.BERP:new(0.12, 0.72),
-        z = squassets.BERP:new(0.12, 0.72)
-    }
-    rightSprings[i] = {
-        x = squassets.BERP:new(0.12, 0.72),
-        z = squassets.BERP:new(0.12, 0.72)
-    }
-end
+local strength = {0.35, 0.55, 0.75, 0.95, 1.15}
+local ticks = 0
+local moveX = 0
+local moveZ = 0
 
 local function clamp(value, minimum, maximum)
     return math.max(minimum, math.min(maximum, value))
 end
 
-local earTargetX = 0
-local earTargetZ = 0
-local ticks = 0
-
 events.TICK:register(function()
     ticks = ticks + 1
 
-    local forward = clamp(squassets.forwardVel(), -0.8, 0.8)
+    local forward = clamp(squassets.forwardVel(), -1.0, 1.0)
     local vertical = clamp(squassets.verticalVel(), -1.0, 1.0)
-    local sideways = clamp(squassets.sideVel(), -0.65, 0.65)
+    local sideways = clamp(squassets.sideVel(), -1.0, 1.0)
 
-    earTargetX = clamp(-forward * 42 - vertical * 12, -34, 34)
-    earTargetZ = clamp(sideways * 34, -26, 26)
+    moveX = clamp(-forward * 24 - vertical * 10, -30, 30)
+    moveZ = clamp(sideways * 24, -24, 24)
 end)
 
 events.RENDER:register(function(delta)
     for i = 1, 5 do
-        local wave = math.sin(ticks * 0.07 - i * 0.55) * 2.2
-        local rightWave = math.sin(ticks * 0.07 - i * 0.55 + 0.65) * 2.2
+        local phase = ticks * 0.10 - i * 0.48
+        local wave = math.sin(phase) * 5
+        local wave2 = math.sin(phase + 0.7) * 5
 
-        local leftX = leftSprings[i].x:berp(earTargetX * strength[i] + wave, delta)
-        local leftZ = leftSprings[i].z:berp(earTargetZ * strength[i] + wave * 0.55, delta)
+        local leftX = moveX * strength[i] + wave
+        local leftZ = moveZ * strength[i] + math.sin(phase + 0.4) * 3
 
-        local rightX = rightSprings[i].x:berp(earTargetX * strength[i] + rightWave, delta)
-        local rightZ = rightSprings[i].z:berp(-earTargetZ * strength[i] + rightWave * 0.55, delta)
+        local rightX = moveX * strength[i] + wave2
+        local rightZ = -moveZ * strength[i] + math.sin(phase + 1.1) * 3
 
-        leftFlex[i]:setOffsetRot(leftX, 0, leftZ)
-        rightFlex[i]:setOffsetRot(rightX, 0, rightZ)
+        leftFlex[i]:setRot(leftX, 0, leftZ)
+        rightFlex[i]:setRot(rightX, 0, rightZ)
     end
 end)
 
