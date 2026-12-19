@@ -44,7 +44,7 @@ Root.LeftArm.Hand_L.LeftItemPivot:setScale(0.8, 0.8, 0.8)
 -- No separate neck group: the head is attached directly to the torso.
 --------------------------------------------------
 
-squapi.smoothHead:new({Head}, 1, 0.1, 1, false)
+squapi.smoothHead:new({Head}, 1, 0.1, 0.12, false)
 
 --------------------------------------------------
 -- FLOPPY EAR CHAINS
