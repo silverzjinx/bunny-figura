@@ -431,7 +431,7 @@ function pings.setIdlePawTaps(state)
     end
 end
 
-function pings.playJesterEmote(emote)
+local function playJesterEmote(emote)
     if emote == "hop" then
         -- Ball Trick is a toggle. The render blend smoothly mounts and dismounts.
         if gestureType == 3 then
@@ -464,6 +464,14 @@ function pings.playJesterEmote(emote)
     gestureType = types[emote] or 0
     gestureDuration = durations[emote] or 1
     gestureTimer = gestureDuration
+end
+-- Keep a local callable copy for the avatar owner, and expose the same handler
+-- through pings so other Figura clients receive the emote too.
+pings.playJesterEmote = playJesterEmote
+
+local function sendJesterEmote(emote)
+    playJesterEmote(emote)
+    pings.playJesterEmote(emote)
 end
 
 -- Procedural walking cycle for the legs and feet.
@@ -1127,7 +1135,7 @@ local function addEmoteAction(title, item, emote)
         :title(title)
         :item(item)
         :onLeftClick(function()
-            pings.playJesterEmote(emote)
+            sendJesterEmote(emote)
         end)
 end
 
@@ -1141,7 +1149,7 @@ emotePage:newAction()
     :title("Stop Emote")
     :item("minecraft:barrier")
     :onLeftClick(function()
-        pings.playJesterEmote("stop")
+        sendJesterEmote("stop")
     end)
 
 emotePage:newAction()
