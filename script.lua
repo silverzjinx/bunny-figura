@@ -25,12 +25,11 @@ for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggl
     item:setScale(0.45, 0.45, 0.45)
 end
 
--- Three temporary paper props for a quick card flourish.
-local trickCardA = Torso:newItem("TrickCardA"):setItem("minecraft:paper"):setDisplayMode("FIXED")
-local trickCardB = Torso:newItem("TrickCardB"):setItem("minecraft:paper"):setDisplayMode("FIXED")
-local trickCardC = Torso:newItem("TrickCardC"):setItem("minecraft:paper"):setDisplayMode("FIXED")
+-- Three small, textured 3D playing-card models built into model.bbmodel.
+local trickCardA = Torso.TrickCardA
+local trickCardB = Torso.TrickCardB
+local trickCardC = Torso.TrickCardC
 for _, card in ipairs({trickCardA, trickCardB, trickCardC}) do
-    card:setScale(0.72, 0.72, 0.72)
     card:setVisible(false)
 end
 
@@ -143,7 +142,14 @@ local ballRollAngle = 0
 local ballMomentum = 0
 local bellSoundsEnabled = false
 local bellSoundCooldown = 0
+local lastBellBeat = -1
+local idleStillTicks = 0
+local idleTapSide = 0
 local rootBasePos = Root:getPos()
+
+local Face = Head["Face sculpt"]
+local Muzzle = Face["Rabbit muzzle"]
+local NoseBridge = Face["Nose bridge"]
 
 function pings.setBellSounds(state)
     bellSoundsEnabled = state
@@ -230,19 +236,34 @@ events.TICK:register(function()
         earZ[i] = clamp(earZ[i] + earZVelocity[i], -9, 9)
     end
 
-    -- Optional soft bell chimes when the ear tips make a quick flick.
-    if bellSoundCooldown > 0 then
-        bellSoundCooldown = bellSoundCooldown - 1
-    end
-    local earTipMotion = math.abs(earXVelocity[5]) + math.abs(earZVelocity[5])
-    if bellSoundsEnabled and bellSoundCooldown <= 0 and earTipMotion > 1.35 then
-        local bellPitch = 1.35 + (ticks % 3) * 0.12
-        sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.55, 0), 0.7, bellPitch, false)
-        bellSoundCooldown = 10
-    end
-
     local speed = math.sqrt(forward * forward + sideways * sideways)
     local onGround = player:isOnGround()
+
+    -- Eight-note jester melody, triggered on stride beats rather than random ear flicks.
+    if bellSoundsEnabled and onGround and speed > 0.10 and gestureType ~= 5 then
+        local beat = math.floor(gaitPhase / (math.pi / 2))
+        if beat ~= lastBellBeat then
+            local tune = {1.00, 1.26, 1.50, 1.26, 1.12, 1.34, 1.59, 1.34}
+            local note = (beat % #tune) + 1
+            sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
+                0.38, tune[note], false)
+            lastBellBeat = beat
+        end
+    else
+        lastBellBeat = math.floor(gaitPhase / (math.pi / 2))
+    end
+
+    -- Count quiet idle time for an occasional alternating paw thump.
+    if onGround and speed < 0.025 and gestureType == 0 then
+        idleStillTicks = idleStillTicks + 1
+    else
+        idleStillTicks = 0
+    end
+    if idleStillTicks > 0 and idleStillTicks % 150 == 0 then
+        idleTapSide = 1 - idleTapSide
+        sounds:playSound("block.wooden_pressure_plate.click_on",
+            player:getPos() + vec(0, 0.08, 0), 0.28, 0.72, false)
+    end
 
     -- Detect jumps only while the rolling-ball trick is active.
     -- A rising-velocity edge avoids retriggering throughout the same jump.
@@ -374,6 +395,21 @@ events.RENDER:register(function(delta)
     local landingPulse = 0
     if landingAge >= 0 then
         landingPulse = math.sin(landingAge * 0.85) * math.exp(-landingAge * 0.22)
+    end
+
+    -- Tiny breathing bob and a rare nose twitch; no full-head movement is added.
+    local muzzleBreath = math.sin(ticks * 0.055 + 0.6) * 0.22
+    local noseTwitch = math.max(0, math.sin(ticks * 0.019 - 1.4)) ^ 18 * idleBlend
+    Muzzle:setOffsetRot(vec(muzzleBreath + noseTwitch * 1.8, 0, 0))
+    NoseBridge:setOffsetRot(vec(-noseTwitch * 2.2, 0, 0))
+
+    -- A tiny alternating paw lift during the idle tap.
+    local tapPulse = 0
+    if idleBlend > 0.8 and idleStillTicks > 0 then
+        local tapPhase = idleStillTicks % 150
+        if tapPhase > 0 and tapPhase < 7 then
+            tapPulse = math.sin((tapPhase / 7) * math.pi) * (idleTapSide == 0 and 1 or -1)
+        end
     end
 
     local gestureProgress = 1 - gestureTimer / gestureDuration
@@ -660,8 +696,8 @@ events.RENDER:register(function(delta)
     local leftToe = -math.max(0, leftSwing) * 0.62 + math.max(0, -leftSwing) * 0.16 - tuck
     local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16 - tuck
     local idleFootFidget = math.sin(ticks * 0.041) * 1.15 * idleBlend
-    leftToe = leftToe + idleFootFidget
-    rightToe = rightToe - idleFootFidget * 0.75
+    leftToe = leftToe + idleFootFidget + tapPulse * 5
+    rightToe = rightToe - idleFootFidget * 0.75 - tapPulse * 5
     local footRoll = clamp(side * 8 * amount, -8, 8)
 
     LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
@@ -709,7 +745,7 @@ addEmoteAction("Bow", "minecraft:golden_helmet", "bow")
 addEmoteAction("Juggle", "minecraft:slime_ball", "juggle")
 addEmoteAction("Ball Trick (Toggle)", "minecraft:snowball", "hop")
 addEmoteAction("Tumble", "minecraft:rabbit_foot", "tumble")
-addEmoteAction("Card Trick", "minecraft:paper", "cards")
+addEmoteAction("Card Trick", "minecraft:gold_nugget", "cards")
 
 emotePage:newAction()
     :title("Stop Emote")
