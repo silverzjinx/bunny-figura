@@ -286,6 +286,7 @@ events.RENDER:register(function(delta)
     end
 
     local crouch = math.lerp(crouchBlendOld, crouchBlend, delta)
+    local isCrouching = player:getPose() == "CROUCHING"
     -- Custom crouch pose; the model no longer copies vanilla body/leg crouch.
     if isCrouching then
         -- The Blockbench crouch clip owns the torso rotation while crouched.
@@ -330,7 +331,6 @@ events.RENDER:register(function(delta)
     -- A slightly quicker, more deliberate stride to stop the feet looking like
     -- they are gliding. The feet pivot at the ankle; each sole stays parented
     -- to its foot and moves with it as one paw.
-    local isCrouching = player:getPose() == "CROUCHING"
     local crouchScale = isCrouching and 0.55 or 1
     -- Arm shoulder anchors handle the vanilla crouch pose; no extra crouch
     -- rotation is applied here.
@@ -363,7 +363,7 @@ events.RENDER:register(function(delta)
     -- slight asymmetry keep the arms from looking like stiff marching poles.
     -- While crouching, hold both arms and hands at their neutral authored
     -- rotations. No walk, air, juggle, bow, or tumble arm motion is applied.
-    if crouch > 0.95 then
+    if isCrouching then
         LeftArm:setOffsetRot(vec(0, 0, 0))
         RightArm:setOffsetRot(vec(0, 0, 0))
         LeftArm.Hand_L:setOffsetRot(vec(0, 0, 0))
