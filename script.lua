@@ -13,12 +13,7 @@ local Body = Root.Body
 local Pelvis = Body.Pelvis
 local Torso = Pelvis.Torso
 local Neck = Torso.NeckJoint
-local Head = Root.Head
-
--- Make the head a real child of the neck so the neck carries it.
--- These are the model-space pivot differences between NeckJoint and Head.
-Head:moveTo(Neck)
-Head:setPos(0, 0.45, -0.01)
+local Head = Neck.Head
 
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
