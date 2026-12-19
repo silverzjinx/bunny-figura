@@ -13,7 +13,6 @@ local Body = Root.Body
 local Pelvis = Body.Pelvis
 local Torso = Pelvis.Torso
 local Head = Torso.Head
-local crouchAnimation = animations.model.crouch
 local Tail = Pelvis.Tail
 -- Three block items become the visible juggling props during the routine.
 local juggleCubeA = Torso:newItem("JuggleCubeA"):setItem("minecraft:red_concrete"):setDisplayMode("GROUND")
@@ -28,8 +27,8 @@ local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
 local LeftFoot = LeftLeg.Foot_L
 local RightFoot = RightLeg.Foot_R
-local LeftArm = Torso.LeftArm
-local RightArm = Torso.RightArm
+local LeftArm = Root.LeftArm
+local RightArm = Root.RightArm
 
 --------------------------------------------------
 -- VANILLA PLAYER RIG
@@ -228,7 +227,6 @@ end)
 
 events.RENDER:register(function(delta)
     local isCrouching = player:getPose() == "CROUCHING"
-    crouchAnimation:setPlaying(isCrouching)
     for i = 1, 5 do
         -- Idle movement stays tiny; the spring supplies the reaction to motion.
         local phase = ticks * 0.085 - i * 0.55
@@ -285,13 +283,17 @@ events.RENDER:register(function(delta)
     -- The Blockbench crouch clip owns the pose while crouching. Clear the
     -- procedural torso offset so it cannot bend the authored pose a second time.
     if isCrouching then
-        Torso:setOffsetRot(vec(0, 0, 0))
+        -- Crouch is handled directly here; no Blockbench crouch clip is used.
+        local crouchBreath = math.sin(ticks * 0.055) * 0.4
+        Torso:setOffsetRot(vec(25 + crouchBreath, 0, idleSway * 0.35))
+        Head:setOffsetRot(vec(10, 0, 0))
     else
         Torso:setOffsetRot(vec(
             breath + landingPulse * 7 - bow * 68,
             0,
             idleSway + juggle * math.sin(ticks * 0.42) * 2
         ))
+        Head:setOffsetRot(vec(0, 0, 0))
     end
 
     -- Toss three little colored blocks in an alternating arc between the hands.
@@ -346,23 +348,22 @@ events.RENDER:register(function(delta)
     local airArmLift = airborne * (13 + math.sin(airMotion) * 2)
 
     if isCrouching then
-        LeftLeg:setOffsetRot(vec(0, 0, 0))
-        RightLeg:setOffsetRot(vec(0, 0, 0))
+        LeftLeg:setOffsetRot(vec(7.5, 0, 0))
+        RightLeg:setOffsetRot(vec(-7.5, 0, 0))
     else
         LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45, 0, 0))
         RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
     end
 
-    -- Relaxed arm motion: the crouch clip supplies the main arm pose.
-    -- Add a very small, slow idle sway on top so the arms still feel alive
-    -- while crouched, without replacing the Blockbench keyframes.
+    -- Arms are independent root groups now, so their pose is driven directly.
+    -- Keep a relaxed crouch pose with a small alternating idle motion.
     if isCrouching then
-        local crouchArmBreath = math.sin(ticks * 0.075) * 1.15
-        local crouchArmSway = math.sin(ticks * 0.045) * 0.8
-        LeftArm:setOffsetRot(vec(crouchArmBreath, crouchArmSway, 1.1 + crouchArmSway))
-        RightArm:setOffsetRot(vec(crouchArmBreath, -crouchArmSway, -1.1 - crouchArmSway))
+        local crouchArmBreath = math.sin(ticks * 0.075) * 1.1
+        local crouchArmSway = math.sin(ticks * 0.045) * 0.9
+        LeftArm:setOffsetRot(vec(-2.5 + crouchArmBreath, crouchArmSway, 1.1 + crouchArmSway))
+        RightArm:setOffsetRot(vec(-2.5 - crouchArmBreath, -crouchArmSway, -1.1 - crouchArmSway))
         LeftArm.Hand_L:setOffsetRot(vec(-crouchArmBreath * 0.35, 0, -crouchArmSway * 0.5))
-        RightArm.Hand_R:setOffsetRot(vec(-crouchArmBreath * 0.35, 0, crouchArmSway * 0.5))
+        RightArm.Hand_R:setOffsetRot(vec(crouchArmBreath * 0.35, 0, crouchArmSway * 0.5))
     else
         local armMotion = 1
         local armSwing = 15 * amount * crouchScale * armMotion
@@ -401,8 +402,8 @@ events.RENDER:register(function(delta)
     local footRoll = clamp(side * 8 * amount, -8, 8)
 
     if isCrouching then
-        LeftFoot:setOffsetRot(vec(0, 0, 0))
-        RightFoot:setOffsetRot(vec(0, 0, 0))
+        LeftFoot:setOffsetRot(vec(-5, 0, 0))
+        RightFoot:setOffsetRot(vec(10, 0, 0))
     else
         LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
         RightFoot:setOffsetRot(vec(rightToe, 0, -footRoll))
