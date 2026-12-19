@@ -285,11 +285,17 @@ events.RENDER:register(function(delta)
     juggleCubeA:setVisible(jugglingNow)
     juggleCubeB:setVisible(jugglingNow)
     juggleCubeC:setVisible(jugglingNow)
-    local toss = ticks * 0.34
-    -- Keep the props in a tall, mostly vertical cascade in front of the chest.
-    juggleCubeA:setPos(-2, 3 + (math.sin(toss) + 1) * 5.5, -8)
-    juggleCubeB:setPos(0, 3 + (math.sin(toss + 2.1) + 1) * 5.5, -8)
-    juggleCubeC:setPos(2, 3 + (math.sin(toss + 4.2) + 1) * 5.5, -8)
+    -- Each prop travels from one hand to the other in its own staggered arc.
+    -- The horizontal travel makes the catches read as a real three-ball cascade.
+    local function tossBall(item, offset)
+        local progress = (ticks * 0.045 + offset) % 1
+        local x = -5 + progress * 10
+        local y = 2 + math.sin(progress * math.pi) * 8
+        item:setPos(x, y, -8)
+    end
+    tossBall(juggleCubeA, 0)
+    tossBall(juggleCubeB, 1 / 3)
+    tossBall(juggleCubeC, 2 / 3)
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
     local tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
@@ -307,9 +313,10 @@ events.RENDER:register(function(delta)
     -- to its foot and moves with it as one paw.
     local isCrouching = player:getPose() == "CROUCHING"
     local crouchScale = isCrouching and 0.55 or 1
-    -- The arms are parented to the torso, so counter its crouch pitch a little
-    -- to stop the hands dropping toward the floor.
-    local crouchArmLift = isCrouching and 55 or 0
+    -- Counter the actual vanilla body pitch while crouching. A fixed lift
+    -- was too blunt and still let the hands swing down toward the legs.
+    local vanillaBody = vanilla_model.BODY:getOriginRot()
+    local crouchArmLift = isCrouching and -vanillaBody[1] or 0
     local phase = math.lerp(gaitPhaseOld, gaitPhase, delta)
     local amount = math.lerp(gaitAmountOld, gaitAmount, delta)
     local side = math.lerp(gaitSideOld, gaitSide, delta)
@@ -339,14 +346,14 @@ events.RENDER:register(function(delta)
     local armSway = math.sin(phase * 0.5) * 1.2
     local armLift = airArmLift * 0.55
     LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift + crouchArmLift + juggle * (76 + math.sin(ticks * 0.42) * 9) - bow * 68 - tumble * 12,
+        -rightStep * armSwing - armLift + crouchArmLift + juggle * (52 + math.sin(ticks * 0.42) * 6) - bow * 68 - tumble * 12,
         armSway - juggle * 4,
-        leftStep * armRoll + juggle * 8 - bow * 24 - tumble * 72
+        leftStep * armRoll + juggle * 11 - bow * 24 - tumble * 72
     ))
     RightArm:setOffsetRot(vec(
-        -leftStep * armSwing - armLift + crouchArmLift + juggle * (88 + math.sin(ticks * 0.42 + 1.2) * 12) - bow * 68 - tumble * 12,
+        -leftStep * armSwing - armLift + crouchArmLift + juggle * (52 + math.sin(ticks * 0.42 + 1.2) * 6) - bow * 68 - tumble * 12,
         -armSway + juggle * 4,
-        -rightStep * armRoll - juggle * 8 + bow * 24 + tumble * 72
+        -rightStep * armRoll - juggle * 11 + bow * 24 + tumble * 72
     ))
 
     -- The bow tucks both forearms inward; the juggle keeps them forward
