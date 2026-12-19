@@ -1137,8 +1137,8 @@ local function addMusicChoice(title, item, track)
 end
 
 addMusicChoice("Pop Goes the Weasel", "minecraft:rabbit_foot", 1)
-addMusicChoice("Gravity Falls (inspired)", "minecraft:spyglass", 2)
-addMusicChoice("Amazing Digital Circus (inspired)", "minecraft:firework_rocket", 3)
+addMusicChoice("Gravity Falls", "minecraft:spyglass", 2)
+addMusicChoice("Amazing Digital Circus (melody)", "minecraft:firework_rocket", 3)
 
 musicPage:newAction()
     :title("Back to Emotes")
