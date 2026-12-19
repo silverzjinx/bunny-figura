@@ -14,13 +14,16 @@ local Pelvis = Body.Pelvis
 local Torso = Pelvis.Torso
 local Head = Torso.Head
 local Tail = Pelvis.Tail
--- Three block items become the visible juggling props during the routine.
+-- Two matching sets of cubes: one crosses left-to-right, the other right-to-left.
 local juggleCubeA = Torso:newItem("JuggleCubeA"):setItem("minecraft:red_concrete"):setDisplayMode("GROUND")
 local juggleCubeB = Torso:newItem("JuggleCubeB"):setItem("minecraft:yellow_concrete"):setDisplayMode("GROUND")
 local juggleCubeC = Torso:newItem("JuggleCubeC"):setItem("minecraft:blue_concrete"):setDisplayMode("GROUND")
-juggleCubeA:setScale(0.45, 0.45, 0.45)
-juggleCubeB:setScale(0.45, 0.45, 0.45)
-juggleCubeC:setScale(0.45, 0.45, 0.45)
+local juggleCubeD = Torso:newItem("JuggleCubeD"):setItem("minecraft:lime_concrete"):setDisplayMode("GROUND")
+local juggleCubeE = Torso:newItem("JuggleCubeE"):setItem("minecraft:purple_concrete"):setDisplayMode("GROUND")
+local juggleCubeF = Torso:newItem("JuggleCubeF"):setItem("minecraft:orange_concrete"):setDisplayMode("GROUND")
+for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggleCubeE, juggleCubeF}) do
+    item:setScale(0.45, 0.45, 0.45)
+end
 
 
 local LeftLeg = Root.LeftLeg
@@ -103,7 +106,7 @@ local wasOnGround = false
 local landingAge = -1
 
 -- Action-wheel emotes. These only play when selected by the player.
--- 1 = bow, 2 = juggle, 3 = flip, 4 = tumble.
+-- 1 = bow, 2 = juggle, 3 = bunny hop, 4 = tumble.
 local gestureType = 0
 local gestureTimer = 0
 local gestureDuration = 1
@@ -121,8 +124,8 @@ function pings.playJesterEmote(emote)
         return
     end
 
-    local durations = {bow = 48, flip = 54, tumble = 66}
-    local types = {bow = 1, flip = 3, tumble = 4}
+    local durations = {bow = 48, hop = 54, tumble = 78}
+    local types = {bow = 1, hop = 3, tumble = 4}
     if emote == "stop" then
         gestureType = 0
         gestureTimer = 0
@@ -256,26 +259,22 @@ events.RENDER:register(function(delta)
     -- Flop down quickly, then stay sprawled until the timed emote ends.
     local tumble = gestureType == 4 and math.min(1, gestureProgress * 4) or 0
 
-    -- Acrobatic moves lift the whole rig while it rotates, so the model
-    -- doesn't pivot through the floor at its feet.
+    -- The hop is a big, simple spring with no awkward cartwheel rotation.
+    -- Tumble gets two forward rolls, extra bounce, and a goofy side wobble.
     local spinProgress = gestureProgress * gestureProgress * (3 - 2 * gestureProgress)
-    -- Give the root a raised pivot so a cartwheel rotates around the torso,
-    -- not around the feet. Restore the normal pivot after the move.
     if flip > 0 then
-        -- A grounded cartwheel: just a small hop to clear the floor,
-        -- with the full rotation happening sideways around the body's centre.
-        Root:setOffsetPivot(0, 12, 0)
-        local lift = math.sin(gestureProgress * math.pi) * 3
-            + math.abs(math.sin(gestureProgress * math.pi * 3)) * 0.7
+        Root:setOffsetPivot(0, 0, 0)
+        local lift = math.sin(gestureProgress * math.pi) * 11
+            + math.abs(math.sin(gestureProgress * math.pi * 2)) * 1.5
         Root:setPos(rootBasePos[1], rootBasePos[2] + lift, rootBasePos[3])
-        Root:setOffsetRot(vec(0, 0, spinProgress * 360))
+        Root:setOffsetRot(vec(0, 0, 0))
     elseif tumble > 0 then
-        -- Forward somersault with a soft, bouncy takeoff and landing.
         Root:setOffsetPivot(0, 12, 0)
-        local lift = math.sin(gestureProgress * math.pi) * 8
-            + math.abs(math.sin(gestureProgress * math.pi * 3)) * 1.8
+        local lift = math.sin(gestureProgress * math.pi) * 10
+            + math.abs(math.sin(gestureProgress * math.pi * 4)) * 2.5
+        local wobble = math.sin(gestureProgress * math.pi * 4) * 18
         Root:setPos(rootBasePos[1], rootBasePos[2] + lift, rootBasePos[3])
-        Root:setOffsetRot(vec(spinProgress * 360, 0, 0))
+        Root:setOffsetRot(vec(spinProgress * 720, wobble, wobble * 0.55))
     else
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos)
@@ -296,24 +295,26 @@ events.RENDER:register(function(delta)
         ))
     end
 
-    -- Three balls follow a staggered cascade, crossing between the hands.
-    -- The alternating half-cycles make neighbouring throws travel opposite ways.
+    -- Restore the original higher, hand-to-hand throw pattern.
+    -- The second trio follows the same cascade in reverse order and direction.
     local jugglingNow = juggle > 0.01
-    juggleCubeA:setVisible(jugglingNow)
-    juggleCubeB:setVisible(jugglingNow)
-    juggleCubeC:setVisible(jugglingNow)
-    local function tossBall(item, offset)
-        local phase = (ticks * 0.035 + offset) % 1
-        local progress = phase < 0.5 and (phase * 2) or ((1 - phase) * 2)
-        local movingRight = phase < 0.5
-        local x = movingRight and (-4.5 + progress * 9) or (4.5 - progress * 9)
-        -- Keep the throws low, around hand height, rather than above the head.
-        local y = -2.5 + math.sin(progress * math.pi) * 5
-        item:setPos(x, y, -2)
+    for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggleCubeE, juggleCubeF}) do
+        item:setVisible(jugglingNow)
     end
-    tossBall(juggleCubeA, 0)
-    tossBall(juggleCubeB, 1 / 3)
-    tossBall(juggleCubeC, 2 / 3)
+    local function tossBall(item, offset, direction)
+        local phase = (ticks * 0.045 + offset) % 1
+        local x = direction > 0 and (-5 + phase * 10) or (5 - phase * 10)
+        local y = 1.5 + math.sin(phase * math.pi) * 8
+        item:setPos(x, y, -8)
+    end
+    -- Main throws: left hand to right hand, staggered in this order.
+    tossBall(juggleCubeA, 0, 1)
+    tossBall(juggleCubeB, 1 / 3, 1)
+    tossBall(juggleCubeC, 2 / 3, 1)
+    -- Return throws: right hand to left hand, staggered in the reverse order.
+    tossBall(juggleCubeD, 0, -1)
+    tossBall(juggleCubeE, 2 / 3, -1)
+    tossBall(juggleCubeF, 1 / 3, -1)
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
     local tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
@@ -461,7 +462,7 @@ end
 
 addEmoteAction("Bow", "minecraft:golden_helmet", "bow")
 addEmoteAction("Juggle", "minecraft:slime_ball", "juggle")
-addEmoteAction("Flip", "minecraft:feather", "flip")
+addEmoteAction("Bunny Hop", "minecraft:rabbit_foot", "hop")
 addEmoteAction("Tumble", "minecraft:rabbit_foot", "tumble")
 
 emotePage:newAction()
