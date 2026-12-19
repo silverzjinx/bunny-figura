@@ -25,8 +25,6 @@ Root.RightArm:setParentType("RightArm")
 Root.LeftArm:setParentType("LeftArm")
 Root.RightLeg:setParentType("RightLeg")
 Root.LeftLeg:setParentType("LeftLeg")
-Root.RightItemPivot:setParentType("RightItemPivot")
-Root.LeftItemPivot:setParentType("LeftItemPivot")
 
 --------------------------------------------------
 -- HEAD + NECK
