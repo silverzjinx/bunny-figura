@@ -281,14 +281,10 @@ events.RENDER:register(function(delta)
         Root:setOffsetRot(vec(0, 0, 0))
     end
 
-    -- Crouch lowers the upper body without pitching the torso backward.
-    -- Keeping the tracked head free lets the player look up without dragging
-    -- the shoulders down through the torso rotation.
+    -- Crouch the upper body at the waist while keeping the legs and feet planted.
     if isCrouching then
-        -- Keep the body at its normal height; crouching is shown through a
-        -- small leg bend instead of lowering the whole model into the floor.
-        Body:setPos(0, 0, 0)
-        Torso:setOffsetRot(vec(0, 0, idleSway * 0.2))
+        Body:setPos(0, -1.0, 0)
+        Torso:setOffsetRot(vec(12 + breath * 0.25, 0, idleSway * 0.2))
     else
         Body:setPos(0, 0, 0)
         Torso:setOffsetRot(vec(
@@ -349,9 +345,8 @@ events.RENDER:register(function(delta)
     local tuck = airborne * (8 + math.sin(airMotion + 0.5) * 3)
     local airArmLift = airborne * (13 + math.sin(airMotion) * 2)
 
-    local crouchBend = isCrouching and 7 or 0
-    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 + crouchBend, 0, 0))
-    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 + crouchBend, 0, 0))
+    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45, 0, 0))
+    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
 
     -- Arms use one shared animation layer for walking, attacks, swimming, and emotes.
     -- Figura exposes the active swing arm and swing timer through the Player API.
@@ -397,15 +392,15 @@ events.RENDER:register(function(delta)
 
     LeftArm:setOffsetRot(vec(
         -rightStep * armSwing - armLift + leftAttack + swimLeft
-            + juggle * (44 + math.sin(ticks * 0.42) * 5) + bow * 18 - tumble * 12,
+            + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
         armSway + leftAttackYaw,
-        leftStep * armRoll + leftAttackRoll - bow * 4 - tumble * 72
+        leftStep * armRoll + leftAttackRoll - tumble * 72
     ))
     RightArm:setOffsetRot(vec(
         -leftStep * armSwing - armLift + rightAttack + swimRight
-            + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) + bow * 18 - tumble * 12,
+            + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
         -armSway + rightAttackYaw,
-        -rightStep * armRoll + rightAttackRoll + bow * 4 + tumble * 72
+        -rightStep * armRoll + rightAttackRoll + tumble * 72
     ))
     LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, 0))
     RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, 0))
@@ -423,9 +418,8 @@ events.RENDER:register(function(delta)
     local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16 - tuck
     local footRoll = clamp(side * 8 * amount, -8, 8)
 
-    -- Counter the small crouch bend at the ankles so the feet stay level.
-    LeftFoot:setOffsetRot(vec(leftToe - crouchBend, 0, footRoll))
-    RightFoot:setOffsetRot(vec(rightToe - crouchBend, 0, -footRoll))
+    LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
+    RightFoot:setOffsetRot(vec(rightToe, 0, -footRoll))
 end)
 
 --------------------------------------------------
