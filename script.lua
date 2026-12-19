@@ -36,9 +36,10 @@ local RightArm = Torso.RightArm
 -- negative X = left, positive X = right.
 --------------------------------------------------
 
-Body:setParentType("Body")
-Root.RightLeg:setParentType("RightLeg")
-Root.LeftLeg:setParentType("LeftLeg")
+-- Use the avatar's own model hierarchy so vanilla crouch transforms are not inherited.
+Body:setParentType("Model")
+Root.RightLeg:setParentType("Model")
+Root.LeftLeg:setParentType("Model")
 
 -- Keep the arm groups at the positions authored in the Blockbench model.
 -- Do not setPos here: their pivots are already correctly placed under Torso.
@@ -140,6 +141,8 @@ local gaitSide = 0
 local gaitSideOld = 0
 local jumpBlend = 0
 local jumpBlendOld = 0
+local crouchBlend = 0
+local crouchBlendOld = 0
 local airPhase = 0
 local airPhaseOld = 0
 
@@ -210,6 +213,9 @@ events.TICK:register(function()
     gaitAmountOld = gaitAmount
     gaitSideOld = gaitSide
     jumpBlendOld = jumpBlend
+    crouchBlendOld = crouchBlend
+    local crouching = player:getPose() == "CROUCHING"
+    crouchBlend = math.lerp(crouchBlend, crouching and 1 or 0, crouching and 0.28 or 0.22)
     airPhaseOld = airPhase
 
     local targetAmount = onGround and clamp(speed / 0.13, 0, 1) or 0
@@ -278,8 +284,10 @@ events.RENDER:register(function(delta)
         Root:setOffsetRot(vec(0, 0, 0))
     end
 
+    local crouch = math.lerp(crouchBlendOld, crouchBlend, delta)
+    -- Custom crouch pose; the model no longer copies vanilla body/leg crouch.
     Torso:setOffsetRot(vec(
-        breath + landingPulse * 7 - bow * 68,
+        breath + landingPulse * 7 - bow * 68 + crouch * 16,
         0,
         idleSway + juggle * math.sin(ticks * 0.42) * 2
     ))
@@ -336,11 +344,8 @@ events.RENDER:register(function(delta)
     local tuck = airborne * (8 + math.sin(airMotion + 0.5) * 3)
     local airArmLift = airborne * (13 + math.sin(airMotion) * 2)
 
-    local vanillaLeft = vanilla_model.LEFT_LEG:getOriginRot()
-    local vanillaRight = vanilla_model.RIGHT_LEG:getOriginRot()
-
-    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 - vanillaLeft[1], -vanillaLeft[2], -vanillaLeft[3]))
-    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 - vanillaRight[1], -vanillaRight[2], -vanillaRight[3]))
+    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 + crouch * 18, 0, 0))
+    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 + crouch * 18, 0, 0))
 
     -- Relaxed arm motion: smaller shoulder swings, a little side roll, and
     -- slight asymmetry keep the arms from looking like stiff marching poles.
@@ -349,12 +354,12 @@ events.RENDER:register(function(delta)
     local armSway = math.sin(phase * 0.5) * 1.2
     local armLift = airArmLift * 0.55
     LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
+        -rightStep * armSwing - armLift + crouch * 9 + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
         armSway,
         leftStep * armRoll + bow * 24 - tumble * 72
     ))
     RightArm:setOffsetRot(vec(
-        -leftStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
+        -leftStep * armSwing - armLift + crouch * 9 + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
         -armSway,
         -rightStep * armRoll - bow * 24 + tumble * 72
     ))
@@ -371,8 +376,8 @@ events.RENDER:register(function(delta)
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
     -- Legs also fan outward while the root lies over.
-    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 - vanillaLeft[1] + tumble * 22, -vanillaLeft[2], -vanillaLeft[3] - tumble * 22))
-    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 - vanillaRight[1] + tumble * 22, -vanillaRight[2], -vanillaRight[3] + tumble * 22))
+    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 + crouch * 18 + tumble * 22, 0, -tumble * 22))
+    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 + crouch * 18 + tumble * 22, 0, tumble * 22))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
