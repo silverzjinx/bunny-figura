@@ -285,12 +285,13 @@ events.RENDER:register(function(delta)
     juggleCubeA:setVisible(jugglingNow)
     juggleCubeB:setVisible(jugglingNow)
     juggleCubeC:setVisible(jugglingNow)
-    -- Each prop travels from one hand to the other in its own staggered arc.
-    -- The horizontal travel makes the catches read as a real three-ball cascade.
+    -- Each ball travels hand-to-hand, then returns the other way. The
+    -- two-way arc avoids snapping back to the first hand at the end.
     local function tossBall(item, offset)
-        local progress = (ticks * 0.045 + offset) % 1
-        local x = -5 + progress * 10
-        local y = 2 + math.sin(progress * math.pi) * 8
+        local phase = (ticks * 0.045 + offset) % 2
+        local progress = phase <= 1 and phase or (2 - phase)
+        local x = phase <= 1 and (-5 + progress * 10) or (5 - progress * 10)
+        local y = 1.5 + math.sin(progress * math.pi) * 8
         item:setPos(x, y, -8)
     end
     tossBall(juggleCubeA, 0)
@@ -315,8 +316,9 @@ events.RENDER:register(function(delta)
     local crouchScale = isCrouching and 0.55 or 1
     -- Counter the actual vanilla body pitch while crouching. A fixed lift
     -- was too blunt and still let the hands swing down toward the legs.
-    local vanillaBody = vanilla_model.BODY:getOriginRot()
-    local crouchArmLift = isCrouching and -vanillaBody[1] or 0
+    -- Do not add a crouch shoulder rotation: the model already inherits the
+    -- vanilla body pose through its Body parent, and extra compensation was
+    -- driving the hands down across the legs.
     local phase = math.lerp(gaitPhaseOld, gaitPhase, delta)
     local amount = math.lerp(gaitAmountOld, gaitAmount, delta)
     local side = math.lerp(gaitSideOld, gaitSide, delta)
@@ -346,21 +348,23 @@ events.RENDER:register(function(delta)
     local armSway = math.sin(phase * 0.5) * 1.2
     local armLift = airArmLift * 0.55
     LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift + crouchArmLift + juggle * (52 + math.sin(ticks * 0.42) * 6) - bow * 68 - tumble * 12,
-        armSway - juggle * 4,
-        leftStep * armRoll + juggle * 11 - bow * 24 - tumble * 72
+        -rightStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
+        armSway,
+        leftStep * armRoll + bow * 24 - tumble * 72
     ))
     RightArm:setOffsetRot(vec(
-        -leftStep * armSwing - armLift + crouchArmLift + juggle * (52 + math.sin(ticks * 0.42 + 1.2) * 6) - bow * 68 - tumble * 12,
-        -armSway + juggle * 4,
-        -rightStep * armRoll - juggle * 11 + bow * 24 + tumble * 72
+        -leftStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
+        -armSway,
+        -rightStep * armRoll - bow * 24 + tumble * 72
     ))
 
     -- The bow tucks both forearms inward; the juggle keeps them forward
     -- and alternates the wrist/shoulder wave rather than splaying sideways.
     local wave = math.sin(ticks * 0.62)
-    LeftArm.Hand_L:setOffsetRot(vec(juggle * (wave * 28), 0, -bow * 12 + juggle * 4))
-    RightArm.Hand_R:setOffsetRot(vec(juggle * (-wave * 28), 0, bow * 12 - juggle * 4))
+    -- Keep wrists mostly steady; the alternating shoulder lift gives the
+    -- juggling rhythm without swinging the hands sideways.
+    LeftArm.Hand_L:setOffsetRot(vec(juggle * (wave * 8), 0, -bow * 12))
+    RightArm.Hand_R:setOffsetRot(vec(juggle * (-wave * 8), 0, bow * 12))
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
