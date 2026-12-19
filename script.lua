@@ -990,10 +990,17 @@ events.RENDER:register(function(delta, context)
         -- Offset by half its scaled size so the position below is its center.
         local halfWidth = 4 * scale
         local halfHeight = 6 * scale
+        local roll = -side * 13 + flutter * 2
+        local angle = math.rad(roll)
+        -- Compensate for the quad rotating around its top-right origin so
+        -- the visual center stays at centerX/centerY throughout the fan.
+        local anchorX = centerX + halfWidth * math.cos(angle) - halfHeight * math.sin(angle)
+        local anchorY = centerY + halfWidth * math.sin(angle) + halfHeight * math.cos(angle)
+
         card:setVisible(visible)
-        card:setPos(centerX + halfWidth, centerY + halfHeight, z)
+        card:setPos(anchorX, anchorY, z)
         -- SpriteTask's default normal faces -Z, the front of this model.
-        card:setRot(0, 0, -side * 13 + flutter * 2)
+        card:setRot(0, 0, roll)
         card:setScale(scale, scale, 1)
     end
 
