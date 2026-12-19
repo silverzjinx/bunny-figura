@@ -124,6 +124,9 @@ local gestureType = 0
 local gestureTimer = 0
 local gestureDuration = 1
 local ballTrickBlend = 0
+local ballJumpAge = -1
+local ballJumpPower = 0
+local ballWasAscending = false
 local rootBasePos = Root:getPos()
 
 function pings.playJesterEmote(emote)
@@ -208,6 +211,22 @@ events.TICK:register(function()
 
     local speed = math.sqrt(forward * forward + sideways * sideways)
     local onGround = player:isOnGround()
+
+    -- Detect jumps only while the rolling-ball trick is active.
+    -- A rising-velocity edge avoids retriggering throughout the same jump.
+    local playerVelocity = player:getVelocity()
+    local ascending = not onGround and playerVelocity.y > 0.12
+    if gestureType == 3 and ascending and not ballWasAscending then
+        ballJumpAge = 0
+        ballJumpPower = player:isSprinting() and 15 or 11
+    end
+    ballWasAscending = ascending
+    if ballJumpAge >= 0 then
+        ballJumpAge = ballJumpAge + 1
+        if ballJumpAge > 24 then
+            ballJumpAge = -1
+        end
+    end
 
     -- Detect shields in either physical hand, accounting for the player's
     -- main-hand preference (right- or left-handed).
@@ -313,15 +332,28 @@ events.RENDER:register(function(delta)
     if flip > 0.01 then
         local walkBob = math.abs(math.sin(ticks * 0.55)) * 0.8 * flip
         local balanceSway = math.sin(ticks * 0.18) * 3 * flip
+
+        -- The ball feels a little unsteady while walking and much wobblier
+        -- when sprinting, as if the jester is struggling to keep balance.
+        local sprintingOnBall = player:isSprinting()
+        local wobbleScale = sprintingOnBall and 7 or 2
+        local walkWobbleRoll = math.sin(gaitPhase * 0.5) * wobbleScale * gaitAmount
+        local walkWobblePitch = math.sin(gaitPhase + 0.7) * wobbleScale * 0.55 * gaitAmount
+
+        -- A jump turns into a strong bounce and one forward somersault.
+        local jumpProgress = ballJumpAge >= 0 and clamp(ballJumpAge / 24, 0, 1) or 0
+        local jumpBounce = math.sin(jumpProgress * math.pi) * ballJumpPower
+        local jumpFlip = jumpProgress * 360
+
         -- Lift the avatar smoothly onto the ball, then lower it when toggled off.
         local standingHeight = 13 * flip
-        local rootLift = standingHeight + walkBob
+        local rootLift = standingHeight + walkBob + jumpBounce * flip
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
         Root:setOffsetRot(vec(
-            math.sin(ticks * 0.32) * 2 * flip,
+            (math.sin(ticks * 0.32) * 2 + walkWobblePitch) * flip + jumpFlip * flip,
             balanceSway,
-            math.sin(ticks * 0.24) * 2.5 * flip
+            (math.sin(ticks * 0.24) * 2.5 + walkWobbleRoll) * flip
         ))
         -- Roll backward beneath the player's forward-facing stance.
         jesterBall:setRot(ticks * 8, 0, 0)
