@@ -25,18 +25,49 @@ for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggl
     item:setScale(0.45, 0.45, 0.45)
 end
 
--- The three physical card groups are nested inside Body > Pelvis > Torso.
--- Each card uses its own UV section of the embedded jester_cards.png texture.
-local trickCardA = Torso.TrickCardA
-local trickCardB = Torso.TrickCardB
-local trickCardC = Torso.TrickCardC
+-- Card Trick is rebuilt with Figura SpriteTasks rather than model cubes.
+-- The old Blockbench card groups stay hidden; the new sprites are attached
+-- directly to the model root and use the embedded jester_cards.png texture.
+for _, oldCard in ipairs({Torso.TrickCardA, Torso.TrickCardB, Torso.TrickCardC}) do
+    if oldCard then oldCard:setVisible(false) end
+end
 
-local trickCards = {trickCardA, trickCardB, trickCardC}
-for _, card in ipairs(trickCards) do
-    card:setPos(0, 0, 0)
-    card:setRot(0, 0, 0)
-    card:setScale(1.45, 1.45, 1.0)
-    card:setVisible(false)
+local cardTexture = textures:get("jester_cards.png")
+if not cardTexture then
+    -- Fall back to the avatar's registered model textures by their real names.
+    for _, tex in pairs(textures:getTextures()) do
+        local name = string.lower(tex:getName() or "")
+        local path = string.lower(tex:getPath() or "")
+        if name:find("jester_cards", 1, true) or path:find("jester_cards", 1, true) then
+            cardTexture = tex
+            break
+        end
+    end
+end
+
+local trickCards = {}
+if cardTexture then
+    for i = 1, 3 do
+        local front = Root:newSprite("JesterCardFront" .. i)
+        front:setTexture(cardTexture, 32, 32)
+        front:setDimensions(32, 32)
+        front:setRegion(8, 12)
+        front:setUVPixels((i - 1) * 8, 0)
+        front:setSize(8, 12)
+        front:setVisible(false)
+
+        local back = Root:newSprite("JesterCardBack" .. i)
+        back:setTexture(cardTexture, 32, 32)
+        back:setDimensions(32, 32)
+        back:setRegion(8, 12)
+        back:setUVPixels((i - 1) * 8, 0)
+        back:setSize(8, 12)
+        back:setVisible(false)
+
+        trickCards[i] = {front = front, back = back}
+    end
+else
+    log("Morrowbells: jester_cards.png could not be found; Card Trick sprites were not created.")
 end
 
 -- A large, round slime-ball prop for the jester's rolling-ball routine.
@@ -925,42 +956,35 @@ events.RENDER:register(function(delta, context)
     tossBall(juggleCubeE, 2 / 3, -1, 4)
     tossBall(juggleCubeF, 1 / 3, -1, 4)
 
-    -- Rebuilt card trick: show each card from the chest, fan them into a
-    -- clean three-card spread, hold the reveal, then shrink them away.
-    local cardFan = clamp((gestureProgress - 0.12) / 0.22, 0, 1)
-    local cardHold = clamp((gestureProgress - 0.36) / 0.30, 0, 1)
-    local cardVanish = clamp((gestureProgress - 0.82) / 0.16, 0, 1)
+    -- New sprite-based card trick: rise from the chest, fan outward,
+    -- hold clearly, then collapse and fade from view.
+    local cardProgress = gestureType == 5 and clamp(gestureProgress, 0, 1) or 0
+    local cardAppear = clamp(cardProgress / 0.12, 0, 1)
+    local cardFan = clamp((cardProgress - 0.12) / 0.22, 0, 1)
+    local cardVanish = clamp((cardProgress - 0.86) / 0.13, 0, 1)
 
     for i, card in ipairs(trickCards) do
-        -- All three cards appear together, slightly offset, then fan outward.
-        local reveal = gestureType == 5 and 1 or 0
-        local startX = (i - 2) * 0.32
-        local spreadX = (i - 2) * 1.65
-        local x = math.lerp(startX, spreadX, cardFan)
+        local side = i - 2
+        local flutter = math.sin(cardProgress * math.pi * 8 + i * 0.85)
+        local bob = math.sin(cardProgress * math.pi * 3 + i * 0.7)
+        local x = math.lerp(side * 0.35, side * 2.25, cardFan)
+        local y = 18.2 + cardAppear * 0.30 + bob * 0.10 + flutter * 0.06
+        local z = -3.15
+        local roll = -side * 15 + flutter * 3
+        local scale = 0.45 * cardAppear * (1 - cardVanish)
+        local visible = gestureType == 5 and scale > 0.005
 
-        local flutter = math.sin(gestureProgress * math.pi * 8 + i * 0.85)
-        local bob = math.sin(gestureProgress * math.pi * 3 + i * 0.7)
-        -- ModelPart:setPos is an offset from the Blockbench position.
-        -- These pivots are at model Y=0, while the torso center is at Y=18.1.
-        -- Keep the cards at chest height instead of leaving them at the feet.
-        local y = 18.2 + reveal * 0.35
-            + flutter * 0.13 * reveal * (1 - cardHold * 0.9)
-            + bob * 0.08 * reveal
-            - cardVanish * (1.2 + i * 0.10)
+        -- The front plane faces the model's front; the reverse plane lets
+        -- other viewers see the same card from behind as well.
+        card.front:setVisible(visible)
+        card.front:setPos(x, y, z)
+        card.front:setRot(0, 180, roll)
+        card.front:setScale(scale, scale, 1)
 
-        local roll = (i - 2) * 14
-            + flutter * 4.5 * (1 - cardHold * 0.85)
-            + cardVanish * (i - 2) * 20
-        local yaw = math.sin(gestureProgress * math.pi * 5 + i) * 3.5
-
-        local visible = gestureType == 5 and cardVanish < 0.99
-        card:setVisible(visible)
-
-        local cardScale = 1.45 * reveal * (1 - cardVanish)
-        card:setScale(cardScale, cardScale, 1.0)
-        -- Apply this from each card's original model-origin pivot so it stays in front of the chest.
-        card:setPos(x * 1.45, y, -3.6)
-        card:setRot(0, yaw, roll)
+        card.back:setVisible(visible)
+        card.back:setPos(x, y, z + 0.06)
+        card.back:setRot(0, 0, roll)
+        card.back:setScale(scale, scale, 1)
     end
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
