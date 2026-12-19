@@ -309,7 +309,7 @@ events.RENDER:register(function(delta)
     local crouchScale = isCrouching and 0.55 or 1
     -- The arms are parented to the torso, so counter its crouch pitch a little
     -- to stop the hands dropping toward the floor.
-    local crouchArmLift = isCrouching and 35 or 0
+    local crouchArmLift = isCrouching and 55 or 0
     local phase = math.lerp(gaitPhaseOld, gaitPhase, delta)
     local amount = math.lerp(gaitAmountOld, gaitAmount, delta)
     local side = math.lerp(gaitSideOld, gaitSide, delta)
@@ -339,14 +339,14 @@ events.RENDER:register(function(delta)
     local armSway = math.sin(phase * 0.5) * 1.2
     local armLift = airArmLift * 0.55
     LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift + crouchArmLift + juggle * (88 + math.sin(ticks * 0.42) * 12) - bow * 68 - tumble * 12,
+        -rightStep * armSwing - armLift + crouchArmLift + juggle * (76 + math.sin(ticks * 0.42) * 9) - bow * 68 - tumble * 12,
         armSway - juggle * 4,
-        leftStep * armRoll + juggle * 5 - bow * 24 - tumble * 72
+        leftStep * armRoll + juggle * 8 - bow * 24 - tumble * 72
     ))
     RightArm:setOffsetRot(vec(
         -leftStep * armSwing - armLift + crouchArmLift + juggle * (88 + math.sin(ticks * 0.42 + 1.2) * 12) - bow * 68 - tumble * 12,
         -armSway + juggle * 4,
-        -rightStep * armRoll - juggle * 5 + bow * 24 + tumble * 72
+        -rightStep * armRoll - juggle * 8 + bow * 24 + tumble * 72
     ))
 
     -- The bow tucks both forearms inward; the juggle keeps them forward
