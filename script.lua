@@ -26,12 +26,8 @@ for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggl
 end
 
 -- Card Trick is rebuilt with Figura SpriteTasks rather than model cubes.
--- The old Blockbench card groups stay hidden; the new sprites are attached
--- directly to the model root and use the embedded jester_cards.png texture.
-for _, oldCard in ipairs({Torso.TrickCardA, Torso.TrickCardB, Torso.TrickCardC}) do
-    if oldCard then oldCard:setVisible(false) end
-end
-
+-- Cards are rendered as independent SpriteTasks on the model root,
+-- using three separate UV slices of the embedded jester_cards.png sheet.
 -- Bundled Blockbench textures are keyed by model-name.texture-name.
 -- This model is named "model" and jester_cards.png is stored as model.jester_cards.
 local cardTexture = textures["model.jester_cards"]
