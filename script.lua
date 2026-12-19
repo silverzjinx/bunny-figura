@@ -328,7 +328,7 @@ events.RENDER:register(function(delta)
     -- A slightly quicker, more deliberate stride to stop the feet looking like
     -- they are gliding. The feet pivot at the ankle; each sole stays parented
     -- to its foot and moves with it as one paw.
-    local crouchScale = isCrouching and 0.55 or 1
+    local crouchScale = 1
     -- Arm shoulder anchors handle the vanilla crouch pose; no extra crouch
     -- rotation is applied here.
     local phase = math.lerp(gaitPhaseOld, gaitPhase, delta)
@@ -347,13 +347,8 @@ events.RENDER:register(function(delta)
     local tuck = airborne * (8 + math.sin(airMotion + 0.5) * 3)
     local airArmLift = airborne * (13 + math.sin(airMotion) * 2)
 
-    if isCrouching then
-        LeftLeg:setOffsetRot(vec(7.5, 0, 0))
-        RightLeg:setOffsetRot(vec(-7.5, 0, 0))
-    else
-        LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45, 0, 0))
-        RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
-    end
+    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45, 0, 0))
+    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
 
     -- Arms use one shared animation layer for walking, attacks, swimming, and emotes.
     -- Figura exposes the active swing arm and swing timer through the Player API.
@@ -415,10 +410,8 @@ events.RENDER:register(function(delta)
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
     -- Legs also fan outward while the root lies over.
-    if not isCrouching then
-        LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 + tumble * 22, 0, -tumble * 22))
-        RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 + tumble * 22, 0, tumble * 22))
-    end
+    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 + tumble * 22, 0, -tumble * 22))
+    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 + tumble * 22, 0, tumble * 22))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
@@ -427,13 +420,8 @@ events.RENDER:register(function(delta)
     local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16 - tuck
     local footRoll = clamp(side * 8 * amount, -8, 8)
 
-    if isCrouching then
-        LeftFoot:setOffsetRot(vec(-5, 0, 0))
-        RightFoot:setOffsetRot(vec(10, 0, 0))
-    else
-        LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
-        RightFoot:setOffsetRot(vec(rightToe, 0, -footRoll))
-    end
+    LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
+    RightFoot:setOffsetRot(vec(rightToe, 0, -footRoll))
 end)
 
 --------------------------------------------------
