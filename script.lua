@@ -27,11 +27,16 @@ end
 
 -- A large, round slime-ball prop for the jester's rolling-ball routine.
 local jesterBall = Root.JesterBall
--- Keep the ball anchored to the player's model origin, not the animated root.
--- This lets the bunny rise above it without dragging the ball into the floor.
-jesterBall:setParentType("Model")
+-- Detach the ball from the avatar entirely. World ParentType prevents Root
+-- movement and flips from carrying it into the air with the player.
+jesterBall:setParentType("World")
 jesterBall:setOffsetPivot(0, 5, 0)
-jesterBall:setPos(0, -11.5, 0)
+local initialBallWorldPos = player:getPos()
+jesterBall:setPos(
+    initialBallWorldPos.x * 16,
+    initialBallWorldPos.y * 16 - 11.5,
+    initialBallWorldPos.z * 16
+)
 jesterBall:setScale(1.6, 1.6, 1.6)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
@@ -126,6 +131,7 @@ local gestureDuration = 1
 local ballTrickBlend = 0
 local ballJumpAge = -1
 local ballJumpPower = 0
+local ballJumpDuration = 36
 local ballWasAscending = false
 local rootBasePos = Root:getPos()
 
@@ -218,13 +224,14 @@ events.TICK:register(function()
     local ascending = not onGround and playerVelocity.y > 0.12
     if gestureType == 3 and ascending and not ballWasAscending then
         ballJumpAge = 0
-        -- About one avatar-height for a normal hop, a little higher when sprinting.
-        ballJumpPower = player:isSprinting() and 24 or 18
+        -- A high hop for the one-block avatar, with an extra-tall sprint jump.
+        ballJumpPower = player:isSprinting() and 48 or 36
+        ballJumpDuration = player:isSprinting() and 40 or 36
     end
     ballWasAscending = ascending
     if ballJumpAge >= 0 then
         ballJumpAge = ballJumpAge + 1
-        if ballJumpAge > 24 then
+        if ballJumpAge > ballJumpDuration then
             ballJumpAge = -1
         end
     end
@@ -331,21 +338,30 @@ events.RENDER:register(function(delta)
     local spinProgress = gestureProgress * gestureProgress * (3 - 2 * gestureProgress)
     jesterBall:setVisible(flip > 0.01)
     if flip > 0.01 then
-        -- Keep the ball fixed below the avatar. Only the avatar hops.
+        -- Keep the ball locked to the last grounded position throughout a jump.
+        -- World-space coordinates are scaled by 16 Figura model units per block.
+        if ballJumpAge < 0 and player:isOnGround() then
+            local groundPos = player:getPos(delta)
+            jesterBall:setPos(
+                groundPos.x * 16,
+                groundPos.y * 16 - 11.5,
+                groundPos.z * 16
+            )
+        end
+
         local walkBob = 0
         local sprintingOnBall = player:isSprinting()
-        local jumpProgress = ballJumpAge >= 0 and clamp(ballJumpAge / 24, 0, 1) or 0
+        local jumpProgress = ballJumpAge >= 0 and clamp(ballJumpAge / ballJumpDuration, 0, 1) or 0
         local jumpAir = ballJumpAge >= 0 and math.sin(jumpProgress * math.pi) or 0
         local jumpBounce = jumpAir * ballJumpPower
         local jumpFlip = jumpProgress * 360
 
-        -- No extra wobble while walking. Sprinting gets a much larger,
-        -- irregular-looking balance wobble; it fades during the jump itself.
-        local sprintBlend = sprintingOnBall and 1 or 0
-        local sprintWobblePitch = math.sin(ticks * 0.72) * 5 * sprintBlend * (1 - jumpAir)
-        local sprintWobbleYaw = math.sin(ticks * 0.53 + 0.8) * 4 * sprintBlend * (1 - jumpAir)
-        local sprintWobbleRoll = (math.sin(ticks * 0.91) * 8
-            + math.sin(ticks * 1.27) * 3) * sprintBlend * (1 - jumpAir)
+        -- Only a little sprint instability now; regular walking stays steady.
+        local sprintBlend = (sprintingOnBall and 1 or 0) * (1 - jumpAir)
+        local sprintWobblePitch = math.sin(ticks * 0.72) * 1.5 * sprintBlend
+        local sprintWobbleYaw = math.sin(ticks * 0.53 + 0.8) * 0.9 * sprintBlend
+        local sprintWobbleRoll = (math.sin(ticks * 0.91) * 2.2
+            + math.sin(ticks * 1.27) * 0.9) * sprintBlend
 
         -- Lift the one-block-tall avatar up from the ball, then land back at
         -- the exact standing height. The ball's anchored position is untouched.
@@ -443,7 +459,7 @@ events.RENDER:register(function(delta)
     local leftStep = math.sin(phase)
     local rightStep = math.sin(phase + math.pi)
     local airStep = math.sin(airMotion)
-    local ballWalk = 0.85 * flip * (1 - (ballJumpAge >= 0 and math.sin(clamp(ballJumpAge / 24, 0, 1) * math.pi) or 0))
+    local ballWalk = 0.85 * flip * (1 - (ballJumpAge >= 0 and math.sin(clamp(ballJumpAge / ballJumpDuration, 0, 1) * math.pi) or 0))
     local leftSwing = (leftStep * 31 * amount + airStep * 13 * airborne
         + math.sin(ticks * 0.55) * 34 * ballWalk) * crouchScale
     local rightSwing = (rightStep * 31 * amount - airStep * 13 * airborne
