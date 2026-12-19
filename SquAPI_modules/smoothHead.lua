@@ -160,6 +160,17 @@ function smoothHead:tick()
 
   if self.enabled then
     local vanillaHeadRot = squassets.getHeadRot():add(vanilla_model.HEAD:getOffsetRot())
+
+    -- Limit extreme camera angles so quick mouse movement cannot yank the head
+    -- into an uncomfortable pose. Values are degrees.
+    local function clampAngle(value, limit)
+      return math.max(-limit, math.min(limit, value))
+    end
+    vanillaHeadRot = vec(
+      clampAngle(vanillaHeadRot.x, 20),
+      clampAngle(vanillaHeadRot.y, 35),
+      clampAngle(vanillaHeadRot.z, 8)
+    )
       
     for i in ipairs(self.element) do
         self.rot[i] = math.lerp(self.rot[i], (vanillaHeadRot + vanillaHeadRot.__y * self.tilt) * self.strength[i] * self.currentStraightenMultiplier , self.speed)
