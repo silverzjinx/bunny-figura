@@ -353,15 +353,16 @@ events.RENDER:register(function(delta)
         RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
     end
 
-    -- Relaxed arm motion: smaller shoulder swings, a little side roll, and
-    -- slight asymmetry keep the arms from looking like stiff marching poles.
-    -- While crouching, hold both arms and hands at their neutral authored
-    -- rotations. No walk, air, juggle, bow, or tumble arm motion is applied.
+    -- Relaxed arm motion: the crouch clip supplies the main arm pose.
+    -- Add a very small, slow idle sway on top so the arms still feel alive
+    -- while crouched, without replacing the Blockbench keyframes.
     if isCrouching then
-        LeftArm:setOffsetRot(vec(0, 0, 0))
-        RightArm:setOffsetRot(vec(0, 0, 0))
-        LeftArm.Hand_L:setOffsetRot(vec(0, 0, 0))
-        RightArm.Hand_R:setOffsetRot(vec(0, 0, 0))
+        local crouchArmBreath = math.sin(ticks * 0.075) * 1.15
+        local crouchArmSway = math.sin(ticks * 0.045) * 0.8
+        LeftArm:setOffsetRot(vec(crouchArmBreath, crouchArmSway, 1.1 + crouchArmSway))
+        RightArm:setOffsetRot(vec(crouchArmBreath, -crouchArmSway, -1.1 - crouchArmSway))
+        LeftArm.Hand_L:setOffsetRot(vec(-crouchArmBreath * 0.35, 0, -crouchArmSway * 0.5))
+        RightArm.Hand_R:setOffsetRot(vec(-crouchArmBreath * 0.35, 0, crouchArmSway * 0.5))
     else
         local armMotion = 1
         local armSwing = 15 * amount * crouchScale * armMotion
