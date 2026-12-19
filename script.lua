@@ -14,6 +14,14 @@ local Pelvis = Body.Pelvis
 local Torso = Pelvis.Torso
 local Head = Torso.Head
 local Tail = Pelvis.Tail
+-- Three block items become the visible juggling props during the routine.
+local juggleCubeA = Torso:newItem("JuggleCubeA"):setItem("minecraft:red_concrete"):setDisplayMode("GROUND")
+local juggleCubeB = Torso:newItem("JuggleCubeB"):setItem("minecraft:yellow_concrete"):setDisplayMode("GROUND")
+local juggleCubeC = Torso:newItem("JuggleCubeC"):setItem("minecraft:blue_concrete"):setDisplayMode("GROUND")
+juggleCubeA:setScale(0.45, 0.45, 0.45)
+juggleCubeB:setScale(0.45, 0.45, 0.45)
+juggleCubeC:setScale(0.45, 0.45, 0.45)
+
 
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
@@ -238,6 +246,16 @@ events.RENDER:register(function(delta)
         0,
         idleSway + juggle * math.sin(ticks * 0.42) * 2
     ))
+
+    -- Toss three little colored blocks in an alternating arc between the hands.
+    local jugglingNow = juggle > 0.01
+    juggleCubeA:setVisible(jugglingNow)
+    juggleCubeB:setVisible(jugglingNow)
+    juggleCubeC:setVisible(jugglingNow)
+    local toss = ticks * 0.34
+    juggleCubeA:setPos(-5 + math.sin(toss) * 3, 1 + (math.sin(toss) + 1) * 3.5, -5)
+    juggleCubeB:setPos(math.sin(toss + 2.1) * 5, 1 + (math.sin(toss + 2.1) + 1) * 3.5, -5)
+    juggleCubeC:setPos(5 + math.sin(toss + 4.2) * 3, 1 + (math.sin(toss + 4.2) + 1) * 3.5, -5)
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
     local tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
