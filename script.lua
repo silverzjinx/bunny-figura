@@ -25,13 +25,17 @@ for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggl
     item:setScale(0.45, 0.45, 0.45)
 end
 
--- These card groups are siblings of Body under Morrowbells (not children of Torso).
--- Their geometry and UVs use the embedded jester_cards.png texture.
-local trickCardA = Root.TrickCardA
-local trickCardB = Root.TrickCardB
-local trickCardC = Root.TrickCardC
-for _, card in ipairs({trickCardA, trickCardB, trickCardC}) do
-    card:setScale(1.8, 1.8, 1.0)
+-- The three physical card groups are nested inside Body > Pelvis > Torso.
+-- Each card uses its own UV section of the embedded jester_cards.png texture.
+local trickCardA = Torso.TrickCardA
+local trickCardB = Torso.TrickCardB
+local trickCardC = Torso.TrickCardC
+
+local trickCards = {trickCardA, trickCardB, trickCardC}
+for _, card in ipairs(trickCards) do
+    card:setPos(0, 0, 0)
+    card:setRot(0, 0, 0)
+    card:setScale(1.2, 1.2, 1.0)
     card:setVisible(false)
 end
 
@@ -890,33 +894,41 @@ events.RENDER:register(function(delta)
     tossBall(juggleCubeE, 2 / 3, -1, 4)
     tossBall(juggleCubeF, 1 / 3, -1, 4)
 
-    -- Slow card flourish: reveal one at a time, fan them out, hold the
-    -- display for a moment, then sweep them away before the emote ends.
-    local cardFan = clamp((gestureProgress - 0.28) / 0.18, 0, 1)
-    local cardHold = clamp((gestureProgress - 0.46) / 0.30, 0, 1)
-    local cardVanish = clamp((gestureProgress - 0.78) / 0.22, 0, 1)
-    local cardItems = {trickCardA, trickCardB, trickCardC}
-    for i, card in ipairs(cardItems) do
-        local revealStart = 0.04 + (i - 1) * 0.09
+    -- Rebuilt card trick: show each card from the chest, fan them into a
+    -- clean three-card spread, hold the reveal, then shrink them away.
+    local cardFan = clamp((gestureProgress - 0.27) / 0.20, 0, 1)
+    local cardHold = clamp((gestureProgress - 0.49) / 0.27, 0, 1)
+    local cardVanish = clamp((gestureProgress - 0.82) / 0.16, 0, 1)
+
+    for i, card in ipairs(trickCards) do
+        local revealStart = 0.05 + (i - 1) * 0.11
         local reveal = clamp((gestureProgress - revealStart) / 0.10, 0, 1)
-        local finalX = (i - 2) * 2.45
-        local startX = 2.5 - (i - 1) * 0.5
-        local x = math.lerp(startX, finalX, cardFan)
-        local flutter = math.sin(gestureProgress * math.pi * 7 + i * 0.9)
-        local y = 0.25 + reveal * 1.55
-            + flutter * 0.22 * reveal * (1 - cardHold * 0.85)
-            - cardVanish * (1.8 + i * 0.25)
-        local roll = (i - 2) * 16 + flutter * 7 * (1 - cardHold * 0.8)
-        local turn = math.sin(gestureProgress * math.pi * 6 + i * 0.75) * 11
-            + cardVanish * (i - 2) * 38
-        local visible = gestureType == 5 and reveal > 0.01 and cardVanish < 0.99
+
+        -- The cards begin stacked near the middle and spread evenly left/right.
+        local startX = (i - 2) * 0.22
+        local spreadX = (i - 2) * 2.05
+        local x = math.lerp(startX, spreadX, cardFan)
+
+        local flutter = math.sin(gestureProgress * math.pi * 8 + i * 0.85)
+        local bob = math.sin(gestureProgress * math.pi * 3 + i * 0.7)
+        local y = 23.5 + reveal * 0.55
+            + flutter * 0.13 * reveal * (1 - cardHold * 0.9)
+            + bob * 0.08 * reveal
+            - cardVanish * (1.2 + i * 0.10)
+
+        local roll = (i - 2) * 14
+            + flutter * 4.5 * (1 - cardHold * 0.85)
+            + cardVanish * (i - 2) * 20
+        local yaw = math.sin(gestureProgress * math.pi * 5 + i) * 3.5
+
+        local visible = gestureType == 5 and reveal > 0.02 and cardVanish < 0.99
         card:setVisible(visible)
-        -- Model-space placement well in front of the chest; shrink only during
-        -- the final vanish so the cards remain full-sized during the display.
-        local cardScale = 1.8 * (1 - cardVanish)
+
+        local cardScale = 1.2 * reveal * (1 - cardVanish)
         card:setScale(cardScale, cardScale, 1.0)
-        card:setPos(x * 1.8, 23.5 + y * 1.8, -6.0)
-        card:setRot(0, turn, roll)
+        -- Torso is the parent group, so this is a chest-local placement.
+        card:setPos(x * 1.2, y, -6.0)
+        card:setRot(0, yaw, roll)
     end
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
