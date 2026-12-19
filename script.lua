@@ -25,9 +25,9 @@ for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggl
     item:setScale(0.45, 0.45, 0.45)
 end
 
--- A little snowball prop for the jester's balancing trick.
-local jesterBall = Root:newItem("JesterBall"):setItem("minecraft:snowball"):setDisplayMode("GROUND")
-jesterBall:setScale(1.65, 1.65, 1.65)
+-- A large, round slime-ball prop for the jester's rolling-ball routine.
+local jesterBall = Root:newItem("JesterBall"):setItem("minecraft:slime_ball"):setDisplayMode("GROUND")
+jesterBall:setScale(3.2, 3.2, 3.2)
 jesterBall:setVisible(false)
 
 
@@ -264,22 +264,32 @@ events.RENDER:register(function(delta)
     -- Flop down quickly, then stay sprawled until the timed emote ends.
     local tumble = gestureType == 4 and math.min(1, gestureProgress * 4) or 0
 
-    -- The bunny hop becomes a jester's ball trick: leap onto the ball,
-    -- tuck up, roll around it, then spring off with a little wobble.
+    -- Ball trick: jump onto a large rolling ball, balance there while
+    -- running in place, then hop back down. The ball stays at floor height
+    -- while the avatar is lifted above it.
     -- Tumble keeps its separate two-roll, extra-bouncy routine.
     local spinProgress = gestureProgress * gestureProgress * (3 - 2 * gestureProgress)
     jesterBall:setVisible(flip > 0.01)
+    local ballLift = 0
     if flip > 0 then
-        Root:setOffsetPivot(0, 3, 0)
-        local hopLift = math.sin(gestureProgress * math.pi) * 13
-            + math.abs(math.sin(gestureProgress * math.pi * 3)) * 2
-        local rollProgress = clamp((gestureProgress - 0.2) / 0.58, 0, 1)
-        local rollEase = rollProgress * rollProgress * (3 - 2 * rollProgress)
-        local wobble = math.sin(gestureProgress * math.pi * 8) * 9
-        Root:setPos(rootBasePos[1], rootBasePos[2] + hopLift, rootBasePos[3])
-        Root:setOffsetRot(vec(rollEase * 360, wobble, 0))
-        jesterBall:setPos(0, 1, -5)
-        jesterBall:setRot(0, ticks * 13, 0)
+        local takeoff = clamp(gestureProgress / 0.22, 0, 1)
+        local landing = clamp((gestureProgress - 0.78) / 0.22, 0, 1)
+        local takeoffEase = takeoff * takeoff * (3 - 2 * takeoff)
+        local landingEase = landing * landing * (3 - 2 * landing)
+        local mountBounce = math.sin(takeoffEase * math.pi * 0.5) * 8
+        local dismountBounce = math.sin(landingEase * math.pi) * 5
+        local walkBob = math.abs(math.sin(ticks * 0.55)) * 0.8
+        local balanceSway = math.sin(ticks * 0.18) * 3
+        ballLift = (mountBounce * (1 - landingEase)) + (dismountBounce * (1 - landingEase))
+        local standingHeight = 7.5 * (1 - landingEase)
+        local rootLift = standingHeight + ballLift + walkBob
+        Root:setOffsetPivot(0, 0, 0)
+        Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
+        Root:setOffsetRot(vec(math.sin(ticks * 0.32) * 2, balanceSway, math.sin(ticks * 0.24) * 2.5))
+        -- Counter the avatar's lift so the ball remains on the floor beneath them.
+        jesterBall:setPos(0, 1 - rootLift, 0)
+        -- Rotate the ball continuously as if the bunny is walking it forward.
+        jesterBall:setRot(ticks * 9, 0, 0)
     elseif tumble > 0 then
         Root:setOffsetPivot(0, 12, 0)
         local lift = math.sin(gestureProgress * math.pi) * 10
@@ -363,8 +373,11 @@ events.RENDER:register(function(delta)
     local leftStep = math.sin(phase)
     local rightStep = math.sin(phase + math.pi)
     local airStep = math.sin(airMotion)
-    local leftSwing = (leftStep * 31 * amount + airStep * 13 * airborne) * crouchScale
-    local rightSwing = (rightStep * 31 * amount - airStep * 13 * airborne) * crouchScale
+    local ballWalk = flip > 0 and 0.85 or 0
+    local leftSwing = (leftStep * 31 * amount + airStep * 13 * airborne
+        + math.sin(ticks * 0.55) * 34 * ballWalk) * crouchScale
+    local rightSwing = (rightStep * 31 * amount - airStep * 13 * airborne
+        + math.sin(ticks * 0.55 + math.pi) * 34 * ballWalk) * crouchScale
     local verticalSpeed = squassets.verticalVel()
     local airBend = airborne * clamp(-verticalSpeed * 20, -12, 16)
     local tuck = airborne * (8 + math.sin(airMotion + 0.5) * 3)
