@@ -191,12 +191,6 @@ events.TICK:register(function()
     local vertical = clamp(squassets.verticalVel(), -1.0, 1.0)
     local sideways = clamp(squassets.sideVel(), -1.0, 1.0)
 
-    -- Roll only while travelling along the facing direction. Positive forward
-    -- velocity rolls one way; walking backwards reverses it. At rest it stops.
-    if gestureType == 3 and math.abs(forward) > 0.01 then
-        ballRollAngle = ballRollAngle - forward * 8
-    end
-
     moveX = clamp(-forward * 27 - vertical * 11, -33, 33)
     moveZ = clamp(sideways * 27, -27, 27)
 
@@ -225,6 +219,18 @@ events.TICK:register(function()
     -- Detect jumps only while the rolling-ball trick is active.
     -- A rising-velocity edge avoids retriggering throughout the same jump.
     local playerVelocity = player:getVelocity()
+
+    -- Convert the player's real horizontal speed into the matching wheel
+    -- rotation. One block is 16 model units; the ball radius is 5.5 model
+    -- units at its current 1.1 scale. Backwards travel naturally reverses it.
+    local bodyYawRad = math.rad(player:getBodyYaw())
+    local forwardSpeed = -playerVelocity.x * math.sin(bodyYawRad)
+        + playerVelocity.z * math.cos(bodyYawRad)
+    if gestureType == 3 then
+        ballRollAngle = ballRollAngle
+            - forwardSpeed * (16 / 5.5) * (180 / math.pi)
+    end
+
     local ascending = not onGround and playerVelocity.y > 0.12
     -- Keep one jump animation active until it has completed AND the player
     -- has physically landed. This stops repeated sprint-jumps from restarting
@@ -372,7 +378,7 @@ events.RENDER:register(function(delta)
         -- Lift the one-block-tall avatar up from the ball, then land back at
         -- the exact standing height. The ball's anchored position is untouched.
         local postureBlend = math.max(ballMoveBlend, jumpAir)
-        local standingHeight = math.lerp(15.5, 20, postureBlend) * flip
+        local standingHeight = math.lerp(12.5, 20, postureBlend) * flip
         local rootLift = standingHeight + walkBob + jumpBounce * flip
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
