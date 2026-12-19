@@ -27,12 +27,12 @@ end
 
 -- A large, round slime-ball prop for the jester's rolling-ball routine.
 local jesterBall = Root.JesterBall
--- Detach the ball from the avatar entirely. World ParentType prevents Root
--- movement and flips from carrying it into the air with the player.
-jesterBall:setParentType("World")
+-- Attach the ball to the player's model origin, outside the animated Morrowbells
+-- root. It follows the player through normal movement and physical jumps, but
+-- does not inherit the extra lift or somersault applied to Root during Ball Trick.
+jesterBall:setParentType("Model")
 jesterBall:setOffsetPivot(0, 5, 0)
--- The world position is assigned inside RENDER, once Figura's player context exists.
-jesterBall:setPos(0, 0, 0)
+jesterBall:setPos(0, -11.5, 0)
 jesterBall:setScale(1.6, 1.6, 1.6)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
@@ -220,9 +220,9 @@ events.TICK:register(function()
     local ascending = not onGround and playerVelocity.y > 0.12
     if gestureType == 3 and ascending and not ballWasAscending then
         ballJumpAge = 0
-        -- A high hop for the one-block avatar, with an extra-tall sprint jump.
-        ballJumpPower = player:isSprinting() and 48 or 36
-        ballJumpDuration = player:isSprinting() and 40 or 36
+        -- A much higher hop for the one-block avatar, with an extra-tall sprint jump.
+        ballJumpPower = player:isSprinting() and 80 or 64
+        ballJumpDuration = player:isSprinting() and 44 or 40
     end
     ballWasAscending = ascending
     if ballJumpAge >= 0 then
@@ -334,17 +334,8 @@ events.RENDER:register(function(delta)
     local spinProgress = gestureProgress * gestureProgress * (3 - 2 * gestureProgress)
     jesterBall:setVisible(flip > 0.01)
     if flip > 0.01 then
-        -- Keep the ball locked to the last grounded position throughout a jump.
-        -- World-space coordinates are scaled by 16 Figura model units per block.
-        if ballJumpAge < 0 and player:isOnGround() then
-            local groundPos = player:getPos(delta)
-            jesterBall:setPos(
-                groundPos.x * 16,
-                groundPos.y * 16 - 11.5,
-                groundPos.z * 16
-            )
-        end
-
+        -- The ball follows the player's model origin; only the avatar's
+        -- animated root rises above it during the jump.
         local walkBob = 0
         local sprintingOnBall = player:isSprinting()
         local jumpProgress = ballJumpAge >= 0 and clamp(ballJumpAge / ballJumpDuration, 0, 1) or 0
