@@ -987,7 +987,7 @@ events.RENDER:register(function(delta, context)
         if cardProgress >= 0.22 then cue = 3 end
         if cardProgress >= 0.46 then cue = 4 end
         if cardProgress >= 0.68 then cue = 5 end
-        if cardProgress >= 0.88 then cue = 6 end
+        if cardProgress >= 0.80 then cue = 6 end
         if cue ~= lastCardSoundCue then
             local pitches = {[1] = 1.22, [2] = 1.48, [3] = 1.70, [4] = 0.78, [5] = 1.92, [6] = 1.28}
             local sound = cue == 4 and "block.note_block.chime" or "block.note_block.pling"
@@ -1000,11 +1000,8 @@ events.RENDER:register(function(delta, context)
         lastCardSoundCue = -1
     end
 
-    local orbitT = smooth01((cardProgress - 0.30) / 0.16)
     local switchT = clamp((cardProgress - 0.46) / 0.22, 0, 1)
-    local switchEase = smooth01(switchT)
     local revealT = smooth01((cardProgress - 0.68) / 0.10)
-    local returnT = smooth01((cardProgress - 0.88) / 0.12)
     local backFacing = cardProgress >= 0.46 and cardProgress <= 0.68
         and math.cos(math.rad(switchT * 360)) < -0.12
     local switched = switchT >= 0.5
@@ -1059,7 +1056,7 @@ events.RENDER:register(function(delta, context)
 
         -- Reveal phase: settle into a spaced fan. Finish phase: flick them
         -- back into the hand one by one instead of simply vanishing in place.
-        local returnStart = 0.88 + (i - 1) * 0.025
+        local returnStart = 0.80 + (i - 1) * 0.05
         local individualReturn = smooth01((cardProgress - returnStart) / 0.10)
         local finalX = baseX
         local finalY = baseY
