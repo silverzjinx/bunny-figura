@@ -257,16 +257,17 @@ events.RENDER:register(function(delta)
     -- Give the root a raised pivot so a cartwheel rotates around the torso,
     -- not around the feet. Restore the normal pivot after the move.
     if flip > 0 then
-        -- Cartwheel: rotate around the body's center, with enough airtime
-        -- for the ears, arms, and legs to clear the ground through the roll.
+        -- Cartwheel: add a little rabbit-like spring before and through the roll.
         Root:setOffsetPivot(0, 12, 0)
         local lift = math.sin(gestureProgress * math.pi) * 14
+            + math.abs(math.sin(gestureProgress * math.pi * 3)) * 2.2
         Root:setPos(rootBasePos[1], rootBasePos[2] + lift, rootBasePos[3])
         Root:setOffsetRot(vec(0, 0, spinProgress * 360))
     elseif tumble > 0 then
-        -- A proper forward somersault: tuck in, roll head-over-heels, land.
+        -- Forward somersault with a soft, bouncy takeoff and landing.
         Root:setOffsetPivot(0, 12, 0)
         local lift = math.sin(gestureProgress * math.pi) * 8
+            + math.abs(math.sin(gestureProgress * math.pi * 3)) * 1.8
         Root:setPos(rootBasePos[1], rootBasePos[2] + lift, rootBasePos[3])
         Root:setOffsetRot(vec(spinProgress * 360, 0, 0))
     else
@@ -338,14 +339,14 @@ events.RENDER:register(function(delta)
     local armSway = math.sin(phase * 0.5) * 1.2
     local armLift = airArmLift * 0.55
     LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift - juggle * (88 + math.sin(ticks * 0.42) * 12) - bow * 68 - tumble * 12 - vanillaLeftArm[1],
+        -rightStep * armSwing - armLift + juggle * (88 + math.sin(ticks * 0.42) * 12) - bow * 68 - tumble * 12 - vanillaLeftArm[1],
         armSway - juggle * 4 - vanillaLeftArm[2],
-        leftStep * armRoll + juggle * 5 - bow * 38 - tumble * 72 - vanillaLeftArm[3]
+        leftStep * armRoll + juggle * 5 - bow * 24 - tumble * 72 - vanillaLeftArm[3]
     ))
     RightArm:setOffsetRot(vec(
         -leftStep * armSwing - armLift - juggle * (88 + math.sin(ticks * 0.42 + 1.2) * 12) - bow * 68 - tumble * 12 - vanillaRightArm[1],
         -armSway + juggle * 4 - vanillaRightArm[2],
-        -rightStep * armRoll - juggle * 5 + bow * 38 + tumble * 72 - vanillaRightArm[3]
+        -rightStep * armRoll - juggle * 5 + bow * 24 + tumble * 72 - vanillaRightArm[3]
     ))
 
     -- The bow tucks both forearms inward; the juggle keeps them forward
