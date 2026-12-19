@@ -40,6 +40,11 @@ Body:setParentType("Body")
 Root.RightLeg:setParentType("RightLeg")
 Root.LeftLeg:setParentType("LeftLeg")
 
+-- Give the shoulder groups their own vanilla arm anchors. This prevents
+-- the torso's crouch lean from dragging the custom arms down with it.
+LeftArm:setParentType("LeftArm")
+RightArm:setParentType("RightArm")
+
 -- Keep item pivots attached to their matching hands.
 RightArm.Hand_R.RightItemPivot:setParentType("RightItemPivot")
 RightArm.Hand_R.RightItemPivot:setScale(0.8, 0.8, 0.8)
@@ -314,11 +319,8 @@ events.RENDER:register(function(delta)
     -- to its foot and moves with it as one paw.
     local isCrouching = player:getPose() == "CROUCHING"
     local crouchScale = isCrouching and 0.55 or 1
-    -- Counter the actual vanilla body pitch while crouching. A fixed lift
-    -- was too blunt and still let the hands swing down toward the legs.
-    -- Do not add a crouch shoulder rotation: the model already inherits the
-    -- vanilla body pose through its Body parent, and extra compensation was
-    -- driving the hands down across the legs.
+    -- Arm shoulder anchors handle the vanilla crouch pose; no extra crouch
+    -- rotation is applied here.
     local phase = math.lerp(gaitPhaseOld, gaitPhase, delta)
     local amount = math.lerp(gaitAmountOld, gaitAmount, delta)
     local side = math.lerp(gaitSideOld, gaitSide, delta)
@@ -361,10 +363,10 @@ events.RENDER:register(function(delta)
     -- The bow tucks both forearms inward; the juggle keeps them forward
     -- and alternates the wrist/shoulder wave rather than splaying sideways.
     local wave = math.sin(ticks * 0.62)
-    -- Keep wrists mostly steady; the alternating shoulder lift gives the
-    -- juggling rhythm without swinging the hands sideways.
-    LeftArm.Hand_L:setOffsetRot(vec(juggle * (wave * 8), 0, -bow * 12))
-    RightArm.Hand_R:setOffsetRot(vec(juggle * (-wave * 8), 0, bow * 12))
+    -- Turn both palms into a catching pose during the toss, with only a
+    -- tiny wrist pulse so the hands don't swing sideways.
+    LeftArm.Hand_L:setOffsetRot(vec(juggle * (90 + wave * 5), 0, -bow * 12))
+    RightArm.Hand_R:setOffsetRot(vec(juggle * (90 - wave * 5), 0, bow * 12))
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
