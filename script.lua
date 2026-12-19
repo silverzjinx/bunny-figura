@@ -43,23 +43,6 @@ if not cardTexture then
     cardTexture = textures:get("jester_cards.png")
 end
 if not cardTexture then
-    -- Ask the original card mesh for the texture it already uses.
-    local cardMesh = Torso.TrickCardA and Torso.TrickCardA.TrickCardA_Card
-    if cardMesh then
-        local ok, usedTextures = pcall(function() return cardMesh:getTextures() end)
-        if ok and usedTextures then
-            for _, tex in pairs(usedTextures) do
-                local name = string.lower(tostring(tex:getName() or ""))
-                local path = string.lower(tostring(tex:getPath() or ""))
-                if name:find("jester_cards", 1, true) or path:find("jester_cards", 1, true) then
-                    cardTexture = tex
-                    break
-                end
-            end
-        end
-    end
-end
-if not cardTexture then
     -- Final fallback: search the avatar's registered model textures.
     local ok, allTextures = pcall(function() return textures:getTextures() end)
     if ok and allTextures then
