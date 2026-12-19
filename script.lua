@@ -281,13 +281,14 @@ events.RENDER:register(function(delta)
         Root:setOffsetRot(vec(0, 0, 0))
     end
 
-    -- Crouch the upper body at the waist while keeping the legs and feet planted.
+    -- Rotate the pelvis so its child torso AND shoulder/arm anchors move together.
+    -- Crouching bends forward at the waist without lowering the model into the floor.
     if isCrouching then
-        Body:setPos(0, -1.0, 0)
-        Torso:setOffsetRot(vec(12 + breath * 0.25, 0, idleSway * 0.2))
+        Body:setPos(0, 0, 0)
+        Pelvis:setOffsetRot(vec(-12 + breath * 0.25, 0, idleSway * 0.2))
     else
         Body:setPos(0, 0, 0)
-        Torso:setOffsetRot(vec(
+        Pelvis:setOffsetRot(vec(
             breath + landingPulse * 7 - bow * 68,
             0,
             idleSway + juggle * math.sin(ticks * 0.42) * 2
@@ -392,13 +393,13 @@ events.RENDER:register(function(delta)
 
     LeftArm:setOffsetRot(vec(
         -rightStep * armSwing - armLift + leftAttack + swimLeft
-            + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
+            + juggle * (44 + math.sin(ticks * 0.42) * 5) - tumble * 12,
         armSway + leftAttackYaw,
         leftStep * armRoll + leftAttackRoll - tumble * 72
     ))
     RightArm:setOffsetRot(vec(
         -leftStep * armSwing - armLift + rightAttack + swimRight
-            + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
+            + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12,
         -armSway + rightAttackYaw,
         -rightStep * armRoll + rightAttackRoll + tumble * 72
     ))
