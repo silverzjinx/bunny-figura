@@ -87,7 +87,7 @@ local tailPitch = 0
 local tailYaw = 0
 local tailPitchVelocity = 0
 local tailYawVelocity = 0
-local wasOnGround = player:isOnGround()
+local wasOnGround = false
 local landingAge = -1
 
 -- Small occasional gestures while standing still: wave, shrug, or bow.
