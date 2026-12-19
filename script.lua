@@ -26,6 +26,10 @@ Root.LeftArm:setParentType("LeftArm")
 Root.RightLeg:setParentType("RightLeg")
 Root.LeftLeg:setParentType("LeftLeg")
 
+-- Keep item pivots attached to their matching hands.
+Root.RightItemPivot:setParentType("RightArm")
+Root.LeftItemPivot:setParentType("LeftArm")
+
 --------------------------------------------------
 -- HEAD + NECK
 -- Keep the head/neck blend, but also follow the vanilla
