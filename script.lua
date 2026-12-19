@@ -27,8 +27,8 @@ local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
 local LeftFoot = LeftLeg.Foot_L
 local RightFoot = RightLeg.Foot_R
-local LeftArm = Torso.LeftArm
-local RightArm = Torso.RightArm
+local LeftArm = Pelvis.LeftArm
+local RightArm = Pelvis.RightArm
 
 --------------------------------------------------
 -- VANILLA PLAYER RIG
