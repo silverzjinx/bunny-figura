@@ -145,6 +145,7 @@ local ballMomentum = 0
 local bellSoundsEnabled = false
 local musicTrack = 1
 local bellSoundCooldown = 0
+local rabbitSqueakNext = 320
 -- Gravity Falls melody transcribed from the public NBS arrangement.
 -- NBS layer 1 supplies the 88-note melody with event timing.
 local gravityFallsEvents = {
@@ -404,6 +405,7 @@ local function resetMusicPlayback()
     popGoesEventIndex = 1
     digitalCircusClock = 0
     digitalCircusEventIndex = 1
+    rabbitSqueakNext = ticks + 320
 end
 
 function pings.setBellSounds(state)
@@ -508,8 +510,18 @@ events.TICK:register(function()
     local speed = math.sqrt(forward * forward + sideways * sideways)
     local onGround = player:isOnGround()
 
-    -- Gravity Falls uses the NBS arrangement's event timing. Other themes
-    -- still use the currently supplied note lists until full timing is available.
+    -- Bell notes get a soft plucked-harp backing and an occasional high chime.
+    -- This keeps the rabbit's little music-box sound full without overpowering it.
+    local function playMusicBell(pitch, noteIndex)
+        local soundPos = player:getPos() + vec(0, 1.65, 0)
+        sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
+        if noteIndex % 8 == 0 then
+            sounds:playSound("block.note_block.chime", soundPos, 0.12, pitch * 2, false)
+        elseif noteIndex % 4 == 0 then
+            sounds:playSound("block.note_block.harp", soundPos, 0.16, pitch * 0.5, false)
+        end
+    end
+
     local function bellNotePitch(note)
         local letter = note:sub(1, 1):upper()
         local accidental = note:sub(2)
@@ -538,8 +550,7 @@ events.TICK:register(function()
             while gravityFallsEventIndex <= #gravityFallsEvents do
                 local event = gravityFallsEvents[gravityFallsEventIndex]
                 if event[1] > gravityFallsClock then break end
-                sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
-                    0.48, 2 ^ ((event[2] - 45) / 12), false)
+                playMusicBell(2 ^ ((event[2] - 45) / 12), gravityFallsEventIndex)
                 gravityFallsEventIndex = gravityFallsEventIndex + 1
             end
             if gravityFallsClock >= gravityFallsLength then
@@ -554,8 +565,7 @@ events.TICK:register(function()
                 local event = popGoesEvents[popGoesEventIndex]
                 local eventTick = event[1] * popGoesEighthTicks
                 if eventTick > popGoesClock then break end
-                sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
-                    0.48, 2 ^ ((event[2] - 66) / 12), false)
+                playMusicBell(2 ^ ((event[2] - 66) / 12), popGoesEventIndex)
                 popGoesEventIndex = popGoesEventIndex + 1
             end
             if popGoesClock >= popGoesLengthEighths * popGoesEighthTicks then
@@ -573,14 +583,26 @@ events.TICK:register(function()
                 -- 115 BPM tempo listed for the original theme.
                 local eventTick = event[1] * 120 / digitalCircusTempo
                 if eventTick > digitalCircusClock then break end
-                sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
-                    0.48, bellNotePitch(event[2]), false)
+                playMusicBell(bellNotePitch(event[2]), digitalCircusEventIndex)
                 digitalCircusEventIndex = digitalCircusEventIndex + 1
             end
             if digitalCircusClock >= digitalCircusLength * 120 / digitalCircusTempo then
                 digitalCircusClock = 0
                 digitalCircusEventIndex = 1
             end
+        end
+
+        -- Tiny rabbit footfalls: soft wooden taps, less frequent than real footsteps.
+        if onGround and speed > 0.10 and ticks % 18 == 0 then
+            local tapPitch = player:isSprinting() and 1.18 or 1.04
+            sounds:playSound("block.wood.step", player:getPos(), 0.42, tapPitch, false)
+        end
+
+        -- A gentle rabbit squeak now and then, like the little musician between phrases.
+        if ticks >= rabbitSqueakNext then
+            sounds:playSound("entity.rabbit.ambient", player:getPos() + vec(0, 1.1, 0),
+                1.0, 0.92 + (ticks % 7) * 0.035, false)
+            rabbitSqueakNext = ticks + 260 + (ticks % 180)
         end
     end
 
@@ -624,6 +646,12 @@ events.TICK:register(function()
     ballMomentum = math.lerp(ballMomentum, targetBallMomentum, 0.22)
 
     local ascending = not onGround and playerVelocity.y > 0.12
+
+    -- A quiet vanilla rabbit hop sound when the music-enabled bunny takes off.
+    if bellSoundsEnabled and musicMoving and gestureType ~= 5 and ascending and wasOnGround then
+        sounds:playSound("entity.rabbit.jump", player:getPos(), 1.5, 1.12, false)
+    end
+
     -- Keep one jump animation active until it has completed AND the player
     -- has physically landed. This stops repeated sprint-jumps from restarting
     -- the flip halfway through its previous landing.
