@@ -262,17 +262,13 @@ events.RENDER:register(function(delta)
     -- Give the root a raised pivot so a cartwheel rotates around the torso,
     -- not around the feet. Restore the normal pivot after the move.
     if flip > 0 then
-        -- A lively rabbit-jester cartwheel with a springy takeoff and landing.
+        -- A grounded cartwheel: just a small hop to clear the floor,
+        -- with the full rotation happening sideways around the body's centre.
         Root:setOffsetPivot(0, 12, 0)
-        local lift = math.sin(gestureProgress * math.pi) * 17
-            + math.abs(math.sin(gestureProgress * math.pi * 3)) * 3.5
-            + math.sin(gestureProgress * math.pi * 2) * 1.5
+        local lift = math.sin(gestureProgress * math.pi) * 3
+            + math.abs(math.sin(gestureProgress * math.pi * 3)) * 0.7
         Root:setPos(rootBasePos[1], rootBasePos[2] + lift, rootBasePos[3])
-        Root:setOffsetRot(vec(
-            math.sin(gestureProgress * math.pi * 2) * 9,
-            math.sin(gestureProgress * math.pi * 2) * 7,
-            spinProgress * 360
-        ))
+        Root:setOffsetRot(vec(0, 0, spinProgress * 360))
     elseif tumble > 0 then
         -- Forward somersault with a soft, bouncy takeoff and landing.
         Root:setOffsetPivot(0, 12, 0)
@@ -300,25 +296,24 @@ events.RENDER:register(function(delta)
         ))
     end
 
-    -- Toss three little colored blocks in an alternating arc between the hands.
+    -- Three balls follow a staggered cascade, crossing between the hands.
+    -- The alternating half-cycles make neighbouring throws travel opposite ways.
     local jugglingNow = juggle > 0.01
     juggleCubeA:setVisible(jugglingNow)
     juggleCubeB:setVisible(jugglingNow)
     juggleCubeC:setVisible(jugglingNow)
-    -- Each ball travels hand-to-hand, then returns the other way. The
-    -- two-way arc avoids snapping back to the first hand at the end.
     local function tossBall(item, offset)
-        -- Space the balls across the full out-and-back cycle. This makes
-        -- neighbouring balls travel in opposite directions at the same time.
-        local phase = (ticks * 0.045 + offset) % 2
-        local progress = phase <= 1 and phase or (2 - phase)
-        local x = phase <= 1 and (-5 + progress * 10) or (5 - progress * 10)
-        local y = 1.5 + math.sin(progress * math.pi) * 8
-        item:setPos(x, y, -8)
+        local phase = (ticks * 0.035 + offset) % 1
+        local progress = phase < 0.5 and (phase * 2) or ((1 - phase) * 2)
+        local movingRight = phase < 0.5
+        local x = movingRight and (-4.5 + progress * 9) or (4.5 - progress * 9)
+        -- Keep the throws low, around hand height, rather than above the head.
+        local y = -2.5 + math.sin(progress * math.pi) * 5
+        item:setPos(x, y, -2)
     end
     tossBall(juggleCubeA, 0)
-    tossBall(juggleCubeB, 2 / 3)
-    tossBall(juggleCubeC, 4 / 3)
+    tossBall(juggleCubeB, 1 / 3)
+    tossBall(juggleCubeC, 2 / 3)
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
     local tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
