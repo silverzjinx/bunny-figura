@@ -200,7 +200,7 @@ function pings.playJesterEmote(emote)
         return
     end
 
-    local durations = {bow = 48, tumble = 78, cards = 96}
+    local durations = {bow = 48, tumble = 78, cards = 240}
     local types = {bow = 1, tumble = 4, cards = 5}
     if emote == "stop" then
         gestureType = 0
@@ -569,21 +569,31 @@ events.RENDER:register(function(delta)
     tossBall(juggleCubeE, 2 / 3, -1, 4)
     tossBall(juggleCubeF, 1 / 3, -1, 4)
 
-    -- Draw three cards, sweep them into a fan, then let them vanish with the emote.
-    local cardFan = clamp((gestureProgress - 0.40) / 0.26, 0, 1)
+    -- Slow card flourish: reveal one at a time, fan them out, hold the
+    -- display for a moment, then sweep them away before the emote ends.
+    local cardFan = clamp((gestureProgress - 0.28) / 0.18, 0, 1)
+    local cardHold = clamp((gestureProgress - 0.46) / 0.30, 0, 1)
+    local cardVanish = clamp((gestureProgress - 0.78) / 0.22, 0, 1)
     local cardItems = {trickCardA, trickCardB, trickCardC}
     for i, card in ipairs(cardItems) do
-        local revealStart = 0.07 + (i - 1) * 0.12
-        local reveal = clamp((gestureProgress - revealStart) / 0.16, 0, 1)
-        local finalX = (i - 2) * 2.15
-        local startX = 2.4 - (i - 1) * 0.48
+        local revealStart = 0.04 + (i - 1) * 0.09
+        local reveal = clamp((gestureProgress - revealStart) / 0.10, 0, 1)
+        local finalX = (i - 2) * 2.45
+        local startX = 2.5 - (i - 1) * 0.5
         local x = math.lerp(startX, finalX, cardFan)
-        local y = 0.35 + reveal * 1.2
-            + math.sin(gestureProgress * math.pi * 3 + i * 0.9) * 0.35 * reveal
-        local roll = (i - 2) * 13 + math.sin(gestureProgress * math.pi * 5 + i) * 5
-        local turn = math.sin(gestureProgress * math.pi * 4 + i * 0.75) * 8
-        card:setVisible(gestureType == 5 and reveal > 0.01)
-        -- Bring the larger cards forward from the chest so the jacket cannot cover them.
+        local flutter = math.sin(gestureProgress * math.pi * 7 + i * 0.9)
+        local y = 0.25 + reveal * 1.55
+            + flutter * 0.22 * reveal * (1 - cardHold * 0.85)
+            - cardVanish * (1.8 + i * 0.25)
+        local roll = (i - 2) * 16 + flutter * 7 * (1 - cardHold * 0.8)
+        local turn = math.sin(gestureProgress * math.pi * 6 + i * 0.75) * 11
+            + cardVanish * (i - 2) * 38
+        local visible = gestureType == 5 and reveal > 0.01 and cardVanish < 0.99
+        card:setVisible(visible)
+        -- Model-space placement well in front of the chest; shrink only during
+        -- the final vanish so the cards remain full-sized during the display.
+        local cardScale = 1.8 * (1 - cardVanish)
+        card:setScale(cardScale, cardScale, 1.0)
         card:setPos(x * 1.8, 19.5 + y * 1.8, -9.2)
         card:setRot(0, turn, roll)
     end
