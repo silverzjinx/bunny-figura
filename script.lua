@@ -30,6 +30,9 @@ local trickCardA = Torso.TrickCardA
 local trickCardB = Torso.TrickCardB
 local trickCardC = Torso.TrickCardC
 for _, card in ipairs({trickCardA, trickCardB, trickCardC}) do
+    -- Detach the cards from the torso's transforms so their positions are
+    -- predictable in model space and they cannot be buried inside the jacket.
+    card:setParentType("Model")
     card:setVisible(false)
 end
 
@@ -241,20 +244,21 @@ events.TICK:register(function()
     local speed = math.sqrt(forward * forward + sideways * sideways)
     local onGround = player:isOnGround()
 
-    -- Eight-note jester melody, triggered on stride beats rather than random ear flicks.
+    -- "Pop Goes the Weasel": play at a steady, slower tempo so the melody
+    -- is recognizable instead of being squeezed into the running stride cycle.
     if bellSoundsEnabled and onGround and player:isSprinting() and speed > 0.10 and gestureType ~= 5 then
-        local beat = math.floor(gaitPhase / (math.pi / 2))
-        if beat ~= lastBellBeat then
-            -- "Pop Goes the Weasel" in a bright, bouncy major-key phrase.
-            local tune = {0.749, 1.000, 1.000, 1.122, 1.260, 1.000, 1.260, 1.122,
-                1.000, 0.944, 0.841, 0.749, 0.841, 0.944, 1.000, 1.122}
-            local note = (beat % #tune) + 1
+        if ticks % 7 == 0 then
+            local tune = {
+                0.749, 0.749, 0.841, 0.749, 0.944, 0.841,
+                0.749, 0.749, 0.841, 0.749, 1.000, 0.944,
+                0.749, 0.749, 1.122, 0.944, 0.841, 0.749, 0.841, 0.944,
+                0.749, 0.749, 0.841, 0.749, 0.944, 0.841,
+                0.749, 0.749, 0.841, 0.749, 1.000, 0.944
+            }
+            local note = (math.floor(ticks / 7) % #tune) + 1
             sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
-                0.38, tune[note], false)
-            lastBellBeat = beat
+                0.48, tune[note], false)
         end
-    else
-        lastBellBeat = math.floor(gaitPhase / (math.pi / 2))
     end
 
     -- Count quiet idle time for an occasional alternating paw thump.
@@ -545,7 +549,8 @@ events.RENDER:register(function(delta)
         local roll = (i - 2) * 13 + math.sin(gestureProgress * math.pi * 5 + i) * 5
         local turn = math.sin(gestureProgress * math.pi * 4 + i * 0.75) * 8
         card:setVisible(gestureType == 5 and reveal > 0.01)
-        card:setPos(x, y, -8.1)
+        -- Model-space placement: float the cards just in front of the chest.
+        card:setPos(x, 18.5 + y, -5.8)
         card:setRot(0, turn, roll)
     end
 
