@@ -280,7 +280,7 @@ events.RENDER:register(function(delta)
         local walkBob = math.abs(math.sin(ticks * 0.55)) * 0.8
         local balanceSway = math.sin(ticks * 0.18) * 3
         ballLift = (mountBounce * (1 - landingEase)) + (dismountBounce * (1 - landingEase))
-        local standingHeight = 7.5 * (1 - landingEase)
+        local standingHeight = 7.1 * (1 - landingEase)
         local rootLift = standingHeight + ballLift + walkBob
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
@@ -288,7 +288,7 @@ events.RENDER:register(function(delta)
         -- Counter the avatar's lift so the ball remains on the floor beneath them.
         jesterBall:setPos(0, -rootLift, 0)
         -- Roll the actual modelled sphere under the bunny's feet.
-        jesterBall:setRot(ticks * 9, 0, 0)
+        jesterBall:setRot(-ticks * 9, 0, 0)
     elseif tumble > 0 then
         Root:setOffsetPivot(0, 12, 0)
         local lift = math.sin(gestureProgress * math.pi) * 10
