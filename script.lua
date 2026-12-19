@@ -299,7 +299,7 @@ local popGoesEvents = {
     {90, 71},
     {93, 67},
 }
-local popGoesTempo = 157
+local popGoesTempo = 160
 local popGoesLengthEighths = 96
 local popGoesClock = 0
 local popGoesEventIndex = 1
@@ -380,6 +380,7 @@ local digitalCircusEvents = {
     {706, "Eb"},
 }
 local digitalCircusLength = 716
+local digitalCircusTempo = 115
 local digitalCircusClock = 0
 local digitalCircusEventIndex = 1
 
@@ -568,12 +569,15 @@ events.TICK:register(function()
             digitalCircusClock = digitalCircusClock + 1
             while digitalCircusEventIndex <= #digitalCircusEvents do
                 local event = digitalCircusEvents[digitalCircusEventIndex]
-                if event[1] > digitalCircusClock then break end
+                -- Event spacing was drafted at 120 BPM; scale it to the
+                -- 115 BPM tempo listed for the original theme.
+                local eventTick = event[1] * 120 / digitalCircusTempo
+                if eventTick > digitalCircusClock then break end
                 sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
                     0.48, bellNotePitch(event[2]), false)
                 digitalCircusEventIndex = digitalCircusEventIndex + 1
             end
-            if digitalCircusClock >= digitalCircusLength then
+            if digitalCircusClock >= digitalCircusLength * 120 / digitalCircusTempo then
                 digitalCircusClock = 0
                 digitalCircusEventIndex = 1
             end
