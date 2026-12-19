@@ -50,12 +50,10 @@ squapi.smoothHead:new(
 
 --------------------------------------------------
 -- FLOPPY EAR CHAINS
--- Segment-by-segment bend with springy momentum and jump response.
+-- Direct Figura model-part rotations with visible idle sway
+-- and stronger movement response.
 --------------------------------------------------
 
--- Ease the main upper ear section instead of forcing a sharp angle at the flex tips.
-local leftChain = Head.Ear_L.EarHat_L.EarChain_L
-local rightChain = Head.Ear_R.EarHat_R.EarChain_R
 local leftFlex = {
     Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_01,
     Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_01.EarFlex_L_02,
@@ -72,21 +70,10 @@ local rightFlex = {
     Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_01.EarFlex_R_02.EarFlex_R_03.EarFlex_R_04.EarFlex_R_05
 }
 
--- Keep the flex-chain bend subtle; the main ear angle is handled at EarChain.
-local restBend = {0, 2, 5, 8, 11}
-local strength = {0.35, 0.65, 0.90, 1.15, 1.35}
-local leftSpringX, leftSpringZ = {}, {}
-local rightSpringX, rightSpringZ = {}, {}
-
-for i = 1, 5 do
-    leftSpringX[i] = squassets.BERP:new(0.18, 0.58)
-    leftSpringZ[i] = squassets.BERP:new(0.10, 0.72)
-    rightSpringX[i] = squassets.BERP:new(0.10, 0.72)
-    rightSpringZ[i] = squassets.BERP:new(0.10, 0.72)
-end
-
+local strength = {0.35, 0.55, 0.75, 0.95, 1.15}
 local ticks = 0
-local moveX, moveZ, jumpTilt = 0, 0, 0
+local moveX = 0
+local moveZ = 0
 
 local function clamp(value, minimum, maximum)
     return math.max(minimum, math.min(maximum, value))
@@ -95,45 +82,28 @@ end
 events.TICK:register(function()
     ticks = ticks + 1
 
-    local forward = clamp(squassets.forwardVel(), -1.2, 1.2)
+    local forward = clamp(squassets.forwardVel(), -1.0, 1.0)
+    local vertical = clamp(squassets.verticalVel(), -1.0, 1.0)
     local sideways = clamp(squassets.sideVel(), -1.0, 1.0)
-    local vertical = clamp(squassets.verticalVel(), -1.5, 1.5)
 
-    -- Movement pushes the ears back; sideways movement makes them sway.
-    moveX = clamp(forward * 48, -55, 55)
-    moveZ = clamp(sideways * 38, -42, 42)
-
-    -- A stronger vertical response makes jumping and falling visible.
-    jumpTilt = clamp(-vertical * 32, -42, 42)
-    if not player:isOnGround() then
-        jumpTilt = jumpTilt + 12
-    end
+    moveX = clamp(-forward * 24 - vertical * 10, -30, 30)
+    moveZ = clamp(sideways * 24, -24, 24)
 end)
 
 events.RENDER:register(function(delta)
-    -- Slightly lift the chain roots so the upper ears transition more gently.
-    leftChain:setRot(0, 0, -4)
-    rightChain:setRot(0, 0, 4)
-
     for i = 1, 5 do
-        local phase = ticks * 0.09 - i * 0.42
-        local idle = math.sin(phase) * 4.5
-        local idleSide = math.sin(phase + 0.65) * 3.2
-        local amount = strength[i]
+        local phase = ticks * 0.10 - i * 0.48
+        local wave = math.sin(phase) * 5
+        local wave2 = math.sin(phase + 0.7) * 5
 
-        local leftTargetX = moveX * amount + jumpTilt * amount + idle
-        local rightTargetX = moveX * amount + jumpTilt * amount + math.sin(phase + 0.7) * 4.5
+        local leftX = moveX * strength[i] + wave
+        local leftZ = moveZ * strength[i] + math.sin(phase + 0.4) * 3
 
-        local leftTargetZ = restBend[i] + moveZ * amount + idleSide
-        local rightTargetZ = -restBend[i] - moveZ * amount - idleSide
+        local rightX = moveX * strength[i] + wave2
+        local rightZ = -moveZ * strength[i] + math.sin(phase + 1.1) * 3
 
-        local lx = leftSpringX[i]:berp(leftTargetX, delta)
-        local lz = leftSpringZ[i]:berp(leftTargetZ, delta)
-        local rx = rightSpringX[i]:berp(rightTargetX, delta)
-        local rz = rightSpringZ[i]:berp(rightTargetZ, delta)
-
-        leftFlex[i]:setRot(lx, 0, lz)
-        rightFlex[i]:setRot(rx, 0, rz)
+        leftFlex[i]:setRot(leftX, 0, leftZ)
+        rightFlex[i]:setRot(rightX, 0, rightZ)
     end
 end)
 
