@@ -363,7 +363,7 @@ events.RENDER:register(function(delta)
         LeftArm.Hand_L:setOffsetRot(vec(0, 0, 0))
         RightArm.Hand_R:setOffsetRot(vec(0, 0, 0))
     else
-        local armMotion = 1 - crouch
+        local armMotion = 1
         local armSwing = 15 * amount * crouchScale * armMotion
         local armRoll = 4.5 * amount * crouchScale * armMotion
         local armSway = math.sin(phase * 0.5) * 1.2 * armMotion
