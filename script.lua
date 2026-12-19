@@ -28,10 +28,10 @@ Root.RightLeg:setParentType("RightLeg")
 Root.LeftLeg:setParentType("LeftLeg")
 
 -- Keep item pivots attached to their matching hands.
-Root.RightArm.Hand_R.RightItemPivot:setParentType("RightItemPivot")
-Root.RightArm.Hand_R.RightItemPivot:setScale(0.8, 0.8, 0.8)
-Root.LeftArm.Hand_L.LeftItemPivot:setParentType("LeftItemPivot")
-Root.LeftArm.Hand_L.LeftItemPivot:setScale(0.8, 0.8, 0.8)
+Root.RightItemPivot:setParentType("RightItemPivot")
+Root.RightItemPivot:setScale(0.8, 0.8, 0.8)
+Root.LeftItemPivot:setParentType("LeftItemPivot")
+Root.LeftItemPivot:setScale(0.8, 0.8, 0.8)
 
 --------------------------------------------------
 -- HEAD + NECK
