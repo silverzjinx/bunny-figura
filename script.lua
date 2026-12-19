@@ -148,8 +148,10 @@ local bellSoundCooldown = 0
 local lastBellBeat = -1
 local idleStillTicks = 0
 local idleTapSide = 0
-local idleTapNext = 240
+local idleTapNext = 900
+local idleTapAge = -1
 local idleTapStrength = 1
+local idlePawTapsEnabled = true
 local rootBasePos = Root:getPos()
 
 local Face = Head["Face sculpt"]
@@ -159,6 +161,14 @@ local NoseBridge = Face["Nose bridge"]
 function pings.setBellSounds(state)
     bellSoundsEnabled = state
     bellSoundCooldown = 0
+end
+
+function pings.setIdlePawTaps(state)
+    idlePawTapsEnabled = state
+    idleTapAge = -1
+    if not state then
+        idleStillTicks = 0
+    end
 end
 
 function pings.playJesterEmote(emote)
@@ -261,19 +271,26 @@ events.TICK:register(function()
         end
     end
 
-    -- Count quiet idle time for an occasional alternating paw thump.
+    -- Very occasional alternating paw thump while standing completely still.
+    -- The visual lift and sound are triggered together, and can be disabled.
     if onGround and speed < 0.025 and gestureType == 0 then
         idleStillTicks = idleStillTicks + 1
     else
         idleStillTicks = 0
     end
-    if idleStillTicks >= idleTapNext then
+    if idleTapAge >= 0 then
+        idleTapAge = idleTapAge + 1
+        if idleTapAge > 18 then idleTapAge = -1 end
+    end
+    if idlePawTapsEnabled and idleStillTicks >= idleTapNext then
         idleTapSide = 1 - idleTapSide
-        idleTapStrength = 0.55 + (ticks % 7) * 0.10
-        idleTapNext = idleStillTicks + 190 + (ticks % 190)
+        idleTapStrength = 0.9 + (ticks % 5) * 0.12
+        idleTapAge = 0
+        -- Wait another 45–90 seconds of uninterrupted idling before the next tap.
+        idleTapNext = idleStillTicks + 900 + (ticks % 900)
         sounds:playSound("block.wooden_pressure_plate.click_on",
             player:getPos() + vec(0, 0.08, 0),
-            0.09 + (ticks % 4) * 0.018, 0.82 + (ticks % 5) * 0.045, false)
+            0.10 + (ticks % 3) * 0.015, 0.82 + (ticks % 5) * 0.045, false)
     end
 
     -- Detect jumps only while the rolling-ball trick is active.
@@ -414,14 +431,11 @@ events.RENDER:register(function(delta)
     Muzzle:setOffsetRot(vec(muzzleBreath + noseTwitch * 1.8, 0, 0))
     NoseBridge:setOffsetRot(vec(-noseTwitch * 2.2, 0, 0))
 
-    -- A tiny alternating paw lift during the idle tap.
+    -- A visible paw lift synced to the rare idle-thump sound.
     local tapPulse = 0
-    if idleBlend > 0.8 and idleStillTicks > 0 then
-        local tapPhase = idleStillTicks % 150
-        if tapPhase > 0 and tapPhase < 7 then
-            tapPulse = math.sin((tapPhase / 7) * math.pi)
-                * (idleTapSide == 0 and 1 or -1) * idleTapStrength
-        end
+    if idleBlend > 0.8 and idleTapAge >= 0 then
+        tapPulse = math.sin((idleTapAge / 18) * math.pi)
+            * (idleTapSide == 0 and 1 or -1) * idleTapStrength
     end
 
     local gestureProgress = 1 - gestureTimer / gestureDuration
@@ -709,8 +723,8 @@ events.RENDER:register(function(delta)
     local leftToe = -math.max(0, leftSwing) * 0.62 + math.max(0, -leftSwing) * 0.16 - tuck
     local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16 - tuck
     local idleFootFidget = math.sin(ticks * 0.041) * 1.15 * idleBlend
-    leftToe = leftToe + idleFootFidget + tapPulse * 1.4
-    rightToe = rightToe - idleFootFidget * 0.75 - tapPulse * 1.4
+    leftToe = leftToe + idleFootFidget + tapPulse * 2.6
+    rightToe = rightToe - idleFootFidget * 0.75 - tapPulse * 2.6
     local footRoll = clamp(side * 8 * amount, -8, 8)
 
     LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
@@ -773,3 +787,10 @@ emotePage:newAction()
     :item("minecraft:note_block")
     :toggleItem("minecraft:bell")
     :setOnToggle(pings.setBellSounds)
+
+emotePage:newAction()
+    :title("Idle Paw Taps: On")
+    :toggleTitle("Idle Paw Taps: Off")
+    :item("minecraft:rabbit_foot")
+    :toggleItem("minecraft:barrier")
+    :setOnToggle(pings.setIdlePawTaps)
