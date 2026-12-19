@@ -940,7 +940,10 @@ events.RENDER:register(function(delta, context)
 
         local flutter = math.sin(gestureProgress * math.pi * 8 + i * 0.85)
         local bob = math.sin(gestureProgress * math.pi * 3 + i * 0.7)
-        local y = 0.65 + reveal * 0.55
+        -- ModelPart:setPos is an offset from the Blockbench position.
+        -- These pivots are at model Y=0, while the torso center is at Y=18.1.
+        -- Keep the cards at chest height instead of leaving them at the feet.
+        local y = 18.2 + reveal * 0.35
             + flutter * 0.13 * reveal * (1 - cardHold * 0.9)
             + bob * 0.08 * reveal
             - cardVanish * (1.2 + i * 0.10)
