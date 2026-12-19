@@ -41,7 +41,9 @@ Body:setParentType("Model")
 Root.RightLeg:setParentType("Model")
 Root.LeftLeg:setParentType("Model")
 
--- Arms are attached to the torso so the shoulder anchors follow its crouch and body lean.
+-- Keep the arm groups at the positions authored in the Blockbench model.
+-- Do not setPos here: their pivots are already correctly placed under Torso.
+-- Also do not setParentType("LeftArm"/"RightArm"), which overrides these pivots.
 
 -- Keep item pivots attached to their matching hands.
 RightArm.Hand_R.RightItemPivot:setParentType("RightItemPivot")
@@ -284,9 +286,8 @@ events.RENDER:register(function(delta)
 
     local crouch = math.lerp(crouchBlendOld, crouchBlend, delta)
     -- Custom crouch pose; the model no longer copies vanilla body/leg crouch.
-    local swimBody = player:getPose() == "SWIMMING" and 1 or 0
     Torso:setOffsetRot(vec(
-        breath + landingPulse * 7 - bow * 68 - crouch * 16 + swimBody * 48,
+        breath + landingPulse * 7 - bow * 68 - crouch * 16,
         0,
         idleSway + juggle * math.sin(ticks * 0.42) * 2
     ))
@@ -346,73 +347,36 @@ events.RENDER:register(function(delta)
     LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 + crouch * 18, 0, 0))
     RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 + crouch * 18, 0, 0))
 
-    -- Read vanilla player actions so the custom arms animate like the real rig.
-    local pose = player:getPose()
-    local swimming = pose == "SWIMMING" and 1 or 0
-    local usingItem = player:isUsingItem()
-    local activeHand = player:getActiveHand()
-    local leftIsMain = player:isLeftHanded()
-    local useLeft = usingItem and ((activeHand == "MAIN_HAND") == leftIsMain)
-    local useRight = usingItem and not useLeft
-
-    -- Figura exposes the active swing timer and which hand is attacking.
-    local swingProgress = 0
-    local swingLeft = false
-    local swingRight = false
-    if player:isSwingingArm() then
-        local duration = math.max(player:getSwingDuration(), 1)
-        swingProgress = clamp((player:getSwingTime() + delta) / duration, 0, 1)
-        local mainHandSwing = player:getSwingArm() == "MAIN_HAND"
-        swingLeft = mainHandSwing == leftIsMain
-        swingRight = not swingLeft
-    end
-    local swingArc = math.sin(math.sqrt(swingProgress) * math.pi)
-    local swingFollow = math.sin(swingProgress * math.pi)
-
-    -- Walking remains subtle, while crouching simply softens the stride.
-    -- The shoulder groups are parented to Torso, so they now follow its lean.
-    local armMotion = 1
-    local armSwing = 15 * amount * crouchScale
-    local armRoll = 4.5 * amount * crouchScale
-    local armSway = math.sin(phase * 0.5) * 1.2
-    local armLift = airArmLift * 0.55
-
-    local leftX = -rightStep * armSwing - armLift + leftStep * 0
-        + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12
-    local rightX = -leftStep * armSwing - armLift
-        + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12
-    local leftZ = leftStep * armRoll + bow * 24 - tumble * 72
-    local rightZ = -rightStep * armRoll - bow * 24 + tumble * 72
-
-    -- Swimming: alternate broad paddling strokes with both arms.
-    if swimming > 0 then
-        local swimPhase = ticks * 0.34
-        leftX = 62 + math.sin(swimPhase) * 24
-        rightX = 62 + math.sin(swimPhase + math.pi) * 24
-        leftZ = math.sin(swimPhase) * 7
-        rightZ = -math.sin(swimPhase) * 7
+    -- Relaxed arm motion: smaller shoulder swings, a little side roll, and
+    -- slight asymmetry keep the arms from looking like stiff marching poles.
+    -- While crouching, hold both arms and hands at their neutral authored
+    -- rotations. No walk, air, juggle, bow, or tumble arm motion is applied.
+    if crouch > 0.95 then
+        LeftArm:setOffsetRot(vec(0, 0, 0))
+        RightArm:setOffsetRot(vec(0, 0, 0))
+        LeftArm.Hand_L:setOffsetRot(vec(0, 0, 0))
+        RightArm.Hand_R:setOffsetRot(vec(0, 0, 0))
+    else
+        local armMotion = 1 - crouch
+        local armSwing = 15 * amount * crouchScale * armMotion
+        local armRoll = 4.5 * amount * crouchScale * armMotion
+        local armSway = math.sin(phase * 0.5) * 1.2 * armMotion
+        local armLift = airArmLift * 0.55 * armMotion
+        LeftArm:setOffsetRot(vec(
+            -rightStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
+            armSway,
+            leftStep * armRoll + bow * 24 - tumble * 72
+        ))
+        RightArm:setOffsetRot(vec(
+            -leftStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
+            -armSway,
+            -rightStep * armRoll - bow * 24 + tumble * 72
+        ))
+        LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, -bow * 12))
+        RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, bow * 12))
     end
 
-    -- Eating/drinking: bring the active hand up toward the mouth and add a
-    -- small repeated chew motion for the duration of item use.
-    local useBob = usingItem and (math.sin((player:getActiveItemTime() + delta) * 0.65) * 5) or 0
-    if useLeft then leftX = -58 + useBob; leftZ = -5 end
-    if useRight then rightX = -58 + useBob; rightZ = 5 end
-
-    -- Attacks override the matching arm for the short vanilla swing window.
-    if swingLeft then
-        leftX = leftX - swingArc * 82
-        leftZ = leftZ - swingFollow * 13
-    end
-    if swingRight then
-        rightX = rightX - swingArc * 82
-        rightZ = rightZ + swingFollow * 13
-    end
-
-    LeftArm:setOffsetRot(vec(leftX, armSway, leftZ))
-    RightArm:setOffsetRot(vec(rightX, -armSway, rightZ))
-    LeftArm.Hand_L:setOffsetRot(vec(useLeft and -12 or 0, juggle * 90, -bow * 12))
-    RightArm.Hand_R:setOffsetRot(vec(useRight and -12 or 0, juggle * -90, bow * 12))
+    -- Hand rotations are handled together with the arm crouch lock above.
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
