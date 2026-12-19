@@ -817,8 +817,12 @@ events.TICK:register(function()
         if landingAge > 12 then landingAge = -1 end
     end
 
-    -- Emotes are started from the Action Wheel and then count down here.
-    if gestureTimer > 0 then
+    -- The card trick stops with the cards face-down. Crouching is the
+    -- magician's cue to continue and reveal the shuffled faces.
+    if gestureType == 5 and gestureTimer <= 126 and gestureTimer > 0
+        and player:getPose() ~= "CROUCHING" then
+        -- Hold the suspense pose until the performer crouches.
+    elseif gestureTimer > 0 then
         gestureTimer = gestureTimer - 1
         if gestureTimer <= 0 then
             gestureType = 0
