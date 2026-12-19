@@ -224,14 +224,19 @@ events.RENDER:register(function(delta)
     local juggle = gestureType == 2 and gestureEnvelope or 0
     local flip = gestureType == 3 and gestureEnvelope or 0
     local tumble = gestureType == 4 and gestureEnvelope or 0
+
+    -- Acrobatic moves lift the whole rig while it rotates, so the model
+    -- doesn't pivot through the floor at its feet.
     local spinProgress = gestureProgress * gestureProgress * (3 - 2 * gestureProgress)
-    Root:setOffsetRot(vec(gestureType == 3 and spinProgress * 360 or 0,
-        0, gestureType == 4 and spinProgress * 360 or 0))
+    local acrobat = math.max(flip, tumble)
+    local lift = acrobat * math.sin(spinProgress * math.pi) * 18
+    Root:setOffsetPos(vec(0, lift, 0))
+    Root:setOffsetRot(vec(flip * spinProgress * 360, 0, tumble * spinProgress * 360))
 
     Torso:setOffsetRot(vec(
-        breath + landingPulse * 7 + bow * 18 + tumble * 5,
+        breath + landingPulse * 7 + bow * 52,
         0,
-        idleSway + juggle * math.sin(ticks * 0.42) * 3 + flip * 2
+        idleSway + juggle * math.sin(ticks * 0.42) * 2
     ))
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
@@ -280,18 +285,21 @@ events.RENDER:register(function(delta)
     local armSway = math.sin(phase * 0.5) * 1.2
     local armLift = airArmLift * 0.55
     LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift - juggle * (24 + math.sin(ticks * 0.42) * 18) - vanillaLeftArm[1],
-        armSway - vanillaLeftArm[2],
-        leftStep * armRoll - juggle * (18 + math.sin(ticks * 0.42 + 1.2) * 12) - vanillaLeftArm[3]
+        -rightStep * armSwing - armLift - juggle * (68 + math.sin(ticks * 0.42) * 17) - bow * 32 - vanillaLeftArm[1],
+        armSway - juggle * 8 - vanillaLeftArm[2],
+        leftStep * armRoll + juggle * 5 + bow * 34 - vanillaLeftArm[3]
     ))
     RightArm:setOffsetRot(vec(
-        -leftStep * armSwing - armLift - juggle * (24 + math.sin(ticks * 0.42 + 1.2) * 18) - vanillaRightArm[1],
-        -armSway - vanillaRightArm[2],
-        -rightStep * armRoll + juggle * (18 + math.sin(ticks * 0.42) * 12) - vanillaRightArm[3]
+        -leftStep * armSwing - armLift - juggle * (68 + math.sin(ticks * 0.42 + 1.2) * 17) - bow * 32 - vanillaRightArm[1],
+        -armSway + juggle * 8 - vanillaRightArm[2],
+        -rightStep * armRoll - juggle * 5 - bow * 34 - vanillaRightArm[3]
     ))
 
-    -- A little wrist flick completes the wave without changing the hand rig.
-    RightArm.Hand_R:setOffsetRot(vec(0, 0, math.sin(ticks * 0.9) * 20 * juggle))
+    -- The bow tucks both forearms inward; the juggle keeps them forward
+    -- and alternates the wrist/shoulder wave rather than splaying sideways.
+    local wave = math.sin(ticks * 0.62)
+    LeftArm.Hand_L:setOffsetRot(vec(juggle * (wave * 18), 0, -bow * 18 + juggle * 5))
+    RightArm.Hand_R:setOffsetRot(vec(juggle * (-wave * 18), 0, bow * 18 - juggle * 5))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
