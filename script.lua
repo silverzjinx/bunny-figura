@@ -1058,12 +1058,13 @@ events.RENDER:register(function(delta, context)
         lastCardSoundCue = -1
     end
 
-    -- Three cards close into one neat stack. While fully overlapped, their
-    -- destination order changes invisibly; then they glide back out in the
-    -- new order. No card flipping or abrupt teleporting is needed.
+    -- The cards turn face-down BEFORE they stack. The backs stay toward
+    -- the audience during the secret switch, then the faces turn back up.
+    local flipDown = smooth01((cardProgress - 0.28) / 0.14)
+    local flipUp = smooth01((cardProgress - 0.84) / 0.10)
+    local flipAngle = 180 * flipDown * (1 - flipUp)
     local stackT = smooth01((cardProgress - 0.42) / 0.13)
     local spreadT = smooth01((cardProgress - 0.70) / 0.14)
-    local revealT = smooth01((cardProgress - 0.84) / 0.05)
 
     for i, card in ipairs(trickCards) do
         local side = i - 2
@@ -1128,25 +1129,32 @@ events.RENDER:register(function(delta, context)
         local anchorX = finalX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
         local anchorY = finalY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
         local visible = gestureType == 5 and scale > 0.006
+        local frontFacing = flipAngle < 90
+        local backFacing = not frontFacing
+        local flipY = flipAngle
 
         card.front:setUVPixels((cardFaceOrder[i] - 1) * 16, 0)
-        card.front:setVisible(visible)
+        card.front:setVisible(visible and frontFacing)
         card.front:setPos(anchorX, anchorY, -7.25 + layerDepth)
-        card.front:setRot(0, 0, roll)
+        card.front:setRot(0, flipY, roll)
         card.front:setScale(scale, scale, 1)
 
-        card.back:setVisible(false)
+        -- The reverse-side sprite carries the card back while the card turns.
+        card.back:setVisible(visible and backFacing)
         card.back:setPos(anchorX, anchorY + 0.015, -7.30 + layerDepth)
-        card.back:setRot(0, 0, roll)
+        card.back:setRot(0, flipY + 180, roll)
         card.back:setScale(scale, scale, 1)
     end
 
-    -- A little burst of stage magic at the hidden swap and the final reveal.
-    local swapSpark = smooth01((cardProgress - 0.43) / 0.04)
-        * (1 - smooth01((cardProgress - 0.58) / 0.05))
+    -- Stage magic: a shimmer as the cards turn down, a bright burst for
+    -- the hidden switch, and a second flourish as the winning card is shown.
+    local turnSpark = smooth01((cardProgress - 0.30) / 0.035)
+        * (1 - smooth01((cardProgress - 0.46) / 0.05))
+    local swapSpark = smooth01((cardProgress - 0.48) / 0.035)
+        * (1 - smooth01((cardProgress - 0.68) / 0.05))
     local revealSpark = smooth01((cardProgress - 0.84) / 0.035)
-        * (1 - smooth01((cardProgress - 0.96) / 0.04))
-    local sparkleWindow = math.max(swapSpark, revealSpark)
+        * (1 - smooth01((cardProgress - 0.98) / 0.04))
+    local sparkleWindow = math.max(turnSpark, swapSpark, revealSpark)
     for i, glint in ipairs(cardGlints) do
         local phase = ticks * 0.17 + i * (math.pi * 2 / #cardGlints)
         local pulse = 0.55 + 0.45 * math.sin(ticks * 0.43 + i * 1.9)
