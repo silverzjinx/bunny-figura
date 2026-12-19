@@ -1057,9 +1057,11 @@ events.RENDER:register(function(delta, context)
 
     local switchT = clamp((cardProgress - 0.46) / 0.22, 0, 1)
     local revealT = smooth01((cardProgress - 0.82) / 0.06)
+    -- Keep the identical card backs toward the audience for the entire hidden
+    -- switch and pause, so the face change is never visible.
     local backFacing = cardProgress >= 0.46 and cardProgress <= 0.82
-        and math.cos(math.rad(switchT * 360)) < -0.12
-    local switched = switchT >= 0.5
+    local swapBlend = smooth01((cardProgress - 0.49) / 0.04)
+    local switched = swapBlend >= 0.5
     -- The seeded arrangement guarantees exactly one Hare and randomises
     -- both which two other faces appear and where all three finish.
 
@@ -1085,18 +1087,23 @@ events.RENDER:register(function(delta, context)
         -- The three cards circle each other before lining up for the spin.
         local orbitBlend = smooth01((cardProgress - 0.30) / 0.16)
         local slotIndex = switched and cardFinalSlots[i] or i
-        local targetSlotX = (slotIndex - 2) * 9.0
-        local targetSlotY = 18.25 + (slotIndex == 2 and 0.45 or 0)
-        local setupBlend = smooth01(switchT / 0.20)
-        -- At the halfway point, slotIndex changes while every card back faces
-        -- the audience, so the position swap is hidden by the matching backs.
-        local switchX = math.lerp(orbitX, targetSlotX, setupBlend)
-        local switchY = math.lerp(orbitY, targetSlotY, setupBlend)
+        local startSlotX = (i - 2) * 9.0
+        local startSlotY = 18.25 + (i == 2 and 0.45 or 0)
+        local destinationSlot = cardFinalSlots[i]
+        local destinationX = (destinationSlot - 2) * 9.0
+        local destinationY = 18.25 + (destinationSlot == 2 and 0.45 or 0)
+        -- Line up first, then make the actual identity swap in a very short,
+        -- smooth glide while all three matching backs face the audience.
+        local lineupBlend = smooth01((cardProgress - 0.38) / 0.08)
+        local lineupX = math.lerp(orbitX, startSlotX, lineupBlend)
+        local lineupY = math.lerp(orbitY, startSlotY, lineupBlend)
+        local switchX = math.lerp(startSlotX, destinationX, swapBlend)
+        local switchY = math.lerp(startSlotY, destinationY, swapBlend)
 
-        local revealX = targetSlotX
-        local revealY = 18.25 + (slotIndex == 2 and 0.72 or 0)
-        local baseX = switchT > 0 and switchX or math.lerp(spawnX, orbitX, orbitBlend)
-        local baseY = switchT > 0 and switchY or math.lerp(spawnY, orbitY, orbitBlend)
+        local revealX = destinationX
+        local revealY = 18.25 + (destinationSlot == 2 and 0.72 or 0)
+        local baseX = cardProgress >= 0.46 and switchX or math.lerp(spawnX, lineupX, orbitBlend)
+        local baseY = cardProgress >= 0.46 and switchY or math.lerp(spawnY, lineupY, orbitBlend)
 
         if cardProgress >= 0.82 then
             baseX = math.lerp(revealX, revealX + side * 0.10, revealT)
@@ -1107,9 +1114,7 @@ events.RENDER:register(function(delta, context)
         -- During the switch, every card makes a full turn. The fronts vanish
         -- as the backs face the crowd; the positions swap at the halfway point.
         local yaw = 0
-        if cardProgress >= 0.46 and cardProgress <= 0.68 then
-            yaw = switchT * 360 + (i - 2) * 18
-        elseif cardProgress > 0.68 and cardProgress <= 0.82 then
+        if cardProgress >= 0.46 and cardProgress <= 0.82 then
             yaw = 180
         end
         local roll = (i - 2) * 12 + math.sin(cardProgress * math.pi * 10 + i) * 4.5
