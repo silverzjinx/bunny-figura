@@ -349,17 +349,20 @@ events.RENDER:register(function(delta)
 
     -- Relaxed arm motion: smaller shoulder swings, a little side roll, and
     -- slight asymmetry keep the arms from looking like stiff marching poles.
-    local armSwing = 15 * amount * crouchScale
-    local armRoll = 4.5 * amount * crouchScale
-    local armSway = math.sin(phase * 0.5) * 1.2
-    local armLift = airArmLift * 0.55
+    -- Freeze the shoulders in their authored neutral pose while crouching.
+    -- The blend also smoothly fades out any walking/air sway as the crouch starts.
+    local armMotion = 1 - crouch
+    local armSwing = 15 * amount * crouchScale * armMotion
+    local armRoll = 4.5 * amount * crouchScale * armMotion
+    local armSway = math.sin(phase * 0.5) * 1.2 * armMotion
+    local armLift = airArmLift * 0.55 * armMotion
     LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift + crouch * 35 + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
+        -rightStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
         armSway,
         leftStep * armRoll + bow * 24 - tumble * 72
     ))
     RightArm:setOffsetRot(vec(
-        -leftStep * armSwing - armLift + crouch * 35 + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
+        -leftStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
         -armSway,
         -rightStep * armRoll - bow * 24 + tumble * 72
     ))
