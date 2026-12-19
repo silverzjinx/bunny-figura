@@ -1044,8 +1044,8 @@ events.RENDER:register(function(delta, context)
         if cardProgress >= 0.12 then cue = 2 end
         if cardProgress >= 0.22 then cue = 3 end
         if cardProgress >= 0.46 then cue = 4 end
-        if cardProgress >= 0.82 then cue = 5 end
-        if cardProgress >= 0.90 then cue = 6 end
+        if cardProgress >= 0.70 then cue = 5 end
+        if cardProgress >= 0.84 then cue = 6 end
         if cue ~= lastCardSoundCue then
             local pitches = {[1] = 1.22, [2] = 1.48, [3] = 1.70, [4] = 0.78, [5] = 1.92, [6] = 1.28}
             local sound = cue == 4 and "block.note_block.chime" or "block.note_block.pling"
@@ -1058,118 +1058,94 @@ events.RENDER:register(function(delta, context)
         lastCardSoundCue = -1
     end
 
-    local switchT = clamp((cardProgress - 0.46) / 0.22, 0, 1)
-    local revealT = smooth01((cardProgress - 0.82) / 0.06)
-    -- Keep the identical card backs toward the audience for the entire hidden
-    -- switch and pause, so the face change is never visible.
-    local backFacing = cardProgress >= 0.46 and cardProgress <= 0.82
-    local swapBlend = smooth01((cardProgress - 0.49) / 0.04)
-    local switched = swapBlend >= 0.5
-    -- The seeded arrangement guarantees exactly one Hare and randomises
-    -- both which two other faces appear and where all three finish.
+    -- Three cards close into one neat stack. While fully overlapped, their
+    -- destination order changes invisibly; then they glide back out in the
+    -- new order. No card flipping or abrupt teleporting is needed.
+    local stackT = smooth01((cardProgress - 0.42) / 0.13)
+    local spreadT = smooth01((cardProgress - 0.70) / 0.14)
+    local revealT = smooth01((cardProgress - 0.84) / 0.05)
 
     for i, card in ipairs(trickCards) do
         local side = i - 2
-        local angle = ((cardProgress - 0.30) / 0.16) * math.pi * 2
-            + (i - 1) * (math.pi * 2 / 3)
-        -- Wide horizontal orbit keeps the card rectangles from clipping
-        -- through one another while they circle around the chest.
-        local orbitX = math.cos(angle) * 4.8
-        local orbitY = 18.25 + math.sin(angle) * 2.7
-
-        -- Each card appears from Jinxx's right hand, one after another.
-        local spawnStart = (i - 1) * 0.10
-        local spawnT = smooth01((cardProgress - spawnStart) / 0.12)
+        -- Each card is dealt from the hand into its own opening position.
+        local spawnStart = (i - 1) * 0.08
+        local spawnT = smooth01((cardProgress - spawnStart) / 0.13)
         local handX, handY = 5.0, 14.0
-        local openingX = (i - 2) * 9.0
+        local openingX = side * 9.0
         local openingY = 18.25 + (i == 2 and 0.45 or 0)
         local spawnX = math.lerp(handX, openingX, spawnT)
         local spawnY = math.lerp(handY, openingY, spawnT)
-            + math.sin(spawnT * math.pi) * 1.35
+            + math.sin(spawnT * math.pi) * 1.0
 
-        -- The three cards circle each other before lining up for the spin.
-        local orbitBlend = smooth01((cardProgress - 0.30) / 0.16)
-        local slotIndex = switched and cardFinalSlots[i] or i
-        local startSlotX = (i - 2) * 9.0
-        local startSlotY = 18.25 + (i == 2 and 0.45 or 0)
+        -- Exactly one Hare and a random final permutation are chosen once
+        -- per performance and shared to everyone watching.
         local destinationSlot = cardFinalSlots[i]
         local destinationX = (destinationSlot - 2) * 9.0
         local destinationY = 18.25 + (destinationSlot == 2 and 0.45 or 0)
-        -- Line up first, then make the actual identity swap in a very short,
-        -- smooth glide while all three matching backs face the audience.
-        local lineupBlend = smooth01((cardProgress - 0.38) / 0.08)
-        local lineupX = math.lerp(orbitX, startSlotX, lineupBlend)
-        local lineupY = math.lerp(orbitY, startSlotY, lineupBlend)
-        local switchX = math.lerp(startSlotX, destinationX, swapBlend)
-        local switchY = math.lerp(startSlotY, destinationY, swapBlend)
 
-        local revealX = destinationX
-        local revealY = 18.25 + (destinationSlot == 2 and 0.72 or 0)
-        local baseX = cardProgress >= 0.46 and switchX or math.lerp(spawnX, lineupX, orbitBlend)
-        local baseY = cardProgress >= 0.46 and switchY or math.lerp(spawnY, lineupY, orbitBlend)
-
-        if cardProgress >= 0.82 then
-            baseX = math.lerp(revealX, revealX + side * 0.10, revealT)
-            baseY = math.lerp(revealY, revealY + (slotIndex == 2 and 0.15 or -0.05), revealT)
-                + math.sin(ticks * 0.11 + i * 1.1) * 0.07
+        local baseX = math.lerp(spawnX, 0, stackT)
+        local baseY = math.lerp(spawnY, 18.25, stackT)
+        if cardProgress >= 0.70 then
+            baseX = math.lerp(0, destinationX, spreadT)
+            baseY = math.lerp(18.25, destinationY, spreadT)
         end
 
-        -- During the switch, every card makes a full turn. The fronts vanish
-        -- as the backs face the crowd; the positions swap at the halfway point.
-        local yaw = 0
-        if cardProgress >= 0.46 and cardProgress <= 0.82 then
-            yaw = 180
-        end
-        local roll = (i - 2) * 12 + math.sin(cardProgress * math.pi * 10 + i) * 4.5
+        -- Keep the three card faces layered while stacked, then fan them out.
+        local stackAmount = stackT * (1 - spreadT)
+        local layerDepth = (i - 2) * 0.035 * stackAmount
+        local roll = (side * 10) * (1 - stackT)
+            + side * 5 * spreadT
         local scale = 0.20 * spawnT
         if cardProgress >= 0.30 then scale = 0.20 end
 
-        -- Reveal phase: settle into a spaced fan. Finish phase: flick them
-        -- back into the hand one by one instead of simply vanishing in place.
-        local returnStart = 0.90 + (i - 1) * 0.025
-        local individualReturn = smooth01((cardProgress - returnStart) / 0.08)
-        local finalX = baseX
-        local finalY = baseY
-        if cardProgress >= 0.90 then
-            local startX = (slotIndex - 2) * 9.0
-            local startY = 18.25 + (slotIndex == 2 and 0.72 or 0)
-            finalX = math.lerp(startX, handX, individualReturn)
-            finalY = math.lerp(startY, handY, individualReturn)
-                + math.sin(individualReturn * math.pi) * 1.1
-            scale = 0.20 * (1 - individualReturn)
-            yaw = individualReturn * 360
-            roll = roll + individualReturn * (i - 2) * 34
+        -- Hold the completed stack for roughly three seconds before the reveal.
+        if cardProgress >= 0.55 and cardProgress <= 0.70 then
+            baseX = 0
+            baseY = 18.25
+        end
+        if cardProgress >= 0.84 then
+            baseX = destinationX
+            baseY = destinationY + math.sin(ticks * 0.08 + i) * 0.035
         end
 
-        -- Account for the sprite quad extending left/down from its origin.
-        -- Rotate its anchor around the visual center so the fan stays separated.
+        -- Return the revealed cards to the hand one at a time.
+        local returnStart = 0.92 + (i - 1) * 0.02
+        local individualReturn = smooth01((cardProgress - returnStart) / 0.07)
+        local finalX = baseX
+        local finalY = baseY
+        if cardProgress >= 0.92 then
+            finalX = math.lerp(destinationX, handX, individualReturn)
+            finalY = math.lerp(destinationY, handY, individualReturn)
+                + math.sin(individualReturn * math.pi) * 1.0
+            scale = 0.20 * (1 - individualReturn)
+            roll = roll + individualReturn * side * 30
+        end
+
+        -- Rotate around the card's visual center so the cards stay aligned.
         local halfWidth = 8 * scale
         local halfHeight = 12 * scale
         local rollRad = math.rad(roll)
         local anchorX = finalX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
         local anchorY = finalY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
         local visible = gestureType == 5 and scale > 0.006
-        -- Change each front to this performance's randomly selected face.
-        card.front:setUVPixels((cardFaceOrder[i] - 1) * 16, 0)
-        local frontVisible = visible and not backFacing
-        local backVisible = visible and backFacing
 
-        card.front:setVisible(frontVisible)
-        card.front:setPos(anchorX, anchorY, -7.25)
-        card.front:setRot(0, yaw, roll)
+        card.front:setUVPixels((cardFaceOrder[i] - 1) * 16, 0)
+        card.front:setVisible(visible)
+        card.front:setPos(anchorX, anchorY, -7.25 + layerDepth)
+        card.front:setRot(0, 0, roll)
         card.front:setScale(scale, scale, 1)
 
-        card.back:setVisible(backVisible)
-        card.back:setPos(anchorX, anchorY + 0.015, -7.30)
-        card.back:setRot(0, yaw, roll)
+        card.back:setVisible(false)
+        card.back:setPos(anchorX, anchorY + 0.015, -7.30 + layerDepth)
+        card.back:setRot(0, 0, roll)
         card.back:setScale(scale, scale, 1)
     end
 
     -- A little burst of stage magic at the hidden swap and the final reveal.
-    local swapSpark = smooth01((cardProgress - 0.44) / 0.035)
-        * (1 - smooth01((cardProgress - 0.60) / 0.05))
-    local revealSpark = smooth01((cardProgress - 0.82) / 0.035)
-        * (1 - smooth01((cardProgress - 0.94) / 0.04))
+    local swapSpark = smooth01((cardProgress - 0.43) / 0.04)
+        * (1 - smooth01((cardProgress - 0.58) / 0.05))
+    local revealSpark = smooth01((cardProgress - 0.84) / 0.035)
+        * (1 - smooth01((cardProgress - 0.96) / 0.04))
     local sparkleWindow = math.max(swapSpark, revealSpark)
     for i, glint in ipairs(cardGlints) do
         local phase = ticks * 0.17 + i * (math.pi * 2 / #cardGlints)
