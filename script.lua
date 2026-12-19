@@ -47,10 +47,12 @@ Root.LeftArm.Hand_L.LeftItemPivot:setScale(0.8, 0.8, 0.8)
 squapi.smoothHead:new({Head}, 1, 0.1, 1, false)
 
 --------------------------------------------------
--- FLOPPY EAR CHAINS
--- Direct Figura model-part rotations with visible idle sway
--- and stronger movement response.
+-- FLOPPY EARS
+-- Springy root movement adds momentum when turning, stopping, and jumping.
+-- The flex chain adds a smaller delayed follow-through and idle sway.
 --------------------------------------------------
+
+squapi.ear:new(Head.Ear_L, Head.Ear_R, 0.75, false, 1.5, true, 500, 0.085, 0.78)
 
 local leftFlex = {
     Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_01,
@@ -123,15 +125,17 @@ end)
 
 events.RENDER:register(function(delta)
     for i = 1, 5 do
-        local phase = ticks * 0.10 - i * 0.48
-        local wave = math.sin(phase) * 2
-        local wave2 = math.sin(phase + 0.7) * 2
+        local phase = ticks * 0.085 - i * 0.55
+        local wave = math.sin(phase) * (2.8 - i * 0.25)
+        local wave2 = math.sin(phase + 0.75) * (2.8 - i * 0.25)
 
-        local leftX = moveX * strength[i] + wave
-        local leftZ = moveZ * strength[i] + math.sin(phase + 0.4) * 1
+        -- The tips lag behind the base, especially while moving or changing direction.
+        local lag = 0.16 + math.abs(moveX) * 0.012 + math.abs(moveZ) * 0.01
+        local leftX = moveX * strength[i] * 0.42 + wave
+        local leftZ = moveZ * strength[i] * 0.42 + math.sin(phase + 0.4) * lag * 5
 
-        local rightX = moveX * strength[i] + wave2
-        local rightZ = -moveZ * strength[i] + math.sin(phase + 1.1) * 1
+        local rightX = moveX * strength[i] * 0.42 + wave2
+        local rightZ = -moveZ * strength[i] * 0.42 + math.sin(phase + 1.1) * lag * 5
 
         leftFlex[i]:setRot(leftX, 0, leftZ)
         rightFlex[i]:setRot(rightX, 0, rightZ)
@@ -165,11 +169,22 @@ events.RENDER:register(function(delta)
     LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 - vanillaLeft[1], -vanillaLeft[2], -vanillaLeft[3]))
     RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 - vanillaRight[1], -vanillaRight[2], -vanillaRight[3]))
 
-    -- Counter-swing the arms with the same step cycle, so the hands/paws
-    -- follow the walk instead of keeping a separate vanilla rhythm.
-    local armSwing = 22 * amount * crouchScale
-    LeftArm:setOffsetRot(vec(-rightStep * armSwing - airArmLift - vanillaLeftArm[1], -vanillaLeftArm[2], -vanillaLeftArm[3]))
-    RightArm:setOffsetRot(vec(-leftStep * armSwing - airArmLift - vanillaRightArm[1], -vanillaRightArm[2], -vanillaRightArm[3]))
+    -- Relaxed arm motion: smaller shoulder swings, a little side roll, and
+    -- slight asymmetry keep the arms from looking like stiff marching poles.
+    local armSwing = 15 * amount * crouchScale
+    local armRoll = 4.5 * amount * crouchScale
+    local armSway = math.sin(phase * 0.5) * 1.2
+    local armLift = airArmLift * 0.55
+    LeftArm:setOffsetRot(vec(
+        -rightStep * armSwing - armLift - vanillaLeftArm[1],
+        armSway - vanillaLeftArm[2],
+        leftStep * armRoll - vanillaLeftArm[3]
+    ))
+    RightArm:setOffsetRot(vec(
+        -leftStep * armSwing - armLift - vanillaRightArm[1],
+        -armSway - vanillaRightArm[2],
+        -rightStep * armRoll - vanillaRightArm[3]
+    ))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
