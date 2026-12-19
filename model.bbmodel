@@ -10677,6 +10677,198 @@
                           ]
                         }
                       ]
+                    },
+                    {
+                      "name": "LeftArm",
+                      "origin": [
+                        -4.03,
+                        21.36,
+                        0
+                      ],
+                      "color": 0,
+                      "uuid": "44c260ca-627e-4fcf-86cb-62c441d35402",
+                      "export": true,
+                      "mirror_uv": false,
+                      "isOpen": false,
+                      "locked": false,
+                      "visibility": true,
+                      "autouv": 0,
+                      "selected": false,
+                      "children": [
+                        "e5812f3d-10de-47d1-865b-077b9cf0b615",
+                        {
+                          "name": "Sleeve_L",
+                          "origin": [
+                            -4.03,
+                            21.36,
+                            0
+                          ],
+                          "color": 0,
+                          "uuid": "7f6ba001-afbf-4c7b-a24a-9d7ec1068927",
+                          "export": true,
+                          "mirror_uv": false,
+                          "isOpen": true,
+                          "locked": false,
+                          "visibility": true,
+                          "autouv": 0,
+                          "selected": false,
+                          "children": [
+                            "11aa0f3b-3b2f-4e72-ae35-1a605a5c7ed7",
+                            "84979dd1-f755-4a21-86aa-0588c5bb2a82",
+                            "147ac8ef-e1c7-42f8-8ac2-8f201994c6e9",
+                            "35290975-732e-440f-985a-c6f9c67c5905",
+                            "5b60080f-f511-4e73-8dcd-3eaf56390342",
+                            "252eba0d-97e1-4ed6-85e3-f17a36e243de",
+                            "adf1f191-d032-4799-ad61-257b522fd220"
+                          ]
+                        },
+                        {
+                          "name": "Hand_L",
+                          "origin": [
+                            -4.42,
+                            14.25,
+                            0
+                          ],
+                          "rotation": [
+                            0,
+                            90,
+                            0
+                          ],
+                          "color": 0,
+                          "uuid": "ca0fe6ed-3f8c-482a-bc40-1387eca7dbbf",
+                          "export": true,
+                          "mirror_uv": false,
+                          "isOpen": true,
+                          "locked": false,
+                          "visibility": true,
+                          "autouv": 0,
+                          "selected": false,
+                          "children": [
+                            "701835fe-8339-4e7f-919d-363e629e9070",
+                            "6d21e04f-e33d-4fac-9854-3ba02965cae6",
+                            "00e74a44-3940-4016-9492-48bd4e68f89a",
+                            {
+                              "name": "LeftItemPivot",
+                              "origin": [
+                                -2.44,
+                                11.83,
+                                0
+                              ],
+                              "rotation": [
+                                0,
+                                -90,
+                                0
+                              ],
+                              "color": 0,
+                              "uuid": "f10ba382-c69c-943d-a8e9-347ee216f576",
+                              "export": true,
+                              "mirror_uv": false,
+                              "isOpen": true,
+                              "locked": false,
+                              "visibility": true,
+                              "autouv": 0,
+                              "selected": false,
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "RightArm",
+                      "origin": [
+                        4.03,
+                        21.36,
+                        0
+                      ],
+                      "color": 0,
+                      "uuid": "15f7ac95-fc6c-4411-8b13-c3ff9494a188",
+                      "export": true,
+                      "mirror_uv": false,
+                      "isOpen": false,
+                      "locked": false,
+                      "visibility": true,
+                      "autouv": 0,
+                      "selected": false,
+                      "children": [
+                        "80c8af1c-7cb1-4ab8-85cf-9af5b451f0c8",
+                        {
+                          "name": "Sleeve_R",
+                          "origin": [
+                            4.03,
+                            21.36,
+                            0
+                          ],
+                          "color": 0,
+                          "uuid": "784a72a6-e6f8-4d32-acc0-83f6983011e7",
+                          "export": true,
+                          "mirror_uv": false,
+                          "isOpen": false,
+                          "locked": false,
+                          "visibility": true,
+                          "autouv": 0,
+                          "selected": false,
+                          "children": [
+                            "5bb113af-182b-4d52-8075-d034e753f226",
+                            "9ccd88c1-36b9-48c0-bd78-e6bef8b7f473",
+                            "a5170e84-a7ab-49ea-8926-7023639ed6f4",
+                            "debe3315-7f2b-4f67-8b9c-f3ade5439850",
+                            "eb4921b3-3cba-4165-a17c-078c9190627d",
+                            "dd14a6c8-69a8-4232-9215-b2e7aec2f8b4",
+                            "9c8a003d-5eaa-44ac-8e2e-97a9283d7242"
+                          ]
+                        },
+                        {
+                          "name": "Hand_R",
+                          "origin": [
+                            4.42,
+                            14.25,
+                            0
+                          ],
+                          "rotation": [
+                            0,
+                            -90,
+                            0
+                          ],
+                          "color": 0,
+                          "uuid": "f310a5a2-d34c-4d93-afe5-d0db0e19c3f9",
+                          "export": true,
+                          "mirror_uv": false,
+                          "isOpen": true,
+                          "locked": false,
+                          "visibility": true,
+                          "autouv": 0,
+                          "selected": false,
+                          "children": [
+                            "26cc1534-f121-4a1c-8aad-183d7bf1c345",
+                            "1862dd7a-9b84-4af0-a3f4-e4199b8be147",
+                            "baa8ce1b-e946-4448-b2c3-63ea39e19177",
+                            {
+                              "name": "RightItemPivot",
+                              "origin": [
+                                2.44,
+                                11.83,
+                                0
+                              ],
+                              "rotation": [
+                                0,
+                                90,
+                                0
+                              ],
+                              "color": 0,
+                              "uuid": "9349a24a-be73-91a3-e52f-d4e79edb1ac8",
+                              "export": true,
+                              "mirror_uv": false,
+                              "isOpen": true,
+                              "locked": false,
+                              "visibility": true,
+                              "autouv": 0,
+                              "selected": false,
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
                     }
                   ]
                 },
@@ -10838,198 +11030,6 @@
                 "6c45a1c1-657c-44e1-80ec-f14435d744d2",
                 "6a1df30a-a068-4d44-ac1c-890ffa0f2fef",
                 "b08044e2-942d-484a-8c3c-2c2f91af3e03"
-              ]
-            }
-          ]
-        },
-        {
-          "name": "LeftArm",
-          "origin": [
-            -4.03,
-            21.36,
-            0
-          ],
-          "color": 0,
-          "uuid": "44c260ca-627e-4fcf-86cb-62c441d35402",
-          "export": true,
-          "mirror_uv": false,
-          "isOpen": false,
-          "locked": false,
-          "visibility": true,
-          "autouv": 0,
-          "selected": false,
-          "children": [
-            "e5812f3d-10de-47d1-865b-077b9cf0b615",
-            {
-              "name": "Sleeve_L",
-              "origin": [
-                -4.03,
-                21.36,
-                0
-              ],
-              "color": 0,
-              "uuid": "7f6ba001-afbf-4c7b-a24a-9d7ec1068927",
-              "export": true,
-              "mirror_uv": false,
-              "isOpen": true,
-              "locked": false,
-              "visibility": true,
-              "autouv": 0,
-              "selected": false,
-              "children": [
-                "11aa0f3b-3b2f-4e72-ae35-1a605a5c7ed7",
-                "84979dd1-f755-4a21-86aa-0588c5bb2a82",
-                "147ac8ef-e1c7-42f8-8ac2-8f201994c6e9",
-                "35290975-732e-440f-985a-c6f9c67c5905",
-                "5b60080f-f511-4e73-8dcd-3eaf56390342",
-                "252eba0d-97e1-4ed6-85e3-f17a36e243de",
-                "adf1f191-d032-4799-ad61-257b522fd220"
-              ]
-            },
-            {
-              "name": "Hand_L",
-              "origin": [
-                -4.42,
-                14.25,
-                0
-              ],
-              "rotation": [
-                0,
-                90,
-                0
-              ],
-              "color": 0,
-              "uuid": "ca0fe6ed-3f8c-482a-bc40-1387eca7dbbf",
-              "export": true,
-              "mirror_uv": false,
-              "isOpen": true,
-              "locked": false,
-              "visibility": true,
-              "autouv": 0,
-              "selected": false,
-              "children": [
-                "701835fe-8339-4e7f-919d-363e629e9070",
-                "6d21e04f-e33d-4fac-9854-3ba02965cae6",
-                "00e74a44-3940-4016-9492-48bd4e68f89a",
-                {
-                  "name": "LeftItemPivot",
-                  "origin": [
-                    -2.44,
-                    11.83,
-                    0
-                  ],
-                  "rotation": [
-                    0,
-                    -90,
-                    0
-                  ],
-                  "color": 0,
-                  "uuid": "f10ba382-c69c-943d-a8e9-347ee216f576",
-                  "export": true,
-                  "mirror_uv": false,
-                  "isOpen": true,
-                  "locked": false,
-                  "visibility": true,
-                  "autouv": 0,
-                  "selected": false,
-                  "children": []
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "name": "RightArm",
-          "origin": [
-            4.03,
-            21.36,
-            0
-          ],
-          "color": 0,
-          "uuid": "15f7ac95-fc6c-4411-8b13-c3ff9494a188",
-          "export": true,
-          "mirror_uv": false,
-          "isOpen": false,
-          "locked": false,
-          "visibility": true,
-          "autouv": 0,
-          "selected": false,
-          "children": [
-            "80c8af1c-7cb1-4ab8-85cf-9af5b451f0c8",
-            {
-              "name": "Sleeve_R",
-              "origin": [
-                4.03,
-                21.36,
-                0
-              ],
-              "color": 0,
-              "uuid": "784a72a6-e6f8-4d32-acc0-83f6983011e7",
-              "export": true,
-              "mirror_uv": false,
-              "isOpen": false,
-              "locked": false,
-              "visibility": true,
-              "autouv": 0,
-              "selected": false,
-              "children": [
-                "5bb113af-182b-4d52-8075-d034e753f226",
-                "9ccd88c1-36b9-48c0-bd78-e6bef8b7f473",
-                "a5170e84-a7ab-49ea-8926-7023639ed6f4",
-                "debe3315-7f2b-4f67-8b9c-f3ade5439850",
-                "eb4921b3-3cba-4165-a17c-078c9190627d",
-                "dd14a6c8-69a8-4232-9215-b2e7aec2f8b4",
-                "9c8a003d-5eaa-44ac-8e2e-97a9283d7242"
-              ]
-            },
-            {
-              "name": "Hand_R",
-              "origin": [
-                4.42,
-                14.25,
-                0
-              ],
-              "rotation": [
-                0,
-                -90,
-                0
-              ],
-              "color": 0,
-              "uuid": "f310a5a2-d34c-4d93-afe5-d0db0e19c3f9",
-              "export": true,
-              "mirror_uv": false,
-              "isOpen": true,
-              "locked": false,
-              "visibility": true,
-              "autouv": 0,
-              "selected": false,
-              "children": [
-                "26cc1534-f121-4a1c-8aad-183d7bf1c345",
-                "1862dd7a-9b84-4af0-a3f4-e4199b8be147",
-                "baa8ce1b-e946-4448-b2c3-63ea39e19177",
-                {
-                  "name": "RightItemPivot",
-                  "origin": [
-                    2.44,
-                    11.83,
-                    0
-                  ],
-                  "rotation": [
-                    0,
-                    90,
-                    0
-                  ],
-                  "color": 0,
-                  "uuid": "9349a24a-be73-91a3-e52f-d4e79edb1ac8",
-                  "export": true,
-                  "mirror_uv": false,
-                  "isOpen": true,
-                  "locked": false,
-                  "visibility": true,
-                  "autouv": 0,
-                  "selected": false,
-                  "children": []
-                }
               ]
             }
           ]
