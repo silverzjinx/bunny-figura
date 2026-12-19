@@ -57,21 +57,21 @@ local trickCards = {}
 if cardTexture then
     for i = 1, 3 do
         local front = Root:newSprite("JesterCardFront" .. i)
-        front:setTexture(cardTexture, 32, 32)
-        front:setDimensions(32, 32)
-        front:setRegion(8, 12)
-        front:setUVPixels((i - 1) * 8, 0)
-        front:setSize(8, 12)
+        front:setTexture(cardTexture, 64, 32)
+        front:setDimensions(64, 32)
+        front:setRegion(16, 24)
+        front:setUVPixels((i - 1) * 16, 0)
+        front:setSize(16, 24)
         front:setRenderType("CUTOUT")
         front:setLight(15, 15)
         front:setVisible(false)
 
         local back = Root:newSprite("JesterCardBack" .. i)
-        back:setTexture(cardTexture, 32, 32)
-        back:setDimensions(32, 32)
-        back:setRegion(8, 12)
-        back:setUVPixels(24, 0)
-        back:setSize(8, 12)
+        back:setTexture(cardTexture, 64, 32)
+        back:setDimensions(64, 32)
+        back:setRegion(16, 24)
+        back:setUVPixels(48, 0)
+        back:setSize(16, 24)
         back:setRenderType("CUTOUT")
         back:setLight(15, 15)
         back:setVisible(false)
@@ -1053,8 +1053,8 @@ events.RENDER:register(function(delta, context)
         local yaw = cardProgress >= 0.46 and cardProgress <= 0.68
             and switchT * 360 or 0
         local roll = (i - 2) * 7 + math.sin(cardProgress * math.pi * 10 + i) * 2.2
-        local scale = 0.40 * spawnT
-        if cardProgress >= 0.30 then scale = 0.40 end
+        local scale = 0.20 * spawnT
+        if cardProgress >= 0.30 then scale = 0.20 end
 
         -- Reveal phase: settle into a spaced fan. Finish phase: flick them
         -- back into the hand one by one instead of simply vanishing in place.
@@ -1075,8 +1075,8 @@ events.RENDER:register(function(delta, context)
 
         -- Account for the sprite quad extending left/down from its origin.
         -- Rotate its anchor around the visual center so the fan stays separated.
-        local halfWidth = 4 * scale
-        local halfHeight = 6 * scale
+        local halfWidth = 8 * scale
+        local halfHeight = 12 * scale
         local rollRad = math.rad(roll)
         local anchorX = finalX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
         local anchorY = finalY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
