@@ -925,22 +925,20 @@ events.RENDER:register(function(delta, context)
 
     -- Rebuilt card trick: show each card from the chest, fan them into a
     -- clean three-card spread, hold the reveal, then shrink them away.
-    local cardFan = clamp((gestureProgress - 0.27) / 0.20, 0, 1)
-    local cardHold = clamp((gestureProgress - 0.49) / 0.27, 0, 1)
+    local cardFan = clamp((gestureProgress - 0.12) / 0.22, 0, 1)
+    local cardHold = clamp((gestureProgress - 0.36) / 0.30, 0, 1)
     local cardVanish = clamp((gestureProgress - 0.82) / 0.16, 0, 1)
 
     for i, card in ipairs(trickCards) do
-        local revealStart = (i - 1) * 0.09
-        local reveal = clamp((gestureProgress - revealStart) / 0.10, 0, 1)
-
-        -- The cards begin stacked near the middle and spread evenly left/right.
-        local startX = (i - 2) * 0.22
+        -- All three cards appear together, slightly offset, then fan outward.
+        local reveal = gestureType == 5 and 1 or 0
+        local startX = (i - 2) * 0.32
         local spreadX = (i - 2) * 1.65
         local x = math.lerp(startX, spreadX, cardFan)
 
         local flutter = math.sin(gestureProgress * math.pi * 8 + i * 0.85)
         local bob = math.sin(gestureProgress * math.pi * 3 + i * 0.7)
-        local y = 4.4 + reveal * 0.55
+        local y = 18.2 + reveal * 0.55
             + flutter * 0.13 * reveal * (1 - cardHold * 0.9)
             + bob * 0.08 * reveal
             - cardVanish * (1.2 + i * 0.10)
@@ -950,7 +948,7 @@ events.RENDER:register(function(delta, context)
             + cardVanish * (i - 2) * 20
         local yaw = math.sin(gestureProgress * math.pi * 5 + i) * 3.5
 
-        local visible = gestureType == 5 and reveal > 0.02 and cardVanish < 0.99
+        local visible = gestureType == 5 and cardVanish < 0.99
         card:setVisible(visible)
 
         local cardScale = 1.45 * reveal * (1 - cardVanish)
