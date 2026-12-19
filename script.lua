@@ -83,11 +83,8 @@ end)
 
 --------------------------------------------------
 -- BODY MOVEMENT
--- Arm groups use Figura ParentTypes by their names:
--- RightArm and LeftArm. No manual arm controller.
+-- Arms and legs use Figura's native ParentTypes.
+-- Held-item pivots are children of their matching arm groups.
 --------------------------------------------------
 
 squapi.bounceWalk:new(Pelvis, 0.4)
-
-squapi.leg:new(Pelvis.Leg_R, 0.7, true, false)
-squapi.leg:new(Pelvis.Leg_L, 0.7, false, false)
