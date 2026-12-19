@@ -48,11 +48,10 @@ squapi.smoothHead:new({Head}, 1, 0.1, 1, false)
 
 --------------------------------------------------
 -- FLOPPY EARS
--- Springy root movement adds momentum when turning, stopping, and jumping.
--- The flex chain adds a smaller delayed follow-through and idle sway.
+-- Keep the ear roots fixed to the head. The SquAPI root spring was adding
+-- large rotations on top of head pitch, making the ears sweep through the skull
+-- when looking up or down. The flex chains below provide small, safe movement.
 --------------------------------------------------
-
-squapi.ear:new(Head.Ear_L, Head.Ear_R, 0.75, false, 1.5, true, 500, 0.085, 0.78)
 
 local leftFlex = {
     Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_01,
