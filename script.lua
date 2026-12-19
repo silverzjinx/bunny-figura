@@ -93,14 +93,14 @@ end)
 events.RENDER:register(function(delta)
     for i = 1, 5 do
         local phase = ticks * 0.10 - i * 0.48
-        local wave = math.sin(phase) * 5
-        local wave2 = math.sin(phase + 0.7) * 5
+        local wave = math.sin(phase) * 2
+        local wave2 = math.sin(phase + 0.7) * 2
 
         local leftX = moveX * strength[i] + wave
-        local leftZ = moveZ * strength[i] + math.sin(phase + 0.4) * 3
+        local leftZ = moveZ * strength[i] + math.sin(phase + 0.4) * 1
 
         local rightX = moveX * strength[i] + wave2
-        local rightZ = -moveZ * strength[i] + math.sin(phase + 1.1) * 3
+        local rightZ = -moveZ * strength[i] + math.sin(phase + 1.1) * 1
 
         leftFlex[i]:setRot(leftX, 0, leftZ)
         rightFlex[i]:setRot(rightX, 0, rightZ)
