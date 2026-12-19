@@ -30,7 +30,9 @@ local jesterBall = Root.JesterBall
 -- Keep the ball anchored to the player's model origin, not the animated root.
 -- This lets the bunny rise above it without dragging the ball into the floor.
 jesterBall:setParentType("Model")
+jesterBall:setOffsetPivot(0, 5, 0)
 jesterBall:setPos(0, 0, 0)
+jesterBall:setScale(1.3, 1.3, 1.3)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
 
@@ -299,12 +301,15 @@ events.RENDER:register(function(delta)
         local walkBob = math.abs(math.sin(ticks * 0.55)) * 0.8
         local balanceSway = math.sin(ticks * 0.18) * 3
         ballLift = (mountBounce * (1 - landingEase)) + (dismountBounce * (1 - landingEase))
-        local standingHeight = 7.1 * (1 - landingEase)
+        -- Lift the feet onto the enlarged ball; the ball itself stays anchored
+        -- below the feet instead of following the raised avatar.
+        local standingHeight = 13 * (1 - landingEase)
         local rootLift = standingHeight + ballLift + walkBob
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
         Root:setOffsetRot(vec(math.sin(ticks * 0.32) * 2, balanceSway, math.sin(ticks * 0.24) * 2.5))
-        -- The ball remains completely still in its modelled position.
+        -- Roll backward beneath the player's forward-facing stance.
+        jesterBall:setRot(-ticks * 8, 0, 0)
     elseif tumble > 0 then
         Root:setOffsetPivot(0, 12, 0)
         local lift = math.sin(gestureProgress * math.pi) * 10
