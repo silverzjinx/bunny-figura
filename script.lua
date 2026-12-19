@@ -100,7 +100,7 @@ events.TICK:register(function()
     local vertical = clamp(squassets.verticalVel(), -1.5, 1.5)
 
     -- Movement pushes the ears back; sideways movement makes them sway.
-    moveX = clamp(-forward * 48, -55, 55)
+    moveX = clamp(forward * 48, -55, 55)
     moveZ = clamp(sideways * 38, -42, 42)
 
     -- A stronger vertical response makes jumping and falling visible.
