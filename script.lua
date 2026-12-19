@@ -305,20 +305,12 @@ events.RENDER:register(function(delta)
     -- Flop down quickly, then stay sprawled until the timed emote ends.
     local tumble = gestureType == 4 and math.min(1, gestureProgress * 4) or 0
 
-    -- Ball trick: jump onto a large rolling ball, balance there while
-    -- running in place, then hop back down. The ball stays at floor height
-    -- while the avatar is lifted above it.
+    -- Ball Trick stays active until its action-wheel toggle is clicked again.
+    -- The avatar eases onto the ball and smoothly returns to the ground when disabled.
     -- Tumble keeps its separate two-roll, extra-bouncy routine.
     local spinProgress = gestureProgress * gestureProgress * (3 - 2 * gestureProgress)
     jesterBall:setVisible(flip > 0.01)
-    local ballLift = 0
-    if flip > 0 then
-        local takeoff = clamp(gestureProgress / 0.22, 0, 1)
-        local landing = clamp((gestureProgress - 0.78) / 0.22, 0, 1)
-        local takeoffEase = takeoff * takeoff * (3 - 2 * takeoff)
-        local landingEase = landing * landing * (3 - 2 * landing)
-        local mountBounce = math.sin(takeoffEase * math.pi * 0.5) * 8
-        local dismountBounce = math.sin(landingEase * math.pi) * 5
+    if flip > 0.01 then
         local walkBob = math.abs(math.sin(ticks * 0.55)) * 0.8 * flip
         local balanceSway = math.sin(ticks * 0.18) * 3 * flip
         -- Lift the avatar smoothly onto the ball, then lower it when toggled off.
@@ -539,7 +531,7 @@ end
 
 addEmoteAction("Bow", "minecraft:golden_helmet", "bow")
 addEmoteAction("Juggle", "minecraft:slime_ball", "juggle")
-addEmoteAction("Ball Trick", "minecraft:snowball", "hop")
+addEmoteAction("Ball Trick (Toggle)", "minecraft:snowball", "hop")
 addEmoteAction("Tumble", "minecraft:rabbit_foot", "tumble")
 
 emotePage:newAction()
