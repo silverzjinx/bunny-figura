@@ -24,6 +24,8 @@ local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
 local LeftFoot = LeftLeg.Foot_L
 local RightFoot = RightLeg.Foot_R
+local LeftArm = Root.LeftArm
+local RightArm = Root.RightArm
 
 --------------------------------------------------
 -- VANILLA PLAYER RIG
@@ -80,7 +82,7 @@ local rightFlex = {
     Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_01.EarFlex_R_02.EarFlex_R_03.EarFlex_R_04.EarFlex_R_05
 }
 
-local strength = {0.35, 0.55, 0.75, 0.95, 1.15}
+local strength = {0.39, 0.61, 0.83, 1.05, 1.27}
 local ticks = 0
 local moveX = 0
 local moveZ = 0
@@ -101,17 +103,17 @@ events.TICK:register(function()
     local vertical = clamp(squassets.verticalVel(), -1.0, 1.0)
     local sideways = clamp(squassets.sideVel(), -1.0, 1.0)
 
-    moveX = clamp(-forward * 24 - vertical * 10, -30, 30)
-    moveZ = clamp(sideways * 24, -24, 24)
+    moveX = clamp(-forward * 27 - vertical * 11, -33, 33)
+    moveZ = clamp(sideways * 27, -27, 27)
 
     local speed = math.sqrt(forward * forward + sideways * sideways)
     local onGround = player:isOnGround()
     local targetAmount = onGround and clamp(speed / 0.13, 0, 1) or 0
-    gaitAmount = math.lerp(gaitAmount, targetAmount, 0.25)
+    gaitAmount = math.lerp(gaitAmount, targetAmount, 0.32)
     gaitSide = sideways
 
     if onGround and speed > 0.003 then
-        gaitPhase = gaitPhase + speed * 2.2
+        gaitPhase = gaitPhase + speed * 3.0
     end
 end)
 
@@ -131,23 +133,41 @@ events.RENDER:register(function(delta)
         rightFlex[i]:setRot(rightX, 0, rightZ)
     end
 
-    -- Replace the default Minecraft leg swing with a softer, velocity-based stride.
+    -- A slightly quicker, more deliberate stride to stop the feet looking like
+    -- they are gliding. The feet pivot at the ankle; each sole stays parented
+    -- to its foot and moves with it as one paw.
     local crouchScale = player:getPose() == "CROUCHING" and 0.55 or 1
-    local leftSwing = math.sin(gaitPhase) * 27 * gaitAmount * crouchScale
-    local rightSwing = math.sin(gaitPhase + math.pi) * 27 * gaitAmount * crouchScale
+    local leftStep = math.sin(gaitPhase)
+    local rightStep = math.sin(gaitPhase + math.pi)
+    local leftSwing = leftStep * 31 * gaitAmount * crouchScale
+    local rightSwing = rightStep * 31 * gaitAmount * crouchScale
     local airBend = player:isOnGround() and 0 or clamp(-squassets.verticalVel() * 18, -8, 18)
 
     local vanillaLeft = vanilla_model.LEFT_LEG:getOriginRot()
     local vanillaRight = vanilla_model.RIGHT_LEG:getOriginRot()
+    local vanillaLeftArm = vanilla_model.LEFT_ARM:getOriginRot()
+    local vanillaRightArm = vanilla_model.RIGHT_ARM:getOriginRot()
 
     LeftLeg:setOffsetRot(vec(leftSwing + airBend - vanillaLeft[1], -vanillaLeft[2], -vanillaLeft[3]))
     RightLeg:setOffsetRot(vec(rightSwing + airBend - vanillaRight[1], -vanillaRight[2], -vanillaRight[3]))
 
-    -- The feet lift their toes during the forward swing and relax on landing.
-    local leftToe = -math.max(0, leftSwing) * 0.48 + math.max(0, -leftSwing) * 0.10
-    local rightToe = -math.max(0, rightSwing) * 0.48 + math.max(0, -rightSwing) * 0.10
-    local footRoll = clamp(gaitSide * 7 * gaitAmount, -7, 7)
+    -- Counter-swing the arms with the same step cycle, so the hands/paws
+    -- follow the walk instead of keeping a separate vanilla rhythm.
+    local armSwing = 22 * gaitAmount * crouchScale
+    LeftArm:setOffsetRot(vec(-rightStep * armSwing - vanillaLeftArm[1], -vanillaLeftArm[2], -vanillaLeftArm[3]))
+    RightArm:setOffsetRot(vec(-leftStep * armSwing - vanillaRightArm[1], -vanillaRightArm[2], -vanillaRightArm[3]))
 
+    -- The ankle/foot group rotates together, including the soft paw sole.
+    -- A small lift on the forward half gives each step a visible pick-up
+    -- and plant instead of a continuous skating motion.
+    local leftToe = -math.max(0, leftSwing) * 0.62 + math.max(0, -leftSwing) * 0.16
+    local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16
+    local leftLift = math.max(0, leftStep) * 0.32 * gaitAmount
+    local rightLift = math.max(0, rightStep) * 0.32 * gaitAmount
+    local footRoll = clamp(gaitSide * 8 * gaitAmount, -8, 8)
+
+    LeftFoot:setOffsetPos(vec(0, leftLift, 0))
+    RightFoot:setOffsetPos(vec(0, rightLift, 0))
     LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
     RightFoot:setOffsetRot(vec(rightToe, 0, -footRoll))
 end)
