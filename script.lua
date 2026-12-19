@@ -131,6 +131,7 @@ local ballJumpDuration = 36
 local ballJumpLocked = false
 local ballWasAscending = false
 local ballRollAngle = 0
+local ballMomentum = 0
 local rootBasePos = Root:getPos()
 
 function pings.playJesterEmote(emote)
@@ -230,6 +231,8 @@ events.TICK:register(function()
         ballRollAngle = ballRollAngle
             - forwardSpeed * (16 / 5.5) * (180 / math.pi) * 0.9
     end
+    local targetBallMomentum = gestureType == 3 and clamp(forwardSpeed / 0.18, -1, 1) or 0
+    ballMomentum = math.lerp(ballMomentum, targetBallMomentum, 0.22)
 
     local ascending = not onGround and playerVelocity.y > 0.12
     -- Keep one jump animation active until it has completed AND the player
@@ -345,6 +348,12 @@ events.RENDER:register(function(delta)
     local bow = gestureType == 1 and gestureEnvelope or 0
     local juggle = gestureType == 2 and 1 or 0
     local flip = ballTrickBlend
+    local ballMoveBlend = clamp(gaitAmount / 0.12, 0, 1)
+    local ballJumpProgress = ballJumpAge >= 0 and clamp(ballJumpAge / ballJumpDuration, 0, 1) or 0
+    local ballJumpAir = ballJumpAge >= 0 and math.sin(ballJumpProgress * math.pi) or 0
+    local ballSitBlend = flip * (1 - ballMoveBlend) * (1 - ballJumpAir)
+    -- A soft hop at both ends of the blend: mount and dismount.
+    local ballMountHop = math.sin(flip * math.pi) * 2.4
     -- Flop down quickly, then stay sprawled until the timed emote ends.
     local tumble = gestureType == 4 and math.min(1, gestureProgress * 4) or 0
 
@@ -358,15 +367,10 @@ events.RENDER:register(function(delta)
         -- animated root rises above it during the jump.
         local walkBob = 0
         local sprintingOnBall = player:isSprinting()
-        local jumpProgress = ballJumpAge >= 0 and clamp(ballJumpAge / ballJumpDuration, 0, 1) or 0
-        local jumpAir = ballJumpAge >= 0 and math.sin(jumpProgress * math.pi) or 0
+        local jumpProgress = ballJumpProgress
+        local jumpAir = ballJumpAir
         local jumpBounce = jumpAir * ballJumpPower
         local jumpFlip = jumpProgress * 360
-
-        -- Blend between a relaxed seated pose while idle and a taller
-        -- balancing stance while rolling. Jumping always rises into the stand.
-        local ballMoveBlend = clamp(gaitAmount / 0.12, 0, 1)
-        local ballSitBlend = flip * (1 - ballMoveBlend) * (1 - jumpAir)
 
         -- Only a little sprint instability now; regular walking stays steady.
         local sprintBlend = (sprintingOnBall and 1 or 0) * (1 - jumpAir)
@@ -379,7 +383,7 @@ events.RENDER:register(function(delta)
         -- the exact standing height. The ball's anchored position is untouched.
         local postureBlend = math.max(ballMoveBlend, jumpAir)
         local standingHeight = math.lerp(12.5, 20, postureBlend) * flip
-        local rootLift = standingHeight + walkBob + jumpBounce * flip
+        local rootLift = standingHeight + walkBob + jumpBounce * flip + ballMountHop
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
         Root:setOffsetRot(vec(
@@ -411,10 +415,12 @@ events.RENDER:register(function(delta)
         Pelvis:setOffsetRot(vec(-12 + breath * 0.25, 0, idleSway * 0.2))
     else
         Body:setPos(0, 0, 0)
+        local ballMomentumLean = -ballMomentum * 8 * flip
+        local ballSitShift = math.sin(ticks * 0.075) * 1.1 * ballSitBlend
         Pelvis:setOffsetRot(vec(
-            breath + landingPulse * 7 - bow * 68,
+            breath + landingPulse * 7 - bow * 68 + ballMomentumLean,
             0,
-            idleSway + juggle * math.sin(ticks * 0.42) * 2
+            idleSway + juggle * math.sin(ticks * 0.42) * 2 + ballSitShift
         ))
     end
 
@@ -444,19 +450,23 @@ events.RENDER:register(function(delta)
     local tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
     local tailIdle = math.sin(ticks * 0.12) * (1 - gaitAmount) * 7
     local tailFlick = math.sin(ticks * 0.11) * (1 - gaitAmount) * 4
+    local ballTailSway = math.sin(ticks * 0.09) * 5 * ballSitBlend
+    local ballTailFlick = math.sin(ticks * 0.18 + 0.7) * 3 * ballSitBlend
     Tail:setOffsetRot(vec(tailPitch + tailWalk + landingPulse * 9,
-        tailYaw + tailIdle, tailYaw * 0.45 + tailFlick))
+        tailYaw + tailIdle + ballTailSway, tailYaw * 0.45 + tailFlick + ballTailFlick))
 
     -- Tiny ear asymmetry helps the occasional gesture read as an expression.
+    local leftSitTwitch = math.sin(ticks * 0.17) * 2.2 * ballSitBlend
+    local rightSitTwitch = math.sin(ticks * 0.17 + 1.15) * 2.6 * ballSitBlend
     Head.Ear_L:setOffsetRot(vec(
-        juggle * 2 - bow * 1.5 + tumble * 2 + flip * math.sin(gestureProgress * math.pi * 4) * 13,
+        juggle * 2 - bow * 1.5 + tumble * 2 + flip * math.sin(gestureProgress * math.pi * 4) * 13 + leftSitTwitch,
         0,
-        -juggle * 3 - flip * 10
+        -juggle * 3 - flip * 10 - leftSitTwitch * 0.55
     ))
     Head.Ear_R:setOffsetRot(vec(
-        juggle * 2 - bow * 1.5 + tumble * 2 - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13,
+        juggle * 2 - bow * 1.5 + tumble * 2 - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13 + rightSitTwitch,
         0,
-        juggle * 3 + flip * 10
+        juggle * 3 + flip * 10 + rightSitTwitch * 0.55
     ))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
@@ -474,10 +484,8 @@ events.RENDER:register(function(delta)
     local leftStep = math.sin(phase)
     local rightStep = math.sin(phase + math.pi)
     local airStep = math.sin(airMotion)
-    local ballMoveBlend = clamp(gaitAmount / 0.12, 0, 1)
-    local jumpAir = ballJumpAge >= 0 and math.sin(clamp(ballJumpAge / ballJumpDuration, 0, 1) * math.pi) or 0
-    local ballSitBlend = flip * (1 - ballMoveBlend) * (1 - jumpAir)
-    local ballWalk = 0.85 * flip * ballMoveBlend * (1 - jumpAir)
+    local ballWalk = 0.85 * flip * ballMoveBlend * (1 - ballJumpAir)
+    local seatedFootSwing = math.sin(ticks * 0.13) * 3.5 * ballSitBlend
     local leftSwing = (leftStep * 31 * amount + airStep * 13 * airborne
         + math.sin(ticks * 0.55) * 34 * ballWalk) * crouchScale
     local rightSwing = (rightStep * 31 * amount - airStep * 13 * airborne
@@ -565,12 +573,12 @@ events.RENDER:register(function(delta)
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
     -- Legs also fan outward while the root lies over.
     LeftLeg:setOffsetRot(vec(
-        leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68,
+        leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 + seatedFootSwing,
         0,
         -tumble * 22 - ballSitBlend * 5
     ))
     RightLeg:setOffsetRot(vec(
-        rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68,
+        rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 - seatedFootSwing,
         0,
         tumble * 22 + ballSitBlend * 5
     ))
