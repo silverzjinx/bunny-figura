@@ -111,4 +111,5 @@ end)
 -- BODY MOVEMENT
 --------------------------------------------------
 
-squapi.bounceWalk:new(Pelvis, 0.4)
+-- Shared bounce keeps the body, neck, and head moving together.
+squapi.bounceWalk:new(Root, 0.4)
