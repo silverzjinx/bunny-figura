@@ -350,6 +350,11 @@ events.RENDER:register(function(delta)
         local jumpBounce = jumpAir * ballJumpPower
         local jumpFlip = jumpProgress * 360
 
+        -- Blend between a relaxed seated pose while idle and a taller
+        -- balancing stance while rolling. Jumping always rises into the stand.
+        local ballMoveBlend = clamp(gaitAmount / 0.12, 0, 1)
+        local ballSitBlend = flip * (1 - ballMoveBlend) * (1 - jumpAir)
+
         -- Only a little sprint instability now; regular walking stays steady.
         local sprintBlend = (sprintingOnBall and 1 or 0) * (1 - jumpAir)
         local sprintWobblePitch = math.sin(ticks * 0.72) * 1.5 * sprintBlend
@@ -359,7 +364,8 @@ events.RENDER:register(function(delta)
 
         -- Lift the one-block-tall avatar up from the ball, then land back at
         -- the exact standing height. The ball's anchored position is untouched.
-        local standingHeight = 19 * flip
+        local postureBlend = math.max(ballMoveBlend, jumpAir)
+        local standingHeight = math.lerp(16.5, 20, postureBlend) * flip
         local rootLift = standingHeight + walkBob + jumpBounce * flip
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
@@ -369,7 +375,9 @@ events.RENDER:register(function(delta)
             sprintWobbleRoll * flip
         ))
         -- Roll backward beneath the player's forward-facing stance.
-        jesterBall:setRot(-ticks * 8, 0, 0)
+        -- X rotation rolls the ball backward; yaw aligns that roll axis with
+        -- the player's body direction so it stays opposite the way they're facing.
+        jesterBall:setRot(-ticks * 8, -player:getBodyYaw(delta) + 180, 0)
     elseif tumble > 0 then
         Root:setOffsetPivot(0, 12, 0)
         local lift = math.sin(gestureProgress * math.pi) * 10
@@ -453,7 +461,10 @@ events.RENDER:register(function(delta)
     local leftStep = math.sin(phase)
     local rightStep = math.sin(phase + math.pi)
     local airStep = math.sin(airMotion)
-    local ballWalk = 0.85 * flip * (1 - (ballJumpAge >= 0 and math.sin(clamp(ballJumpAge / ballJumpDuration, 0, 1) * math.pi) or 0))
+    local ballMoveBlend = clamp(gaitAmount / 0.12, 0, 1)
+    local jumpAir = ballJumpAge >= 0 and math.sin(clamp(ballJumpAge / ballJumpDuration, 0, 1) * math.pi) or 0
+    local ballSitBlend = flip * (1 - ballMoveBlend) * (1 - jumpAir)
+    local ballWalk = 0.85 * flip * ballMoveBlend * (1 - jumpAir)
     local leftSwing = (leftStep * 31 * amount + airStep * 13 * airborne
         + math.sin(ticks * 0.55) * 34 * ballWalk) * crouchScale
     local rightSwing = (rightStep * 31 * amount - airStep * 13 * airborne
@@ -519,6 +530,8 @@ events.RENDER:register(function(delta)
     leftArmX = math.lerp(leftArmX, 42, leftShieldPose)
     leftArmY = math.lerp(leftArmY, -5, leftShieldPose)
     leftArmZ = math.lerp(leftArmZ, -9, leftShieldPose)
+    leftArmX = math.lerp(leftArmX, 5, ballSitBlend)
+    leftArmZ = math.lerp(leftArmZ, -14, ballSitBlend)
     LeftArm:setOffsetRot(vec(leftArmX, leftArmY, leftArmZ))
     local rightArmX = -leftStep * armSwing - armLift + rightAttack + swimRight
         + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12
@@ -529,6 +542,8 @@ events.RENDER:register(function(delta)
     rightArmX = math.lerp(rightArmX, 42, rightShieldPose)
     rightArmY = math.lerp(rightArmY, 5, rightShieldPose)
     rightArmZ = math.lerp(rightArmZ, 9, rightShieldPose)
+    rightArmX = math.lerp(rightArmX, 5, ballSitBlend)
+    rightArmZ = math.lerp(rightArmZ, 14, ballSitBlend)
     RightArm:setOffsetRot(vec(rightArmX, rightArmY, rightArmZ))
     LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, 0))
     RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, 0))
@@ -536,8 +551,16 @@ events.RENDER:register(function(delta)
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
     -- Legs also fan outward while the root lies over.
-    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45 + tumble * 22, 0, -tumble * 22))
-    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45 + tumble * 22, 0, tumble * 22))
+    LeftLeg:setOffsetRot(vec(
+        leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68,
+        0,
+        -tumble * 22 - ballSitBlend * 5
+    ))
+    RightLeg:setOffsetRot(vec(
+        rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68,
+        0,
+        tumble * 22 + ballSitBlend * 5
+    ))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
