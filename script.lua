@@ -31,7 +31,7 @@ local jesterBall = Root.JesterBall
 -- This lets the bunny rise above it without dragging the ball into the floor.
 jesterBall:setParentType("Model")
 jesterBall:setOffsetPivot(0, 5, 0)
-jesterBall:setPos(0, 0, 0)
+jesterBall:setPos(0, -1.5, 0)
 jesterBall:setScale(1.3, 1.3, 1.3)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
@@ -309,7 +309,7 @@ events.RENDER:register(function(delta)
         Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
         Root:setOffsetRot(vec(math.sin(ticks * 0.32) * 2, balanceSway, math.sin(ticks * 0.24) * 2.5))
         -- Roll backward beneath the player's forward-facing stance.
-        jesterBall:setRot(-ticks * 8, 0, 0)
+        jesterBall:setRot(ticks * 8, 0, 0)
     elseif tumble > 0 then
         Root:setOffsetPivot(0, 12, 0)
         local lift = math.sin(gestureProgress * math.pi) * 10
