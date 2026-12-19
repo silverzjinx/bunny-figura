@@ -68,23 +68,16 @@ end
 local trickCards = {}
 if cardTexture then
     for i = 1, 3 do
-        local front = Root:newSprite("JesterCardFront" .. i)
-        front:setTexture(cardTexture, 32, 32)
-        front:setDimensions(32, 32)
-        front:setRegion(8, 12)
-        front:setUVPixels((i - 1) * 8, 0)
-        front:setSize(8, 12)
-        front:setVisible(false)
+        local sprite = Root:newSprite("JesterCard" .. i)
+        sprite:setTexture(cardTexture, 32, 32)
+        sprite:setDimensions(32, 32)
+        sprite:setRegion(8, 12)
+        sprite:setUVPixels((i - 1) * 8, 0)
+        sprite:setSize(8, 12)
+        sprite:setLight(15, 15)
+        sprite:setVisible(false)
 
-        local back = Root:newSprite("JesterCardBack" .. i)
-        back:setTexture(cardTexture, 32, 32)
-        back:setDimensions(32, 32)
-        back:setRegion(8, 12)
-        back:setUVPixels((i - 1) * 8, 0)
-        back:setSize(8, 12)
-        back:setVisible(false)
-
-        trickCards[i] = {front = front, back = back}
+        trickCards[i] = sprite
     end
 else
     log("Morrowbells: jester_cards.png could not be found; Card Trick sprites were not created.")
@@ -976,8 +969,8 @@ events.RENDER:register(function(delta, context)
     tossBall(juggleCubeE, 2 / 3, -1, 4)
     tossBall(juggleCubeF, 1 / 3, -1, 4)
 
-    -- New sprite-based card trick: rise from the chest, fan outward,
-    -- hold clearly, then collapse and fade from view.
+    -- New sprite-based card trick: the cards rise at chest height,
+    -- spread into a clear fan, hold, then shrink away.
     local cardProgress = gestureType == 5 and clamp(gestureProgress, 0, 1) or 0
     local cardAppear = clamp(cardProgress / 0.12, 0, 1)
     local cardFan = clamp((cardProgress - 0.12) / 0.22, 0, 1)
@@ -987,24 +980,21 @@ events.RENDER:register(function(delta, context)
         local side = i - 2
         local flutter = math.sin(cardProgress * math.pi * 8 + i * 0.85)
         local bob = math.sin(cardProgress * math.pi * 3 + i * 0.7)
-        local x = math.lerp(side * 0.35, side * 2.25, cardFan)
-        local y = 18.2 + cardAppear * 0.30 + bob * 0.10 + flutter * 0.06
-        local z = -3.15
-        local roll = -side * 15 + flutter * 3
+        local centerX = math.lerp(side * 0.35, side * 2.25, cardFan)
+        local centerY = 18.4 + side * 0.18 + cardAppear * 0.22 + bob * 0.10 + flutter * 0.05
+        local z = -3.25
         local scale = 0.45 * cardAppear * (1 - cardVanish)
         local visible = gestureType == 5 and scale > 0.005
 
-        -- The front plane faces the model's front; the reverse plane lets
-        -- other viewers see the same card from behind as well.
-        card.front:setVisible(visible)
-        card.front:setPos(x, y, z)
-        card.front:setRot(0, 180, roll)
-        card.front:setScale(scale, scale, 1)
-
-        card.back:setVisible(visible)
-        card.back:setPos(x, y, z + 0.06)
-        card.back:setRot(0, 0, roll)
-        card.back:setScale(scale, scale, 1)
+        -- SpriteTask's quad extends from its origin toward negative X/Y.
+        -- Offset by half its scaled size so the position below is its center.
+        local halfWidth = 4 * scale
+        local halfHeight = 6 * scale
+        card:setVisible(visible)
+        card:setPos(centerX + halfWidth, centerY + halfHeight, z)
+        -- SpriteTask's default normal faces -Z, the front of this model.
+        card:setRot(0, 0, -side * 13 + flutter * 2)
+        card:setScale(scale, scale, 1)
     end
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
