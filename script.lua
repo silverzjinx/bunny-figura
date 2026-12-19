@@ -40,10 +40,9 @@ Body:setParentType("Body")
 Root.RightLeg:setParentType("RightLeg")
 Root.LeftLeg:setParentType("LeftLeg")
 
--- Keep the arms attached to fixed shoulder positions on the torso.
--- These are local model coordinates relative to the Torso pivot.
-LeftArm:setPos(-4.03, 7.36, 0)
-RightArm:setPos(4.03, 7.36, 0)
+-- Keep the arm groups at the positions authored in the Blockbench model.
+-- Do not setPos here: their pivots are already correctly placed under Torso.
+-- Also do not setParentType("LeftArm"/"RightArm"), which overrides these pivots.
 
 -- Keep item pivots attached to their matching hands.
 RightArm.Hand_R.RightItemPivot:setParentType("RightItemPivot")
