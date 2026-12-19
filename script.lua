@@ -71,13 +71,13 @@ local rightFlex = {
 
 -- The first segment barely turns; the lower segments curve progressively.
 -- Opposite Z values mirror the bend across the two ears.
-local restBend = {0, 2, 5, 8, 11}
-local strength = {0.25, 0.50, 0.75, 1.00, 1.20}
+local restBend = {0, 5, 11, 18, 26}
+local strength = {0.35, 0.65, 0.90, 1.15, 1.35}
 local leftSpringX, leftSpringZ = {}, {}
 local rightSpringX, rightSpringZ = {}, {}
 
 for i = 1, 5 do
-    leftSpringX[i] = squassets.BERP:new(0.10, 0.72)
+    leftSpringX[i] = squassets.BERP:new(0.18, 0.58)
     leftSpringZ[i] = squassets.BERP:new(0.10, 0.72)
     rightSpringX[i] = squassets.BERP:new(0.10, 0.72)
     rightSpringZ[i] = squassets.BERP:new(0.10, 0.72)
@@ -98,25 +98,25 @@ events.TICK:register(function()
     local vertical = clamp(squassets.verticalVel(), -1.5, 1.5)
 
     -- Movement pushes the ears back; sideways movement makes them sway.
-    moveX = clamp(-forward * 32, -38, 38)
-    moveZ = clamp(sideways * 28, -28, 28)
+    moveX = clamp(-forward * 48, -55, 55)
+    moveZ = clamp(sideways * 38, -42, 42)
 
     -- A stronger vertical response makes jumping and falling visible.
-    jumpTilt = clamp(-vertical * 22, -30, 30)
+    jumpTilt = clamp(-vertical * 32, -42, 42)
     if not player:isOnGround() then
-        jumpTilt = jumpTilt + 7
+        jumpTilt = jumpTilt + 12
     end
 end)
 
 events.RENDER:register(function(delta)
     for i = 1, 5 do
         local phase = ticks * 0.09 - i * 0.42
-        local idle = math.sin(phase) * 2.5
-        local idleSide = math.sin(phase + 0.65) * 1.8
+        local idle = math.sin(phase) * 4.5
+        local idleSide = math.sin(phase + 0.65) * 3.2
         local amount = strength[i]
 
         local leftTargetX = moveX * amount + jumpTilt * amount + idle
-        local rightTargetX = moveX * amount + jumpTilt * amount + math.sin(phase + 0.7) * 2.5
+        local rightTargetX = moveX * amount + jumpTilt * amount + math.sin(phase + 0.7) * 4.5
 
         local leftTargetZ = restBend[i] + moveZ * amount + idleSide
         local rightTargetZ = -restBend[i] - moveZ * amount - idleSide
