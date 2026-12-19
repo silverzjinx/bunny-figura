@@ -51,18 +51,18 @@ squapi.smoothHead:new(
 
 local leftFlex = {
     Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_01,
-    Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_02,
-    Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_03,
-    Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_04,
-    Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_05
+    Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_01.EarFlex_L_02,
+    Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_01.EarFlex_L_02.EarFlex_L_03,
+    Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_01.EarFlex_L_02.EarFlex_L_03.EarFlex_L_04,
+    Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_01.EarFlex_L_02.EarFlex_L_03.EarFlex_L_04.EarFlex_L_05
 }
 
 local rightFlex = {
     Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_01,
-    Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_02,
-    Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_03,
-    Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_04,
-    Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_05
+    Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_01.EarFlex_R_02,
+    Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_01.EarFlex_R_02.EarFlex_R_03,
+    Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_01.EarFlex_R_02.EarFlex_R_03.EarFlex_R_04,
+    Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_01.EarFlex_R_02.EarFlex_R_03.EarFlex_R_04.EarFlex_R_05
 }
 
 local strength = {0.12, 0.18, 0.26, 0.34, 0.42}
