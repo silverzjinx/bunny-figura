@@ -54,6 +54,7 @@ if not cardTexture then
 end
 
 local trickCards = {}
+local cardGlints = {}
 if cardTexture then
     for i = 1, 3 do
         local front = Root:newSprite("JesterCardFront" .. i)
@@ -77,6 +78,20 @@ if cardTexture then
         back:setVisible(false)
 
         trickCards[i] = {front = front, back = back}
+    end
+
+    -- Tiny gold-and-ivory glints use the extra two symbols on the texture sheet.
+    for i = 1, 6 do
+        local glint = Root:newSprite("JesterGlint" .. i)
+        glint:setTexture(cardTexture, 64, 32)
+        glint:setDimensions(64, 32)
+        glint:setRegion(8, 8)
+        glint:setUVPixels(i % 2 == 0 and 56 or 48, 24)
+        glint:setSize(8, 8)
+        glint:setRenderType("CUTOUT")
+        glint:setLight(15, 15)
+        glint:setVisible(false)
+        cardGlints[i] = glint
     end
 else
     log("Morrowbells: model.jester_cards could not be found; Card Trick sprites were not created.")
@@ -1015,14 +1030,14 @@ events.RENDER:register(function(delta, context)
             + (i - 1) * (math.pi * 2 / 3)
         -- Wide horizontal orbit keeps the card rectangles from clipping
         -- through one another while they circle around the chest.
-        local orbitX = math.cos(angle) * 3.0
-        local orbitY = 18.25 + math.sin(angle) * 2.0
+        local orbitX = math.cos(angle) * 4.8
+        local orbitY = 18.25 + math.sin(angle) * 2.7
 
         -- Each card appears from Jinxx's right hand, one after another.
         local spawnStart = (i - 1) * 0.10
         local spawnT = smooth01((cardProgress - spawnStart) / 0.12)
         local handX, handY = 5.0, 14.0
-        local openingX = (i - 2) * 4.55
+        local openingX = (i - 2) * 9.0
         local openingY = 18.25 + (i == 2 and 0.45 or 0)
         local spawnX = math.lerp(handX, openingX, spawnT)
         local spawnY = math.lerp(handY, openingY, spawnT)
@@ -1031,7 +1046,7 @@ events.RENDER:register(function(delta, context)
         -- The three cards circle each other before lining up for the spin.
         local orbitBlend = smooth01((cardProgress - 0.30) / 0.16)
         local slotIndex = switched and shuffledSlots[i] or i
-        local targetSlotX = (slotIndex - 2) * 4.55
+        local targetSlotX = (slotIndex - 2) * 9.0
         local targetSlotY = 18.25 + (slotIndex == 2 and 0.45 or 0)
         local setupBlend = smooth01(switchT / 0.20)
         -- At the halfway point, slotIndex changes while every card back faces
@@ -1053,24 +1068,24 @@ events.RENDER:register(function(delta, context)
         -- During the switch, every card makes a full turn. The fronts vanish
         -- as the backs face the crowd; the positions swap at the halfway point.
         local yaw = cardProgress >= 0.46 and cardProgress <= 0.68
-            and switchT * 360 or 0
-        local roll = (i - 2) * 7 + math.sin(cardProgress * math.pi * 10 + i) * 2.2
+            and switchT * 360 + (i - 2) * 18 or 0
+        local roll = (i - 2) * 12 + math.sin(cardProgress * math.pi * 10 + i) * 4.5
         local scale = 0.20 * spawnT
         if cardProgress >= 0.30 then scale = 0.20 end
 
         -- Reveal phase: settle into a spaced fan. Finish phase: flick them
         -- back into the hand one by one instead of simply vanishing in place.
-        local returnStart = 0.80 + (i - 1) * 0.05
-        local individualReturn = smooth01((cardProgress - returnStart) / 0.10)
+        local returnStart = 0.84 + (i - 1) * 0.04
+        local individualReturn = smooth01((cardProgress - returnStart) / 0.08)
         local finalX = baseX
         local finalY = baseY
-        if cardProgress >= 0.88 then
-            local startX = (slotIndex - 2) * 4.55
+        if cardProgress >= 0.84 then
+            local startX = (slotIndex - 2) * 9.0
             local startY = 18.25 + (slotIndex == 2 and 0.72 or 0)
             finalX = math.lerp(startX, handX, individualReturn)
             finalY = math.lerp(startY, handY, individualReturn)
                 + math.sin(individualReturn * math.pi) * 1.1
-            scale = 0.40 * (1 - individualReturn)
+            scale = 0.20 * (1 - individualReturn)
             yaw = individualReturn * 360
             roll = roll + individualReturn * (i - 2) * 34
         end
@@ -1087,14 +1102,33 @@ events.RENDER:register(function(delta, context)
         local backVisible = visible and backFacing
 
         card.front:setVisible(frontVisible)
-        card.front:setPos(anchorX, anchorY, -3.30)
+        card.front:setPos(anchorX, anchorY, -7.25)
         card.front:setRot(0, yaw, roll)
         card.front:setScale(scale, scale, 1)
 
         card.back:setVisible(backVisible)
-        card.back:setPos(anchorX, anchorY + 0.015, -3.34)
+        card.back:setPos(anchorX, anchorY + 0.015, -7.30)
         card.back:setRot(0, yaw, roll)
         card.back:setScale(scale, scale, 1)
+    end
+
+    -- A little burst of stage magic at the hidden swap and the final reveal.
+    local swapSpark = smooth01((cardProgress - 0.44) / 0.035)
+        * (1 - smooth01((cardProgress - 0.60) / 0.05))
+    local revealSpark = smooth01((cardProgress - 0.68) / 0.035)
+        * (1 - smooth01((cardProgress - 0.86) / 0.06))
+    local sparkleWindow = math.max(swapSpark, revealSpark)
+    for i, glint in ipairs(cardGlints) do
+        local phase = ticks * 0.17 + i * (math.pi * 2 / #cardGlints)
+        local pulse = 0.55 + 0.45 * math.sin(ticks * 0.43 + i * 1.9)
+        local radius = 6.4 + math.sin(phase * 1.7) * 1.2
+        local gx = math.cos(phase) * radius
+        local gy = 18.5 + math.sin(phase) * 3.4
+        local size = (0.045 + pulse * 0.085) * sparkleWindow
+        glint:setVisible(gestureType == 5 and size > 0.004)
+        glint:setPos(gx + 4 * size, gy + 4 * size, -7.65)
+        glint:setRot(0, 0, ticks * (i % 2 == 0 and 3.2 or -3.2))
+        glint:setScale(size, size, 1)
     end
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
@@ -1197,7 +1231,7 @@ events.RENDER:register(function(delta, context)
         + cardTrick * (24 + cardWave * 8)
     local leftArmY = armSway + leftAttackYaw + cardTrick * (6 + cardWave * 4)
     local leftArmZ = leftStep * armRoll + leftAttackRoll - tumble * 72 - flip * 48
-        - cardTrick * (12 - cardWave * 4)
+        - cardTrick * (22 - cardWave * 5)
     -- Raise the shield slightly forward and inward; blend back to normal movement
     -- when it leaves the offhand. Existing emotes still take priority.
     local leftShieldPose = leftShieldBlend * (1 - juggle) * (1 - tumble) * (1 - flip)
@@ -1218,7 +1252,7 @@ events.RENDER:register(function(delta, context)
         + cardTrick * (24 - cardWave * 6)
     local rightArmY = -armSway + rightAttackYaw - cardTrick * (6 + cardWave * 4)
     local rightArmZ = -rightStep * armRoll + rightAttackRoll + tumble * 72 + flip * 48
-        + cardTrick * (12 + cardWave * 4)
+        + cardTrick * (22 + cardWave * 5)
     local rightShieldPose = rightShieldBlend * (1 - juggle) * (1 - tumble) * (1 - flip)
     rightArmX = math.lerp(rightArmX, 42, rightShieldPose)
     rightArmY = math.lerp(rightArmY, 5, rightShieldPose)
