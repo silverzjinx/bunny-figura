@@ -33,7 +33,7 @@ local jesterBall = Root.JesterBall
 jesterBall:setParentType("World")
 jesterBall:setOffsetPivot(0, 5, 0)
 jesterBall:setPos(0, 0, 0)
-jesterBall:setScale(1.6, 1.6, 1.6)
+jesterBall:setScale(1.3, 1.3, 1.3)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
 
@@ -128,6 +128,7 @@ local ballTrickBlend = 0
 local ballJumpAge = -1
 local ballJumpPower = 0
 local ballJumpDuration = 36
+local ballJumpLocked = false
 local ballWasAscending = false
 local rootBasePos = Root:getPos()
 
@@ -218,18 +219,24 @@ events.TICK:register(function()
     -- A rising-velocity edge avoids retriggering throughout the same jump.
     local playerVelocity = player:getVelocity()
     local ascending = not onGround and playerVelocity.y > 0.12
-    if gestureType == 3 and ascending and not ballWasAscending then
+    -- Keep one jump animation active until it has completed AND the player
+    -- has physically landed. This stops repeated sprint-jumps from restarting
+    -- the flip halfway through its previous landing.
+    if ballJumpLocked and ballJumpAge >= ballJumpDuration and onGround then
+        ballJumpAge = -1
+        ballJumpLocked = false
+    end
+
+    if gestureType == 3 and ascending and not ballJumpLocked then
         ballJumpAge = 0
+        ballJumpLocked = true
         -- A very high hop for the one-block avatar, with an even taller sprint jump.
         ballJumpPower = player:isSprinting() and 112 or 96
         ballJumpDuration = player:isSprinting() and 44 or 40
     end
     ballWasAscending = ascending
     if ballJumpAge >= 0 then
-        ballJumpAge = ballJumpAge + 1
-        if ballJumpAge > ballJumpDuration then
-            ballJumpAge = -1
-        end
+        ballJumpAge = math.min(ballJumpAge + 1, ballJumpDuration)
     end
 
     -- Detect shields in either physical hand, accounting for the player's
