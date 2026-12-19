@@ -108,6 +108,7 @@ local tailPitchVelocity = 0
 local tailYawVelocity = 0
 local wasOnGround = false
 local landingAge = -1
+local shieldBlend = 0
 
 -- Action-wheel emotes. These only play when selected by the player.
 -- 1 = bow, 2 = juggle, 3 = bunny hop, 4 = tumble.
@@ -187,6 +188,11 @@ events.TICK:register(function()
 
     local speed = math.sqrt(forward * forward + sideways * sideways)
     local onGround = player:isOnGround()
+
+    -- Ease the left offhand into a blocking pose when a shield is equipped.
+    local offhand = player:getHeldItem(true)
+    local hasShield = offhand:getID() == "minecraft:shield"
+    shieldBlend = math.lerp(shieldBlend, hasShield and 1 or 0, hasShield and 0.28 or 0.22)
 
     -- Tail reacts to starts, stops, jumps, and changes of direction.
     local tailTargetPitch = clamp(-forwardAccel * 28 - verticalAccel * 13, -11, 11)
@@ -427,13 +433,18 @@ events.RENDER:register(function(delta)
     local leftAttackYaw = attacking and (attackLeft and attackYaw or -attackYaw * 0.35) or 0
     local rightAttackYaw = attacking and (not attackLeft and attackYaw or -attackYaw * 0.35) or 0
 
-    LeftArm:setOffsetRot(vec(
-        -rightStep * armSwing - armLift + leftAttack + swimLeft
-            + juggle * (44 + math.sin(ticks * 0.42) * 5) - tumble * 12
-            + flip * (18 + math.sin(gestureProgress * math.pi * 4) * 12),
-        armSway + leftAttackYaw,
-        leftStep * armRoll + leftAttackRoll - tumble * 72 - flip * 48
-    ))
+    local leftArmX = -rightStep * armSwing - armLift + leftAttack + swimLeft
+        + juggle * (44 + math.sin(ticks * 0.42) * 5) - tumble * 12
+        + flip * (18 + math.sin(gestureProgress * math.pi * 4) * 12)
+    local leftArmY = armSway + leftAttackYaw
+    local leftArmZ = leftStep * armRoll + leftAttackRoll - tumble * 72 - flip * 48
+    -- Raise the shield slightly forward and inward; blend back to normal movement
+    -- when it leaves the offhand. Existing emotes still take priority.
+    local shieldPose = shieldBlend * (1 - juggle) * (1 - tumble) * (1 - flip)
+    leftArmX = math.lerp(leftArmX, 42, shieldPose)
+    leftArmY = math.lerp(leftArmY, -5, shieldPose)
+    leftArmZ = math.lerp(leftArmZ, -9, shieldPose)
+    LeftArm:setOffsetRot(vec(leftArmX, leftArmY, leftArmZ))
     RightArm:setOffsetRot(vec(
         -leftStep * armSwing - armLift + rightAttack + swimRight
             + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12
