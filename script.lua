@@ -30,9 +30,10 @@ local trickCardA = Torso.TrickCardA
 local trickCardB = Torso.TrickCardB
 local trickCardC = Torso.TrickCardC
 for _, card in ipairs({trickCardA, trickCardB, trickCardC}) do
-    -- Detach the cards from the torso's transforms so their positions are
-    -- predictable in model space and they cannot be buried inside the jacket.
+    -- Keep the cards in model space, but enlarge them enough to read clearly.
+    -- Their dedicated jester_cards.png texture is embedded in model.bbmodel.
     card:setParentType("Model")
+    card:setScale(1.8, 1.8, 1.0)
     card:setVisible(false)
 end
 
@@ -144,6 +145,7 @@ local ballWasAscending = false
 local ballRollAngle = 0
 local ballMomentum = 0
 local bellSoundsEnabled = false
+local musicTrack = 1
 local bellSoundCooldown = 0
 local lastBellBeat = -1
 local idleStillTicks = 0
@@ -161,6 +163,10 @@ local NoseBridge = Face["Nose bridge"]
 function pings.setBellSounds(state)
     bellSoundsEnabled = state
     bellSoundCooldown = 0
+end
+
+function pings.setMusicTrack(track)
+    musicTrack = math.max(1, math.min(3, math.floor(track)))
 end
 
 function pings.setIdlePawTaps(state)
@@ -254,17 +260,31 @@ events.TICK:register(function()
     local speed = math.sqrt(forward * forward + sideways * sideways)
     local onGround = player:isOnGround()
 
-    -- "Pop Goes the Weasel": play at a steady, slower tempo so the melody
-    -- is recognizable instead of being squeezed into the running stride cycle.
+    -- Selectable short bell themes. The Gravity Falls and Digital Circus
+    -- choices are original melodies with a similar mood, not copied recordings.
     if bellSoundsEnabled and onGround and player:isSprinting() and speed > 0.10 and gestureType ~= 5 then
         if ticks % 7 == 0 then
-            local tune = {
-                0.749, 0.749, 0.841, 0.749, 0.944, 0.841,
-                0.749, 0.749, 0.841, 0.749, 1.000, 0.944,
-                0.749, 0.749, 1.122, 0.944, 0.841, 0.749, 0.841, 0.944,
-                0.749, 0.749, 0.841, 0.749, 0.944, 0.841,
-                0.749, 0.749, 0.841, 0.749, 1.000, 0.944
+            local tunes = {
+                -- Pop Goes the Weasel: bright, bouncy nursery-rhyme phrasing.
+                {
+                    0.749, 0.749, 0.749, 0.749, 0.841, 0.944, 0.841, 0.749,
+                    0.707, 0.749, 0.841, 0.944, 1.000, 0.944, 0.841, 0.749,
+                    0.749, 0.749, 0.841, 0.944, 0.841, 0.749, 0.707, 0.749
+                },
+                -- Gravity Falls-inspired: curious, slightly spooky mystery-box melody.
+                {
+                    0.667, 0.749, 0.841, 1.000, 0.944, 0.841, 0.749, 0.667,
+                    0.749, 0.841, 1.122, 1.000, 0.944, 0.841, 0.749, 0.841,
+                    0.667, 0.749, 0.944, 0.841, 0.749, 0.667, 0.595, 0.667
+                },
+                -- Amazing Digital Circus-inspired: playful, bright, and a little frantic.
+                {
+                    1.000, 1.122, 1.260, 1.122, 1.000, 0.944, 1.000, 1.122,
+                    1.000, 1.260, 1.414, 1.260, 1.122, 1.000, 0.944, 1.000,
+                    1.122, 1.260, 1.414, 1.587, 1.414, 1.260, 1.122, 1.000
+                }
             }
+            local tune = tunes[musicTrack] or tunes[1]
             local note = (math.floor(ticks / 7) % #tune) + 1
             sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
                 0.48, tune[note], false)
@@ -563,8 +583,8 @@ events.RENDER:register(function(delta)
         local roll = (i - 2) * 13 + math.sin(gestureProgress * math.pi * 5 + i) * 5
         local turn = math.sin(gestureProgress * math.pi * 4 + i * 0.75) * 8
         card:setVisible(gestureType == 5 and reveal > 0.01)
-        -- Model-space placement: float the cards just in front of the chest.
-        card:setPos(x, 18.5 + y, -5.8)
+        -- Bring the larger cards forward from the chest so the jacket cannot cover them.
+        card:setPos(x * 1.8, 19.5 + y * 1.8, -9.2)
         card:setRot(0, turn, roll)
     end
 
@@ -794,3 +814,34 @@ emotePage:newAction()
     :item("minecraft:rabbit_foot")
     :toggleItem("minecraft:barrier")
     :setOnToggle(pings.setIdlePawTaps)
+
+-- A separate action-wheel page lets you choose which bell tune plays while sprinting.
+local musicPage = action_wheel:newPage("Morrowbells Music")
+emotePage:newAction()
+    :title("Choose Music")
+    :item("minecraft:jukebox")
+    :onLeftClick(function()
+        action_wheel:setPage(musicPage)
+    end)
+
+local function addMusicChoice(title, item, track)
+    musicPage:newAction()
+        :title(title)
+        :item(item)
+        :onLeftClick(function()
+            pings.setMusicTrack(track)
+        end)
+end
+
+addMusicChoice("Pop Goes the Weasel", "minecraft:rabbit_foot", 1)
+addMusicChoice("Gravity Falls (inspired)", "minecraft:spyglass", 2)
+addMusicChoice("Amazing Digital Circus (inspired)", "minecraft:firework_rocket", 3)
+
+musicPage:newAction()
+    :title("Back to Emotes")
+    :item("minecraft:arrow")
+    :onLeftClick(function()
+        action_wheel:setPage(emotePage)
+    end)
+
+action_wheel:setPage(emotePage)
