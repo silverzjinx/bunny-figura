@@ -361,11 +361,16 @@ events.RENDER:register(function(delta)
     -- Figura exposes the active swing arm and swing timer through the Player API.
     local attacking = player:isSwingingArm()
     local attackPulse = 0
+    local attackRoll = 0
+    local attackYaw = 0
     local attackLeft = false
     if attacking then
         local duration = math.max(player:getSwingDuration(), 1)
         local swingProgress = clamp(player:getSwingTime() / duration, 0, 1)
+        -- A soft, rounded swing arc. Positive X brings the arm forward on this rig.
         attackPulse = math.sin(swingProgress * math.pi)
+        attackRoll = math.sin(swingProgress * math.pi * 2) * 8 * attackPulse
+        attackYaw = math.sin(swingProgress * math.pi * 2) * 5 * attackPulse
         local swingArm = player:getSwingArm()
         local mainIsLeft = player:isLeftHanded()
         attackLeft = (swingArm == "MAIN_HAND" and mainIsLeft)
@@ -376,9 +381,9 @@ events.RENDER:register(function(delta)
     local swimLeft = 0
     local swimRight = 0
     if swimming then
-        local swimPhase = ticks * 0.38
-        swimLeft = math.sin(swimPhase) * 48
-        swimRight = math.sin(swimPhase + math.pi) * 48
+        local swimPhase = ticks * 0.28
+        swimLeft = math.sin(swimPhase) * 38
+        swimRight = math.sin(swimPhase + math.pi) * 38
     end
 
     local armMotion = 1
@@ -386,20 +391,25 @@ events.RENDER:register(function(delta)
     local armRoll = 4.5 * amount * crouchScale * armMotion
     local armSway = math.sin(phase * 0.5) * 1.2 * armMotion
     local armLift = airArmLift * 0.55 * armMotion
-    local leftAttack = attacking and (attackLeft and -78 * attackPulse or 10 * attackPulse) or 0
-    local rightAttack = attacking and (not attackLeft and -78 * attackPulse or 10 * attackPulse) or 0
+    -- The active arm swings forward; the other arm gives a small counter-motion.
+    local leftAttack = attacking and (attackLeft and 70 * attackPulse or -9 * attackPulse) or 0
+    local rightAttack = attacking and (not attackLeft and 70 * attackPulse or -9 * attackPulse) or 0
+    local leftAttackRoll = attacking and (attackLeft and attackRoll or -attackRoll * 0.35) or 0
+    local rightAttackRoll = attacking and (not attackLeft and attackRoll or -attackRoll * 0.35) or 0
+    local leftAttackYaw = attacking and (attackLeft and attackYaw or -attackYaw * 0.35) or 0
+    local rightAttackYaw = attacking and (not attackLeft and attackYaw or -attackYaw * 0.35) or 0
 
     LeftArm:setOffsetRot(vec(
         -rightStep * armSwing - armLift + leftAttack + swimLeft
             + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
-        armSway,
-        leftStep * armRoll + bow * 24 - tumble * 72
+        armSway + leftAttackYaw,
+        leftStep * armRoll + leftAttackRoll + bow * 24 - tumble * 72
     ))
     RightArm:setOffsetRot(vec(
         -leftStep * armSwing - armLift + rightAttack + swimRight
             + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
-        -armSway,
-        -rightStep * armRoll - bow * 24 + tumble * 72
+        -armSway + rightAttackYaw,
+        -rightStep * armRoll + rightAttackRoll - bow * 24 + tumble * 72
     ))
     LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, -bow * 12))
     RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, bow * 12))
