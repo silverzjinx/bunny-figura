@@ -15,6 +15,16 @@ local Torso = Pelvis.Torso
 local Neck = Torso.NeckJoint
 local Head = Root.Head
 
+-- Make the head a real child of the neck so the neck carries it.
+-- These are the model-space pivot differences between NeckJoint and Head.
+Head:moveTo(Neck)
+Head:setPos(0, 0.45, -0.01)
+
+local LeftLeg = Root.LeftLeg
+local RightLeg = Root.RightLeg
+local LeftFoot = LeftLeg.Foot_L
+local RightFoot = RightLeg.Foot_R
+
 --------------------------------------------------
 -- VANILLA PLAYER RIG
 -- Group names now match the visible sides of this model:
@@ -44,7 +54,7 @@ squapi.smoothHead:new(
     {0.08, 0.32, 0.60},
     0.08,
     0.85,
-    true,
+    2,
     false
 )
 
@@ -75,6 +85,11 @@ local ticks = 0
 local moveX = 0
 local moveZ = 0
 
+-- Procedural walking cycle for the legs and feet.
+local gaitPhase = 0
+local gaitAmount = 0
+local gaitSide = 0
+
 local function clamp(value, minimum, maximum)
     return math.max(minimum, math.min(maximum, value))
 end
@@ -88,6 +103,16 @@ events.TICK:register(function()
 
     moveX = clamp(-forward * 24 - vertical * 10, -30, 30)
     moveZ = clamp(sideways * 24, -24, 24)
+
+    local speed = math.sqrt(forward * forward + sideways * sideways)
+    local onGround = player:isOnGround()
+    local targetAmount = onGround and clamp(speed / 0.13, 0, 1) or 0
+    gaitAmount = math.lerp(gaitAmount, targetAmount, 0.25)
+    gaitSide = sideways
+
+    if onGround and speed > 0.003 then
+        gaitPhase = gaitPhase + speed * 2.2
+    end
 end)
 
 events.RENDER:register(function(delta)
@@ -105,6 +130,26 @@ events.RENDER:register(function(delta)
         leftFlex[i]:setRot(leftX, 0, leftZ)
         rightFlex[i]:setRot(rightX, 0, rightZ)
     end
+
+    -- Replace the default Minecraft leg swing with a softer, velocity-based stride.
+    local crouchScale = player:getPose() == "CROUCHING" and 0.55 or 1
+    local leftSwing = math.sin(gaitPhase) * 27 * gaitAmount * crouchScale
+    local rightSwing = math.sin(gaitPhase + math.pi) * 27 * gaitAmount * crouchScale
+    local airBend = player:isOnGround() and 0 or clamp(-squassets.verticalVel() * 18, -8, 18)
+
+    local vanillaLeft = vanilla_model.LEFT_LEG:getOriginRot()
+    local vanillaRight = vanilla_model.RIGHT_LEG:getOriginRot()
+
+    LeftLeg:setOffsetRot(vec(leftSwing + airBend - vanillaLeft[1], -vanillaLeft[2], -vanillaLeft[3]))
+    RightLeg:setOffsetRot(vec(rightSwing + airBend - vanillaRight[1], -vanillaRight[2], -vanillaRight[3]))
+
+    -- The feet lift their toes during the forward swing and relax on landing.
+    local leftToe = -math.max(0, leftSwing) * 0.48 + math.max(0, -leftSwing) * 0.10
+    local rightToe = -math.max(0, rightSwing) * 0.48 + math.max(0, -rightSwing) * 0.10
+    local footRoll = clamp(gaitSide * 7 * gaitAmount, -7, 7)
+
+    LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
+    RightFoot:setOffsetRot(vec(rightToe, 0, -footRoll))
 end)
 
 --------------------------------------------------
