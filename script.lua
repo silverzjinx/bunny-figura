@@ -73,6 +73,13 @@ local strength = {0.39, 0.61, 0.83, 1.05, 1.27}
 local ticks = 0
 local moveX = 0
 local moveZ = 0
+local earX = {0, 0, 0, 0, 0}
+local earZ = {0, 0, 0, 0, 0}
+local earXVelocity = {0, 0, 0, 0, 0}
+local earZVelocity = {0, 0, 0, 0, 0}
+local previousForward = 0
+local previousVertical = 0
+local previousSideways = 0
 
 -- Procedural walking cycle for the legs and feet.
 local gaitPhase = 0
@@ -100,6 +107,25 @@ events.TICK:register(function()
     moveX = clamp(-forward * 27 - vertical * 11, -33, 33)
     moveZ = clamp(sideways * 27, -27, 27)
 
+    -- Acceleration catches starts, stops, jumps, landings, and turns.
+    -- Follow-through increases gradually toward the bell ends.
+    local forwardAccel = clamp(forward - previousForward, -0.45, 0.45)
+    local verticalAccel = clamp(vertical - previousVertical, -0.65, 0.65)
+    local sideAccel = clamp(sideways - previousSideways, -0.45, 0.45)
+    previousForward = forward
+    previousVertical = vertical
+    previousSideways = sideways
+
+    for i = 1, 5 do
+        local weight = 0.45 + i * 0.18
+        local targetX = clamp(-forwardAccel * 24 - verticalAccel * 9, -9, 9) * weight
+        local targetZ = clamp(sideAccel * 22, -8, 8) * weight
+        earXVelocity[i] = (earXVelocity[i] + (targetX - earX[i]) * 0.34) * 0.72
+        earZVelocity[i] = (earZVelocity[i] + (targetZ - earZ[i]) * 0.34) * 0.72
+        earX[i] = clamp(earX[i] + earXVelocity[i], -10, 10)
+        earZ[i] = clamp(earZ[i] + earZVelocity[i], -9, 9)
+    end
+
     local speed = math.sqrt(forward * forward + sideways * sideways)
     local onGround = player:isOnGround()
 
@@ -124,22 +150,12 @@ end)
 
 events.RENDER:register(function(delta)
     for i = 1, 5 do
-        local phase = ticks * 0.085 - i * 0.72
-        -- Each section gets looser toward the bell end, like a soft weighted ear.
-        local tipWeight = 0.65 + i * 0.32
-        local wave = math.sin(phase) * (1.4 + i * 0.62)
-        local wave2 = math.sin(phase + 0.75) * (1.4 + i * 0.62)
-
-        -- Keep the roots calm; give the lower sections more delayed sway.
-        local lag = 0.16 + math.abs(moveX) * 0.012 + math.abs(moveZ) * 0.01
-        local leftX = moveX * strength[i] * 0.30 + wave
-        local leftZ = moveZ * strength[i] * 0.30 + math.sin(phase + 0.4) * lag * 5 * tipWeight
-
-        local rightX = moveX * strength[i] * 0.30 + wave2
-        local rightZ = -moveZ * strength[i] * 0.30 + math.sin(phase + 1.1) * lag * 5 * tipWeight
-
-        leftFlex[i]:setRot(leftX, 0, leftZ)
-        rightFlex[i]:setRot(rightX, 0, rightZ)
+        -- Idle movement stays tiny; the spring supplies the reaction to motion.
+        local phase = ticks * 0.085 - i * 0.55
+        local idle = math.sin(phase) * 0.35
+        local idle2 = math.sin(phase + 0.75) * 0.35
+        leftFlex[i]:setRot(earX[i] + idle, 0, earZ[i])
+        rightFlex[i]:setRot(earX[i] + idle2, 0, -earZ[i])
     end
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
