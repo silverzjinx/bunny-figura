@@ -130,6 +130,7 @@ local ballJumpPower = 0
 local ballJumpDuration = 36
 local ballJumpLocked = false
 local ballWasAscending = false
+local ballRollAngle = 0
 local rootBasePos = Root:getPos()
 
 function pings.playJesterEmote(emote)
@@ -189,6 +190,12 @@ events.TICK:register(function()
     local forward = clamp(squassets.forwardVel(), -1.0, 1.0)
     local vertical = clamp(squassets.verticalVel(), -1.0, 1.0)
     local sideways = clamp(squassets.sideVel(), -1.0, 1.0)
+
+    -- Roll only while travelling along the facing direction. Positive forward
+    -- velocity rolls one way; walking backwards reverses it. At rest it stops.
+    if gestureType == 3 and math.abs(forward) > 0.01 then
+        ballRollAngle = ballRollAngle - forward * 8
+    end
 
     moveX = clamp(-forward * 27 - vertical * 11, -33, 33)
     moveZ = clamp(sideways * 27, -27, 27)
@@ -365,7 +372,7 @@ events.RENDER:register(function(delta)
         -- Lift the one-block-tall avatar up from the ball, then land back at
         -- the exact standing height. The ball's anchored position is untouched.
         local postureBlend = math.max(ballMoveBlend, jumpAir)
-        local standingHeight = math.lerp(16.5, 20, postureBlend) * flip
+        local standingHeight = math.lerp(15.5, 20, postureBlend) * flip
         local rootLift = standingHeight + walkBob + jumpBounce * flip
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
@@ -377,7 +384,7 @@ events.RENDER:register(function(delta)
         -- Roll backward beneath the player's forward-facing stance.
         -- X rotation rolls the ball backward; yaw aligns that roll axis with
         -- the player's body direction so it stays opposite the way they're facing.
-        jesterBall:setRot(-ticks * 8, -player:getBodyYaw(delta) + 180, 0)
+        jesterBall:setRot(ballRollAngle, -player:getBodyYaw(delta) + 180, 0)
     elseif tumble > 0 then
         Root:setOffsetPivot(0, 12, 0)
         local lift = math.sin(gestureProgress * math.pi) * 10
