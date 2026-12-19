@@ -108,10 +108,26 @@ local function isShield(stack)
     return id ~= nil and string.find(id, ":shield", 1, true) ~= nil
 end
 
+local leftShieldState = false
+local rightShieldState = false
+
 events.TICK:register(function()
     local offhand = player:getHeldItem(true)
     local mainhand = player:getHeldItem(false)
 
-    LeftItemPivot:setOffsetRot(0, isShield(offhand) and 180 or 0, 0)
-    RightItemPivot:setOffsetRot(0, isShield(mainhand) and 180 or 0, 0)
+    local leftHasShield = isShield(offhand)
+    local rightHasShield = isShield(mainhand)
+
+    -- Do not touch the pivots for ordinary items. Their
+    -- model-authored rotations are needed for bows,
+    -- crossbows, tools, and other held items.
+    if leftHasShield ~= leftShieldState then
+        LeftItemPivot:setOffsetRot(0, leftHasShield and 180 or 0, 0)
+        leftShieldState = leftHasShield
+    end
+
+    if rightHasShield ~= rightShieldState then
+        RightItemPivot:setOffsetRot(0, rightHasShield and 180 or 0, 0)
+        rightShieldState = rightHasShield
+    end
 end)
