@@ -145,6 +145,8 @@ local bellSoundCooldown = 0
 local lastBellBeat = -1
 local idleStillTicks = 0
 local idleTapSide = 0
+local idleTapNext = 240
+local idleTapStrength = 1
 local rootBasePos = Root:getPos()
 
 local Face = Head["Face sculpt"]
@@ -243,7 +245,9 @@ events.TICK:register(function()
     if bellSoundsEnabled and onGround and player:isSprinting() and speed > 0.10 and gestureType ~= 5 then
         local beat = math.floor(gaitPhase / (math.pi / 2))
         if beat ~= lastBellBeat then
-            local tune = {1.00, 1.26, 1.50, 1.26, 1.12, 1.34, 1.59, 1.34}
+            -- "Pop Goes the Weasel" in a bright, bouncy major-key phrase.
+            local tune = {0.749, 1.000, 1.000, 1.122, 1.260, 1.000, 1.260, 1.122,
+                1.000, 0.944, 0.841, 0.749, 0.841, 0.944, 1.000, 1.122}
             local note = (beat % #tune) + 1
             sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
                 0.38, tune[note], false)
@@ -259,10 +263,13 @@ events.TICK:register(function()
     else
         idleStillTicks = 0
     end
-    if idleStillTicks > 0 and idleStillTicks % 150 == 0 then
+    if idleStillTicks >= idleTapNext then
         idleTapSide = 1 - idleTapSide
+        idleTapStrength = 0.55 + (ticks % 7) * 0.10
+        idleTapNext = idleStillTicks + 190 + (ticks % 190)
         sounds:playSound("block.wooden_pressure_plate.click_on",
-            player:getPos() + vec(0, 0.08, 0), 0.28, 0.72, false)
+            player:getPos() + vec(0, 0.08, 0),
+            0.09 + (ticks % 4) * 0.018, 0.82 + (ticks % 5) * 0.045, false)
     end
 
     -- Detect jumps only while the rolling-ball trick is active.
@@ -408,7 +415,8 @@ events.RENDER:register(function(delta)
     if idleBlend > 0.8 and idleStillTicks > 0 then
         local tapPhase = idleStillTicks % 150
         if tapPhase > 0 and tapPhase < 7 then
-            tapPulse = math.sin((tapPhase / 7) * math.pi) * (idleTapSide == 0 and 1 or -1)
+            tapPulse = math.sin((tapPhase / 7) * math.pi)
+                * (idleTapSide == 0 and 1 or -1) * idleTapStrength
         end
     end
 
@@ -696,8 +704,8 @@ events.RENDER:register(function(delta)
     local leftToe = -math.max(0, leftSwing) * 0.62 + math.max(0, -leftSwing) * 0.16 - tuck
     local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16 - tuck
     local idleFootFidget = math.sin(ticks * 0.041) * 1.15 * idleBlend
-    leftToe = leftToe + idleFootFidget + tapPulse * 5
-    rightToe = rightToe - idleFootFidget * 0.75 - tapPulse * 5
+    leftToe = leftToe + idleFootFidget + tapPulse * 1.4
+    rightToe = rightToe - idleFootFidget * 0.75 - tapPulse * 1.4
     local footRoll = clamp(side * 8 * amount, -8, 8)
 
     LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
