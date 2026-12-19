@@ -258,46 +258,72 @@ events.TICK:register(function()
     local speed = math.sqrt(forward * forward + sideways * sideways)
     local onGround = player:isOnGround()
 
-    -- Selectable short bell themes. The Gravity Falls and Digital Circus
-    -- choices are original melodies with a similar mood, not copied recordings.
+    -- Selectable bell themes. Letter notes are converted to semitone pitch ratios.
+    -- Lowercase notes are the lower octave; uppercase notes are the higher octave.
+    local function bellNotePitch(note)
+        if type(note) == "number" then return note end
+        local letter = note:sub(1, 1):upper()
+        local accidental = note:sub(2)
+        local semitones = {
+            C = -5, ["C#"] = -4, Db = -4, D = -3,
+            ["D#"] = -2, Eb = -2, E = -1, F = 0,
+            ["F#"] = 1, Gb = 1, G = 2, ["G#"] = 3,
+            Ab = 3, A = 4, ["A#"] = 5, Bb = 5, B = 6
+        }
+        local key = letter .. accidental
+        local offset = semitones[key] or semitones[letter] or 0
+        if note:sub(1, 1) == note:sub(1, 1):lower() then
+            offset = offset - 12
+        end
+        return 2 ^ (offset / 12)
+    end
+
     if bellSoundsEnabled and onGround and player:isSprinting() and speed > 0.10 and gestureType ~= 5 then
         if ticks % 7 == 0 then
             local tunes = {
-                -- Pop Goes the Weasel: bright, bouncy nursery-rhyme phrasing.
+                -- Pop Goes the Weasel (existing bell arrangement).
                 {
                     0.749, 0.749, 0.749, 0.749, 0.841, 0.944, 0.841, 0.749,
                     0.707, 0.749, 0.841, 0.944, 1.000, 0.944, 0.841, 0.749,
                     0.749, 0.749, 0.841, 0.944, 0.841, 0.749, 0.707, 0.749
                 },
-                -- Gravity Falls melody from the supplied letter-note arrangement.
-                -- Pitches are mapped relative to F; notes are evenly spaced for now.
+                -- Gravity Falls: supplied intro arpeggios and main melody.
                 {
-                    -- Intro: (F-D-A-D) x2, (F-C-A-C) x2, (E-C#-A-C#) x4
-                    1.000, 0.841, 1.260, 0.841, 1.000, 0.841, 1.260, 0.841,
-                    1.000, 1.498, 1.260, 1.498, 1.000, 1.498, 1.260, 1.498,
-                    0.944, 1.587, 1.260, 1.587, 0.944, 1.587, 1.260, 1.587,
-                    0.944, 1.587, 1.260, 1.587, 0.944, 1.587, 1.260, 1.587,
-                    -- Main melody, parts 1-3 and ending
-                    0.841, 0.944, 1.000, 1.260, 1.122, 1.260, 1.498,
-                    0.841, 0.944, 1.000, 0.944, 1.122, 1.260, 1.122, 1.000,
-                    1.000, 1.000, 1.000, 1.000, 1.260, 1.260, 1.122, 1.000,
-                    1.260, 1.260, 1.260, 1.122, 1.260, 1.122, 1.000,
-                    1.000, 1.000, 1.000, 1.000, 1.260, 1.260, 1.122, 1.000,
-                    1.260, 1.260, 1.260, 1.587, 1.587, 1.587,
-                    1.000, 1.000, 1.000, 1.260, 1.260, 1.122, 1.000,
-                    1.335, 1.335, 1.335, 1.122, 1.498, 1.260, 1.587, 0.841
+                    "F", "D", "A", "D", "F", "D", "A", "D",
+                    "F", "C", "A", "C", "F", "C", "A", "C",
+                    "E", "C#", "A", "C#", "E", "C#", "A", "C#",
+                    "E", "C#", "A", "C#", "E", "C#", "A", "C#",
+                    "D", "E", "F", "A", "G", "A", "C",
+                    "D", "E", "F", "E", "G", "A", "G", "F",
+                    "F", "F", "F", "F", "A", "A", "G", "F",
+                    "A", "A", "A", "G", "A", "G", "F",
+                    "F", "F", "F", "F", "A", "A", "G", "F",
+                    "A", "A", "A", "C#", "C#", "C#",
+                    "F", "F", "F", "A", "A", "G", "F",
+                    "Bb", "Bb", "Bb", "G", "C", "A", "C#", "D"
                 },
-                -- Amazing Digital Circus-inspired: playful, bright, and a little frantic.
+                -- The Amazing Digital Circus: supplied E-flat arrangement.
                 {
-                    1.000, 1.122, 1.260, 1.122, 1.000, 0.944, 1.000, 1.122,
-                    1.000, 1.260, 1.414, 1.260, 1.122, 1.000, 0.944, 1.000,
-                    1.122, 1.260, 1.414, 1.587, 1.414, 1.260, 1.122, 1.000
+                    -- Slow, dramatic intro.
+                    "eb", "g", "bb", "D", "Eb", "D", "bb", "g",
+                    "ab", "c", "eb", "G", "Ab", "G", "eb", "c", "bb",
+                    -- Main theme, Part A.
+                    "eb", "bb", "g", "g", "f",
+                    "eb", "bb", "g", "g", "f", "f#",
+                    "g", "C", "ab", "ab", "g", "f", "eb",
+                    "d", "eb", "f", "g", "ab", "bb", "C", "D",
+                    -- Main theme, Part B.
+                    "Eb", "Bb", "G", "G", "F",
+                    "Eb", "Bb", "G", "G", "F", "F#",
+                    "G", "Eb", "C", "Bb", "Ab", "G", "F",
+                    -- Ending.
+                    "Eb", "D", "C", "Bb", "Ab", "G", "F", "Eb"
                 }
             }
             local tune = tunes[musicTrack] or tunes[1]
             local note = (math.floor(ticks / 7) % #tune) + 1
             sounds:playSound("block.note_block.bell", player:getPos() + vec(0, 1.65, 0),
-                0.48, tune[note], false)
+                0.48, bellNotePitch(tune[note]), false)
         end
     end
 
