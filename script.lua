@@ -357,36 +357,52 @@ events.RENDER:register(function(delta)
         RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
     end
 
-    -- Arms are independent root groups now, so their pose is driven directly.
-    -- Keep a relaxed crouch pose with a small alternating idle motion.
-    if isCrouching then
-        local crouchArmBreath = math.sin(ticks * 0.075) * 1.1
-        local crouchArmSway = math.sin(ticks * 0.045) * 0.9
-        LeftArm:setOffsetRot(vec(-2.5 + crouchArmBreath, crouchArmSway, 1.1 + crouchArmSway))
-        RightArm:setOffsetRot(vec(-2.5 - crouchArmBreath, -crouchArmSway, -1.1 - crouchArmSway))
-        LeftArm.Hand_L:setOffsetRot(vec(-crouchArmBreath * 0.35, 0, -crouchArmSway * 0.5))
-        RightArm.Hand_R:setOffsetRot(vec(crouchArmBreath * 0.35, 0, crouchArmSway * 0.5))
-    else
-        local armMotion = 1
-        local armSwing = 15 * amount * crouchScale * armMotion
-        local armRoll = 4.5 * amount * crouchScale * armMotion
-        local armSway = math.sin(phase * 0.5) * 1.2 * armMotion
-        local armLift = airArmLift * 0.55 * armMotion
-        LeftArm:setOffsetRot(vec(
-            -rightStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
-            armSway,
-            leftStep * armRoll + bow * 24 - tumble * 72
-        ))
-        RightArm:setOffsetRot(vec(
-            -leftStep * armSwing - armLift + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
-            -armSway,
-            -rightStep * armRoll - bow * 24 + tumble * 72
-        ))
-        LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, -bow * 12))
-        RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, bow * 12))
+    -- Arms use one shared animation layer for walking, attacks, swimming, and emotes.
+    -- Figura exposes the active swing arm and swing timer through the Player API.
+    local attacking = player:isSwingingArm()
+    local attackPulse = 0
+    local attackLeft = false
+    if attacking then
+        local duration = math.max(player:getSwingDuration(), 1)
+        local swingProgress = clamp(player:getSwingTime() / duration, 0, 1)
+        attackPulse = math.sin(swingProgress * math.pi)
+        local swingArm = player:getSwingArm()
+        local mainIsLeft = player:isLeftHanded()
+        attackLeft = (swingArm == "MAIN_HAND" and mainIsLeft)
+            or (swingArm == "OFF_HAND" and not mainIsLeft)
     end
 
-    -- Hand rotations are handled together with the arm crouch lock above.
+    local swimming = player:isVisuallySwimming() or player:getPose() == "SPIN_ATTACK"
+    local swimLeft = 0
+    local swimRight = 0
+    if swimming then
+        local swimPhase = ticks * 0.38
+        swimLeft = math.sin(swimPhase) * 48
+        swimRight = math.sin(swimPhase + math.pi) * 48
+    end
+
+    local armMotion = 1
+    local armSwing = 15 * amount * crouchScale * armMotion
+    local armRoll = 4.5 * amount * crouchScale * armMotion
+    local armSway = math.sin(phase * 0.5) * 1.2 * armMotion
+    local armLift = airArmLift * 0.55 * armMotion
+    local leftAttack = attacking and (attackLeft and -78 * attackPulse or 10 * attackPulse) or 0
+    local rightAttack = attacking and (not attackLeft and -78 * attackPulse or 10 * attackPulse) or 0
+
+    LeftArm:setOffsetRot(vec(
+        -rightStep * armSwing - armLift + leftAttack + swimLeft
+            + juggle * (44 + math.sin(ticks * 0.42) * 5) - bow * 68 - tumble * 12,
+        armSway,
+        leftStep * armRoll + bow * 24 - tumble * 72
+    ))
+    RightArm:setOffsetRot(vec(
+        -leftStep * armSwing - armLift + rightAttack + swimRight
+            + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - bow * 68 - tumble * 12,
+        -armSway,
+        -rightStep * armRoll - bow * 24 + tumble * 72
+    ))
+    LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, -bow * 12))
+    RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, bow * 12))
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
