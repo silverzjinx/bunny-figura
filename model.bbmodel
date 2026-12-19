@@ -14001,6 +14001,255 @@
       },
       "type": "mesh",
       "uuid": "b8e1c9a2-8d3f-4a51-b073-6f9c3d2e1a80"
+    },
+    {
+      "name": "TrickCardA_Card",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.25,
+        -2,
+        -0.1
+      ],
+      "to": [
+        1.25,
+        2,
+        0.1
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            8,
+            12
+          ],
+          "texture": 8
+        },
+        "south": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        },
+        "east": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        },
+        "west": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        },
+        "up": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        },
+        "down": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        }
+      },
+      "uuid": "3a22a1b0-12d3-4a56-8f01-000000000011"
+    },
+    {
+      "name": "TrickCardB_Card",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.25,
+        -2,
+        -0.1
+      ],
+      "to": [
+        1.25,
+        2,
+        0.1
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            16,
+            12
+          ],
+          "texture": 8
+        },
+        "south": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        },
+        "east": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        },
+        "west": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        },
+        "up": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        },
+        "down": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        }
+      },
+      "uuid": "3a22a1b0-12d3-4a56-8f01-000000000012"
+    },
+    {
+      "name": "TrickCardC_Card",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.25,
+        -2,
+        -0.1
+      ],
+      "to": [
+        1.25,
+        2,
+        0.1
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            24,
+            12
+          ],
+          "texture": 8
+        },
+        "south": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        },
+        "east": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        },
+        "west": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        },
+        "up": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        },
+        "down": {
+          "uv": [
+            24,
+            0,
+            32,
+            12
+          ],
+          "texture": 8
+        }
+      },
+      "uuid": "3a22a1b0-12d3-4a56-8f01-000000000013"
     }
   ],
   "outliner": [
@@ -14567,6 +14816,81 @@
                             }
                           ]
                         }
+                      ]
+                    },
+                    {
+                      "name": "TrickCardA",
+                      "origin": [
+                        -2.3,
+                        2.2,
+                        -8.4
+                      ],
+                      "rotation": [
+                        0,
+                        0,
+                        0
+                      ],
+                      "color": 0,
+                      "uuid": "3a22a1b0-12d3-4a56-8f01-000000000001",
+                      "export": true,
+                      "mirror_uv": false,
+                      "isOpen": true,
+                      "locked": false,
+                      "visibility": true,
+                      "autouv": 0,
+                      "selected": false,
+                      "children": [
+                        "3a22a1b0-12d3-4a56-8f01-000000000011"
+                      ]
+                    },
+                    {
+                      "name": "TrickCardB",
+                      "origin": [
+                        0,
+                        2.2,
+                        -8.4
+                      ],
+                      "rotation": [
+                        0,
+                        0,
+                        0
+                      ],
+                      "color": 0,
+                      "uuid": "3a22a1b0-12d3-4a56-8f01-000000000002",
+                      "export": true,
+                      "mirror_uv": false,
+                      "isOpen": true,
+                      "locked": false,
+                      "visibility": true,
+                      "autouv": 0,
+                      "selected": false,
+                      "children": [
+                        "3a22a1b0-12d3-4a56-8f01-000000000012"
+                      ]
+                    },
+                    {
+                      "name": "TrickCardC",
+                      "origin": [
+                        2.3,
+                        2.2,
+                        -8.4
+                      ],
+                      "rotation": [
+                        0,
+                        0,
+                        0
+                      ],
+                      "color": 0,
+                      "uuid": "3a22a1b0-12d3-4a56-8f01-000000000003",
+                      "export": true,
+                      "mirror_uv": false,
+                      "isOpen": true,
+                      "locked": false,
+                      "visibility": true,
+                      "autouv": 0,
+                      "selected": false,
+                      "children": [
+                        "3a22a1b0-12d3-4a56-8f01-000000000013"
                       ]
                     }
                   ]
@@ -15180,6 +15504,26 @@
       "uuid": "8e6e3f41-6a31-4fd2-9b8e-7f3e6a9c4b21",
       "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABA0lEQVR4nK2SoQ7CMBCG/y1BYUBhILiR4MgUBo2sIlheYQY3MYdZwhNgl6k9AQIBapmfa5iZAgRqYojlSls6Nc407Xf/5a73W/PJrEaHsF78WqdJgDh8KuBwCZEmAQDAZT72K+9HvPEGsClh4w0UmCYBxostXOaLZACYDPvi7jK/6UAWxeFTQD1MXClQ8hxFFhnFchGX+Sh5jtHUaUYoeQ4AKLIIt1MlZm/rIE0CjKaO2oH+kfoYbdzqvMbzcf0fH9xOFe6PtwKpTZNPiAsfLHc9o5i47hPiNm1ATjL5oI0rPgC+e5aDdm7iti6mPZMQgCKWuVJA/ig6iywSyTqn984++ADw6647UhwZIwAAAABJRU5ErkJggg==",
       "relative_path": "../../../../../../../../Downloads/New folder (3)/bunnybun.png"
+    },
+    {
+      "name": "jester_cards.png",
+      "path": "jester_cards.png",
+      "folder": "",
+      "namespace": "",
+      "id": 8,
+      "group": "",
+      "width": 32,
+      "height": 32,
+      "uv_width": 32,
+      "uv_height": 32,
+      "particle": false,
+      "use_as_default": false,
+      "layers": 1,
+      "visible": true,
+      "mode": "bitmap",
+      "saved": true,
+      "uuid": "d74c2c5d-0f91-4b73-9f0a-8b17c7b5d611",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA7klEQVR4nO2UMQ6CQBREB7NnMN7BjhAKEs5AZWVpwp6AwoKKwoIT"
     }
   ],
   "animations": [
