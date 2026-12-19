@@ -13,7 +13,7 @@ local Body = Root.Body
 local Pelvis = Body.Pelvis
 local Torso = Pelvis.Torso
 local Neck = Torso.NeckJoint
-local Head = Neck.Head
+local Head = Root.Head
 
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
@@ -41,19 +41,12 @@ Root.LeftArm.Hand_L.LeftItemPivot:setParentType("LeftItemPivot")
 Root.LeftArm.Hand_L.LeftItemPivot:setScale(0.8, 0.8, 0.8)
 
 --------------------------------------------------
--- HEAD + NECK
--- Keep the head/neck blend, but also follow the vanilla
--- head position so crouching moves the head into place.
+-- HEAD
+-- Use SquAPI's single-head setup. It attaches the model group
+-- to the vanilla head pivot without shifting the neck itself.
 --------------------------------------------------
 
-squapi.smoothHead:new(
-    {Torso, Neck, Head},
-    {0.08, 0.32, 0.60},
-    0.08,
-    0.85,
-    false,
-    false
-)
+squapi.smoothHead:new({Head}, 1, 0.1, 1, false)
 
 --------------------------------------------------
 -- FLOPPY EAR CHAINS
