@@ -16,8 +16,8 @@ local Head = Root.Head
 
 --------------------------------------------------
 -- VANILLA PLAYER RIG
--- Names are mirrored to Minecraft's actual model sides:
--- negative X = right, positive X = left.
+-- Group names now match the visible sides of this model:
+-- negative X = left, positive X = right.
 --------------------------------------------------
 
 Body:setParentType("Body")
