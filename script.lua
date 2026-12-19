@@ -323,11 +323,20 @@ end)
 
 events.RENDER:register(function(delta)
     local isCrouching = player:getPose() == "CROUCHING"
+    -- General idle fidgets only run while grounded, still, and outside other emotes.
+    local idleBlend = clamp(1 - gaitAmount * 2.5, 0, 1)
+    if not player:isOnGround() or isCrouching or gestureType ~= 0
+        or gestureTimer > 0 or ballTrickBlend > 0.01 then
+        idleBlend = 0
+    end
+
+    local idleEarFidget = (math.sin(ticks * 0.038) * 0.65
+        + math.sin(ticks * 0.015 + 1.7) * 0.35) * idleBlend
     for i = 1, 5 do
-        -- Idle movement stays tiny; the spring supplies the reaction to motion.
+        -- Small staggered ear movement layered under the existing spring physics.
         local phase = ticks * 0.085 - i * 0.55
-        local idle = math.sin(phase) * 0.35
-        local idle2 = math.sin(phase + 0.75) * 0.35
+        local idle = math.sin(phase) * 0.35 + idleEarFidget * (1 - i * 0.08)
+        local idle2 = math.sin(phase + 0.75) * 0.35 + idleEarFidget * (0.75 - i * 0.06)
         leftFlex[i]:setRot(earX[i] + idle, 0, earZ[i])
         rightFlex[i]:setRot(earX[i] + idle2, 0, -earZ[i])
     end
@@ -417,10 +426,13 @@ events.RENDER:register(function(delta)
         Body:setPos(0, 0, 0)
         local ballMomentumLean = -ballMomentum * 8 * flip
         local ballSitShift = math.sin(ticks * 0.075) * 1.1 * ballSitBlend
+        local idleWeightShift = (math.sin(ticks * 0.028) * 0.85
+            + math.sin(ticks * 0.013 + 1.2) * 0.4) * idleBlend
+        local idleShoulderSway = math.sin(ticks * 0.021 + 0.8) * 0.65 * idleBlend
         Pelvis:setOffsetRot(vec(
-            breath + landingPulse * 7 - bow * 68 + ballMomentumLean,
+            breath + landingPulse * 7 - bow * 68 + ballMomentumLean + idleWeightShift,
             0,
-            idleSway + juggle * math.sin(ticks * 0.42) * 2 + ballSitShift
+            idleSway + juggle * math.sin(ticks * 0.42) * 2 + ballSitShift + idleShoulderSway
         ))
     end
 
@@ -553,6 +565,11 @@ events.RENDER:register(function(delta)
     leftArmZ = math.lerp(leftArmZ, -9, leftShieldPose)
     leftArmX = math.lerp(leftArmX, 5, ballSitBlend)
     leftArmZ = math.lerp(leftArmZ, -14, ballSitBlend)
+    local idleArmDrift = math.sin(ticks * 0.034) * 1.5 * idleBlend
+    local idleArmRelax = math.sin(ticks * 0.023 + 1.1) * 0.9 * idleBlend
+    leftArmX = leftArmX + idleArmDrift * (1 - leftShieldBlend)
+    leftArmY = leftArmY + idleArmRelax * (1 - leftShieldBlend)
+    leftArmZ = leftArmZ + idleArmRelax * 0.7 * (1 - leftShieldBlend)
     LeftArm:setOffsetRot(vec(leftArmX, leftArmY, leftArmZ))
     local rightArmX = -leftStep * armSwing - armLift + rightAttack + swimRight
         + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12
@@ -565,6 +582,9 @@ events.RENDER:register(function(delta)
     rightArmZ = math.lerp(rightArmZ, 9, rightShieldPose)
     rightArmX = math.lerp(rightArmX, 5, ballSitBlend)
     rightArmZ = math.lerp(rightArmZ, 14, ballSitBlend)
+    rightArmX = rightArmX - idleArmDrift * 0.8 * (1 - rightShieldBlend)
+    rightArmY = rightArmY - idleArmRelax * 0.55 * (1 - rightShieldBlend)
+    rightArmZ = rightArmZ - idleArmRelax * 0.65 * (1 - rightShieldBlend)
     RightArm:setOffsetRot(vec(rightArmX, rightArmY, rightArmZ))
     LeftArm.Hand_L:setOffsetRot(vec(0, juggle * 90, 0))
     RightArm.Hand_R:setOffsetRot(vec(0, juggle * -90, 0))
@@ -588,6 +608,9 @@ events.RENDER:register(function(delta)
     -- and plant instead of a continuous skating motion.
     local leftToe = -math.max(0, leftSwing) * 0.62 + math.max(0, -leftSwing) * 0.16 - tuck
     local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16 - tuck
+    local idleFootFidget = math.sin(ticks * 0.041) * 1.15 * idleBlend
+    leftToe = leftToe + idleFootFidget
+    rightToe = rightToe - idleFootFidget * 0.75
     local footRoll = clamp(side * 8 * amount, -8, 8)
 
     LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
