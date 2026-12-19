@@ -280,14 +280,15 @@ events.RENDER:register(function(delta)
         Root:setOffsetRot(vec(0, 0, 0))
     end
 
-    -- The Blockbench crouch clip owns the pose while crouching. Clear the
-    -- procedural torso offset so it cannot bend the authored pose a second time.
+    -- Crouch lowers the upper body without pitching the torso backward.
+    -- Keeping the tracked head free lets the player look up without dragging
+    -- the shoulders down through the torso rotation.
     if isCrouching then
-        -- Crouch is handled directly here; no Blockbench crouch clip is used.
-        local crouchBreath = math.sin(ticks * 0.055) * 0.4
-        Torso:setOffsetRot(vec(25 + crouchBreath, 0, idleSway * 0.35))
-        Head:setOffsetRot(vec(10, 0, 0))
+        Body:setPos(0, -1.2, 0)
+        Torso:setOffsetRot(vec(0, 0, idleSway * 0.2))
+        Head:setOffsetRot(vec(0, 0, 0))
     else
+        Body:setPos(0, 0, 0)
         Torso:setOffsetRot(vec(
             breath + landingPulse * 7 - bow * 68,
             0,
