@@ -1013,8 +1013,10 @@ events.RENDER:register(function(delta, context)
         local side = i - 2
         local angle = ((cardProgress - 0.30) / 0.16) * math.pi * 2
             + (i - 1) * (math.pi * 2 / 3)
-        local orbitX = math.cos(angle) * 2.25
-        local orbitY = 18.25 + math.sin(angle) * 1.45
+        -- Wide horizontal orbit keeps the card rectangles from clipping
+        -- through one another while they circle around the chest.
+        local orbitX = math.cos(angle) * 3.0
+        local orbitY = 18.25 + math.sin(angle) * 2.0
 
         -- Each card appears from Jinxx's right hand, one after another.
         local spawnStart = (i - 1) * 0.10
