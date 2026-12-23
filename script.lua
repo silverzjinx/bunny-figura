@@ -1649,8 +1649,8 @@ events.RENDER:register(function(delta, context)
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
     -- Legs also fan outward while the root lies over.
-    LeftLeg:setOffsetPos(vec(0, renderCache.loafPose * 2.0, 0))
-    RightLeg:setOffsetPos(vec(0, renderCache.loafPose * 2.0, 0))
+    LeftLeg:setPos(vec(0, renderCache.loafPose * 2.0, 0))
+    RightLeg:setPos(vec(0, renderCache.loafPose * 2.0, 0))
     LeftLeg:setOffsetRot(vec(
         renderCache.leftSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 + renderCache.seatedFootSwing + renderCache.loafPose * 38,
         0,
