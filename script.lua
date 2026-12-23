@@ -155,50 +155,9 @@ burrowHole:setPos(19, 0.02, 14)
 burrowHole:setVisible(false)
 burrowHole:setScale(0, 0, 1)
 
--- Morrowbells stool built from ItemTasks, using the same rendering path as the visible juggling props.
--- Parent it to the rabbit root so it follows the sitting drop; its local Y offsets compensate for that drop.
-local sitStool = {
-    seatBase = Root:newItem("MorrowbellsSitStoolSeatBase"):setItem("minecraft:dark_oak_planks"):setDisplayMode("GROUND"),
-    cushion = Root:newItem("MorrowbellsSitStoolCushion"):setItem("minecraft:orange_wool"):setDisplayMode("GROUND"),
-    legFrontLeft = Root:newItem("MorrowbellsSitStoolLegFrontLeft"):setItem("minecraft:dark_oak_planks"):setDisplayMode("GROUND"),
-    legFrontRight = Root:newItem("MorrowbellsSitStoolLegFrontRight"):setItem("minecraft:dark_oak_planks"):setDisplayMode("GROUND"),
-    legBackLeft = Root:newItem("MorrowbellsSitStoolLegBackLeft"):setItem("minecraft:dark_oak_planks"):setDisplayMode("GROUND"),
-    legBackRight = Root:newItem("MorrowbellsSitStoolLegBackRight"):setItem("minecraft:dark_oak_planks"):setDisplayMode("GROUND"),
-    brassFrontLeft = Root:newItem("MorrowbellsSitStoolBrassFrontLeft"):setItem("minecraft:gold_block"):setDisplayMode("GROUND"),
-    brassFrontRight = Root:newItem("MorrowbellsSitStoolBrassFrontRight"):setItem("minecraft:gold_block"):setDisplayMode("GROUND"),
-    brassBackLeft = Root:newItem("MorrowbellsSitStoolBrassBackLeft"):setItem("minecraft:gold_block"):setDisplayMode("GROUND"),
-    brassBackRight = Root:newItem("MorrowbellsSitStoolBrassBackRight"):setItem("minecraft:gold_block"):setDisplayMode("GROUND")
-}
-
--- Seat top rests just under the lowered rump; the four legs reach the floor.
-sitStool.seatBase:setPos(0, 12.2, 0)
-sitStool.seatBase:setScale(0.62, 0.06, 0.62)
-sitStool.cushion:setPos(0, 12.65, 0)
-sitStool.cushion:setScale(0.56, 0.035, 0.56)
-
-sitStool.legFrontLeft:setPos(-4.1, 9.22, -4.1)
-sitStool.legFrontRight:setPos(4.1, 9.22, -4.1)
-sitStool.legBackLeft:setPos(-4.1, 9.22, 4.1)
-sitStool.legBackRight:setPos(4.1, 9.22, 4.1)
-sitStool.legFrontLeft:setScale(0.085, 0.34, 0.085)
-sitStool.legFrontRight:setScale(0.085, 0.34, 0.085)
-sitStool.legBackLeft:setScale(0.085, 0.34, 0.085)
-sitStool.legBackRight:setScale(0.085, 0.34, 0.085)
-
--- Little gold foot caps keep the stool tied into the bunny's jester palette.
-sitStool.brassFrontLeft:setPos(-4.1, 6.65, -4.1)
-sitStool.brassFrontRight:setPos(4.1, 6.65, -4.1)
-sitStool.brassBackLeft:setPos(-4.1, 6.65, 4.1)
-sitStool.brassBackRight:setPos(4.1, 6.65, 4.1)
-sitStool.brassFrontLeft:setScale(0.09, 0.025, 0.09)
-sitStool.brassFrontRight:setScale(0.09, 0.025, 0.09)
-sitStool.brassBackLeft:setScale(0.09, 0.025, 0.09)
-sitStool.brassBackRight:setScale(0.09, 0.025, 0.09)
-
-for _, stoolPart in pairs(sitStool) do
-    stoolPart:setLight(15, 15)
-    stoolPart:setVisible(false)
-end
+-- The stool is real Blockbench geometry under Root.SitStool; no item/block props.
+local SitStool = Root.SitStool
+SitStool:setVisible(false)
 
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
@@ -1360,9 +1319,7 @@ events.RENDER:register(function(delta, context)
             and gestureTimer <= 0 and ballTrickBlend <= 0.01 and player:isOnGround() and 1 or 0)
     local showSitStool = sitEnabled and burrowStage == 0
         and not renderCache.isCrouching and player:isOnGround()
-    for _, stoolPart in pairs(sitStool) do
-        stoolPart:setVisible(showSitStool)
-    end
+    SitStool:setVisible(showSitStool)
     -- Reassert visibility every render frame so it cannot remain hidden after reload.
     updateBunnyEars(renderCache.idleBlend, renderCache.ballSitBlend, renderCache.juggle, renderCache.bow, renderCache.tumble, renderCache.flip, renderCache.gestureProgress, renderCache.sitPose)
 
