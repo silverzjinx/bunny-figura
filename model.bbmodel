@@ -14001,6 +14001,846 @@
       },
       "type": "mesh",
       "uuid": "b8e1c9a2-8d3f-4a51-b073-6f9c3d2e1a80"
+    },
+    {
+      "name": "Stool_Seat",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -5.5,
+        12,
+        -5.5
+      ],
+      "to": [
+        5.5,
+        12.9,
+        5.5
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        12.45,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        }
+      },
+      "type": "cube",
+      "uuid": "33431a41-3803-4f54-acad-f6a74d7a53be"
+    },
+    {
+      "name": "Stool_Cushion",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -5,
+        12.9,
+        -5
+      ],
+      "to": [
+        5,
+        13.55,
+        5
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        13.225000000000001,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "80ff17d4-549e-464b-b37e-1059bc79316a"
+    },
+    {
+      "name": "Stool_Leg_FL",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -4.5,
+        6.5,
+        -4.5
+      ],
+      "to": [
+        -3.2,
+        12,
+        -3.2
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        -3.85,
+        9.25,
+        -3.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        }
+      },
+      "type": "cube",
+      "uuid": "32c33bc4-edb0-4687-b41c-3dcf0cdc8bf4"
+    },
+    {
+      "name": "Stool_Leg_FR",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        3.2,
+        6.5,
+        -4.5
+      ],
+      "to": [
+        4.5,
+        12,
+        -3.2
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        3.85,
+        9.25,
+        -3.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        }
+      },
+      "type": "cube",
+      "uuid": "eb3845b0-039f-45e4-9259-95c9d9927897"
+    },
+    {
+      "name": "Stool_Leg_BL",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -4.5,
+        6.5,
+        3.2
+      ],
+      "to": [
+        -3.2,
+        12,
+        4.5
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        -3.85,
+        9.25,
+        3.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        }
+      },
+      "type": "cube",
+      "uuid": "dca8efd0-d52e-4fae-af10-e69f7d8cc7b6"
+    },
+    {
+      "name": "Stool_Leg_BR",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        3.2,
+        6.5,
+        3.2
+      ],
+      "to": [
+        4.5,
+        12,
+        4.5
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        3.85,
+        9.25,
+        3.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 2
+        }
+      },
+      "type": "cube",
+      "uuid": "806be06e-743a-4057-9ee1-65da709b1fe8"
+    },
+    {
+      "name": "Stool_Foot_FL",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -4.65,
+        6.5,
+        -4.65
+      ],
+      "to": [
+        -3.05,
+        6.9,
+        -3.05
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        -3.85,
+        6.7,
+        -3.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        }
+      },
+      "type": "cube",
+      "uuid": "714386ee-f67c-474f-bcdd-ad24ba580da3"
+    },
+    {
+      "name": "Stool_Foot_FR",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        3.05,
+        6.5,
+        -4.65
+      ],
+      "to": [
+        4.65,
+        6.9,
+        -3.05
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        3.85,
+        6.7,
+        -3.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        }
+      },
+      "type": "cube",
+      "uuid": "dd9c5eaf-9a88-4ea9-a890-638816325e1f"
+    },
+    {
+      "name": "Stool_Foot_BL",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -4.65,
+        6.5,
+        3.05
+      ],
+      "to": [
+        -3.05,
+        6.9,
+        4.65
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        -3.85,
+        6.7,
+        3.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        }
+      },
+      "type": "cube",
+      "uuid": "16bdd9c2-7e93-4e2b-ba93-6506ddcc6964"
+    },
+    {
+      "name": "Stool_Foot_BR",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        3.05,
+        6.5,
+        3.05
+      ],
+      "to": [
+        4.65,
+        6.9,
+        4.65
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        3.85,
+        6.7,
+        3.85
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": 1
+        }
+      },
+      "type": "cube",
+      "uuid": "5b1ce9b1-be88-450e-aefa-023cc53adfdb"
     }
   ],
   "outliner": [
@@ -14943,6 +15783,35 @@
           "selected": false,
           "children": [
             "b8e1c9a2-8d3f-4a51-b073-6f9c3d2e1a80"
+          ]
+        },
+        {
+          "name": "SitStool",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "color": 0,
+          "uuid": "362b4351-e6be-4980-a9de-cb36ee591c06",
+          "export": true,
+          "mirror_uv": false,
+          "isOpen": false,
+          "locked": false,
+          "visibility": true,
+          "autouv": 0,
+          "selected": false,
+          "children": [
+            "33431a41-3803-4f54-acad-f6a74d7a53be",
+            "80ff17d4-549e-464b-b37e-1059bc79316a",
+            "32c33bc4-edb0-4687-b41c-3dcf0cdc8bf4",
+            "eb3845b0-039f-45e4-9259-95c9d9927897",
+            "dca8efd0-d52e-4fae-af10-e69f7d8cc7b6",
+            "806be06e-743a-4057-9ee1-65da709b1fe8",
+            "714386ee-f67c-474f-bcdd-ad24ba580da3",
+            "dd9c5eaf-9a88-4ea9-a890-638816325e1f",
+            "16bdd9c2-7e93-4e2b-ba93-6506ddcc6964",
+            "5b1ce9b1-be88-450e-aefa-023cc53adfdb"
           ]
         }
       ]
