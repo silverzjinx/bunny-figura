@@ -527,7 +527,7 @@ local gladiatorsEvents = {
     {96, 65},
     {99, 61},
     {108, 62},
-    {117, 83},
+    {117, 71},
     {120, 60},
     {123, 61},
     {126, 62},
@@ -571,7 +571,7 @@ local gladiatorsEvents = {
     {261, 67},
     {264, 66},
     {267, 64},
-    {270, 83},
+    {270, 71},
     {273, 71},
     {282, 71},
     {285, 71},
@@ -614,7 +614,7 @@ local gladiatorsEvents = {
     {423, 65},
     {426, 61},
     {435, 62},
-    {444, 83},
+    {444, 71},
     {447, 60},
     {450, 61},
     {453, 62},
@@ -1783,7 +1783,7 @@ end
 addMusicChoice("Pop Goes the Weasel", "minecraft:rabbit_foot", 1)
 addMusicChoice("Gravity Falls", "minecraft:spyglass", 2)
 addMusicChoice("Amazing Digital Circus (melody)", "minecraft:firework_rocket", 3)
-addMusicChoice("Entry of the Gladiators", "minecraft:firework_rocket", 4)
+addMusicChoice("Entry of the Gladiators", "minecraft:music_disc_13", 4)
 
 settingsPage:newAction()
     :title("Back to Emotes")
