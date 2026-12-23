@@ -141,7 +141,7 @@ burrowHole:setSize(32, 16)
 burrowHole:setRenderType("TRANSLUCENT")
 burrowHole:setLight(15, 15)
 burrowHole:setRot(90, 0, 0)
-burrowHole:setPos(2, 0.12, -2)
+burrowHole:setPos(4, 0.12, -4)
 burrowHole:setVisible(false)
 burrowHole:setScale(0, 0, 1)
 
@@ -645,8 +645,8 @@ local burrowEnabled = false
 local burrowStage = 0
 local burrowAge = 0
 local burrowBlend = 0
-local loafEnabled = false
-local loafBlend = 0
+local sitEnabled = false
+local sitBlend = 0
 local floatingCardsEnabled = false
 local rootBasePos = Root:getPos()
 
@@ -698,8 +698,8 @@ function pings.setBurrow(state)
     end
 end
 
-function pings.setLoaf(state)
-    loafEnabled = state
+function pings.setSit(state)
+    sitEnabled = state
 end
 
 function pings.setFloatingCards(state)
@@ -1113,7 +1113,7 @@ end)
 
 local renderCache = {}
 
--- Keep the loaf arm blend numeric even if a pose value is missing or malformed.
+-- Keep the sit arm blend numeric even if a pose value is missing or malformed.
 local function blendNumeric(fromValue, targetValue, amountValue)
     local from = tonumber(fromValue) or 0
     local target = tonumber(targetValue) or 0
@@ -1147,7 +1147,7 @@ local function renderFloatingCard(card, i)
 end
 
 -- Keep all ear spring and expression locals out of the high-local-count RENDER callback.
-local function updateBunnyEars(idleBlend, ballSitBlend, juggle, bow, tumble, flip, gestureProgress, loafPose)
+local function updateBunnyEars(idleBlend, ballSitBlend, juggle, bow, tumble, flip, gestureProgress, sitPose)
     local idleEarFidget = (math.sin(ticks * 0.038) * 0.65
         + math.sin(ticks * 0.015 + 1.7) * 0.35) * idleBlend
         + math.sin(ticks * 0.24) * 1.15 * burrowBlend
@@ -1171,15 +1171,15 @@ local function updateBunnyEars(idleBlend, ballSitBlend, juggle, bow, tumble, fli
 
     leftFlex[1]:setOffsetRot(vec(
         leftEarX[1] + leftEarIdle + juggle * 2 - bow * 1.5 + tumble * 2
-            + flip * math.sin(gestureProgress * math.pi * 4) * 13 + leftSitTwitch + loafPose * 4,
+            + flip * math.sin(gestureProgress * math.pi * 4) * 13 + leftSitTwitch + sitPose * 4,
         0,
-        leftEarZ[1] - juggle * 3 - flip * 10 - leftSitTwitch * 0.55 - loafPose * 2
+        leftEarZ[1] - juggle * 3 - flip * 10 - leftSitTwitch * 0.55 - sitPose * 2
     ))
     rightFlex[1]:setOffsetRot(vec(
         rightEarX[1] + rightEarIdle + juggle * 2 - bow * 1.5 + tumble * 2
-            - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13 + rightSitTwitch + loafPose * 4,
+            - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13 + rightSitTwitch + sitPose * 4,
         0,
-        rightEarZ[1] + juggle * 3 + flip * 10 + rightSitTwitch * 0.55 + loafPose * 2
+        rightEarZ[1] + juggle * 3 + flip * 10 + rightSitTwitch * 0.55 + sitPose * 2
     ))
 end
 
@@ -1209,34 +1209,45 @@ events.RENDER:register(function(delta, context)
     -- the avatar itself jumps and then disappears into it.
     renderCache.burrowOffset = 0
     renderCache.burrowHoleScale = 0
+    renderCache.burrowStretch = 0
+    renderCache.burrowTilt = 0
     if burrowStage == 1 then
         renderCache.burrowProgress = clamp(burrowAge / 8, 0, 1)
-        renderCache.burrowOffset = math.sin(renderCache.burrowProgress * math.pi * 0.5) * 18
+        renderCache.burrowOffset = math.sin(renderCache.burrowProgress * math.pi * 0.5) * 26
+            + math.sin(renderCache.burrowProgress * math.pi) * 3
+        renderCache.burrowStretch = math.sin(renderCache.burrowProgress * math.pi) * 0.10
+        renderCache.burrowTilt = -math.sin(renderCache.burrowProgress * math.pi) * 6
         renderCache.burrowHoleScale = renderCache.burrowProgress * 0.20
         burrowBlend = 0
     elseif burrowStage == 2 then
         renderCache.burrowProgress = clamp(burrowAge / 10, 0, 1)
-        renderCache.burrowOffset = math.lerp(18, -42, renderCache.burrowProgress * renderCache.burrowProgress)
+        renderCache.burrowOffset = math.lerp(26, -42, renderCache.burrowProgress * renderCache.burrowProgress)
+        renderCache.burrowStretch = -math.sin(renderCache.burrowProgress * math.pi) * 0.065
+        renderCache.burrowTilt = -6 - renderCache.burrowProgress * 18
         renderCache.burrowHoleScale = 0.20 + renderCache.burrowProgress * 0.80
         burrowBlend = renderCache.burrowProgress
     elseif burrowStage == 3 then
         renderCache.burrowOffset = -42
+        renderCache.burrowStretch = 0
+        renderCache.burrowTilt = 0
         renderCache.burrowHoleScale = 1
         burrowBlend = 1
     elseif burrowStage == 4 then
         renderCache.burrowProgress = clamp(burrowAge / 10, 0, 1)
         renderCache.burrowOffset = -42 * (1 - renderCache.burrowProgress)
             + math.sin(renderCache.burrowProgress * math.pi) * 8
+        renderCache.burrowStretch = math.sin(renderCache.burrowProgress * math.pi) * 0.07
+        renderCache.burrowTilt = -math.sin(renderCache.burrowProgress * math.pi) * 4
         renderCache.burrowHoleScale = 1 - renderCache.burrowProgress
         burrowBlend = 1 - renderCache.burrowProgress
     else
         burrowBlend = 0
     end
     burrowHole:setVisible(renderCache.burrowHoleScale > 0.01)
-    burrowHole:setScale(renderCache.burrowHoleScale * 1.12, renderCache.burrowHoleScale * 1.12, 1)
-    burrowHole:setPos(2, 0.12, -2)
+    burrowHole:setScale(renderCache.burrowHoleScale * 1.18, renderCache.burrowHoleScale * 1.18, 1)
+    burrowHole:setPos(4, 0.12, -4)
 
-    loafBlend = math.lerp(loafBlend, loafEnabled and 1 or 0, 0.16)
+    sitBlend = math.lerp(sitBlend, sitEnabled and 1 or 0, 0.16)
 
     -- General idle fidgets only run while grounded, still, and outside other emotes.
     renderCache.idleBlend = clamp(1 - gaitAmount * 2.5, 0, 1)
@@ -1244,6 +1255,7 @@ events.RENDER:register(function(delta, context)
         or gestureTimer > 0 or ballTrickBlend > 0.01 then
         renderCache.idleBlend = 0
     end
+    if sitEnabled then renderCache.idleBlend = renderCache.idleBlend * (1 - sitBlend) end
 
     -- Gentle breathing, idle sway, and a little landing bounce.
     renderCache.breath = math.sin(ticks * 0.055) * 0.45
@@ -1284,10 +1296,11 @@ events.RENDER:register(function(delta, context)
     renderCache.ballMountHop = math.sin(renderCache.flip * math.pi) * 2.4
     -- Flop down quickly, then stay sprawled until the timed emote ends.
     renderCache.tumble = gestureType == 4 and math.min(1, renderCache.gestureProgress * 4) or 0
-    renderCache.loafPose = loafBlend * (1 - burrowBlend)
-        * (1 - clamp(gaitAmount / 0.14, 0, 1)) * (1 - jumpBlend)
-        * (burrowStage == 0 and not renderCache.isCrouching and 1 or 0)
-    updateBunnyEars(renderCache.idleBlend, renderCache.ballSitBlend, renderCache.juggle, renderCache.bow, renderCache.tumble, renderCache.flip, renderCache.gestureProgress, renderCache.loafPose)
+    renderCache.sitPose = sitBlend * (1 - burrowBlend)
+        * (1 - clamp(gaitAmount / 0.12, 0, 1)) * (1 - jumpBlend)
+        * (burrowStage == 0 and not renderCache.isCrouching and gestureType == 0
+            and gestureTimer <= 0 and ballTrickBlend <= 0.01 and player:isOnGround() and 1 or 0)
+    updateBunnyEars(renderCache.idleBlend, renderCache.ballSitBlend, renderCache.juggle, renderCache.bow, renderCache.tumble, renderCache.flip, renderCache.gestureProgress, renderCache.sitPose)
 
     -- Ball Trick stays active until its action-wheel toggle is clicked again.
     -- The avatar eases onto the ball and smoothly returns to the ground when disabled.
@@ -1341,15 +1354,15 @@ events.RENDER:register(function(delta, context)
         -- Only the visual avatar dives; the Minecraft hitbox stays unchanged.
         Root:setPos(
             rootBasePos[1],
-            rootBasePos[2] + renderCache.burrowOffset - renderCache.loafPose * 3.0,
+            rootBasePos[2] + renderCache.burrowOffset - renderCache.sitPose * 2.8,
             rootBasePos[3]
         )
         Root:setOffsetRot(vec(
-            math.sin(ticks * 0.16) * 1.2 * burrowBlend - renderCache.loafPose * 4,
-            math.sin(ticks * 0.12) * 1.1 * burrowBlend,
-            math.sin(ticks * 0.13) * 1.8 * burrowBlend
+            renderCache.burrowTilt + math.sin(ticks * 0.16) * 1.2 * burrowBlend - renderCache.sitPose * 2.5,
+            math.sin(ticks * 0.12) * 1.1 * burrowBlend + math.sin(ticks * 0.045) * 0.9 * renderCache.sitPose,
+            math.sin(ticks * 0.13) * 1.8 * burrowBlend + math.sin(ticks * 0.075) * 2.0 * renderCache.sitPose
         ))
-        Root:setScale(1, 1 - renderCache.loafPose * 0.22, 1)
+        Root:setScale(1 - renderCache.burrowStretch * 0.25, 1 + renderCache.burrowStretch - renderCache.sitPose * 0.04, 1 - renderCache.burrowStretch * 0.25)
     end
 
     -- Rotate the pelvis so its child torso AND shoulder/arm anchors move together.
@@ -1365,9 +1378,9 @@ events.RENDER:register(function(delta, context)
             + math.sin(ticks * 0.013 + 1.2) * 0.4) * renderCache.idleBlend
         renderCache.idleShoulderSway = math.sin(ticks * 0.021 + 0.8) * 0.65 * renderCache.idleBlend
         Pelvis:setOffsetRot(vec(
-            renderCache.breath + renderCache.landingPulse * 7 - renderCache.bow * 68 + renderCache.ballMomentumLean + renderCache.idleWeightShift - renderCache.loafPose * 3,
+            renderCache.breath + renderCache.landingPulse * 7 - renderCache.bow * 68 + renderCache.ballMomentumLean + renderCache.idleWeightShift - renderCache.sitPose * 4,
             0,
-            renderCache.idleSway + renderCache.juggle * math.sin(ticks * 0.42) * 2 + renderCache.ballSitShift + renderCache.idleShoulderSway + renderCache.loafPose * 0.5
+            renderCache.idleSway + renderCache.juggle * math.sin(ticks * 0.42) * 2 + renderCache.ballSitShift + renderCache.idleShoulderSway
         ))
     end
 
@@ -1540,7 +1553,7 @@ events.RENDER:register(function(delta, context)
     renderCache.tailFlick = math.sin(ticks * 0.11) * (1 - gaitAmount) * 4
     renderCache.ballTailSway = math.sin(ticks * 0.09) * 5 * renderCache.ballSitBlend
     renderCache.ballTailFlick = math.sin(ticks * 0.18 + 0.7) * 3 * renderCache.ballSitBlend
-    Tail:setOffsetRot(vec(tailPitch + renderCache.tailWalk + renderCache.landingPulse * 9 + renderCache.loafPose * 4,
+    Tail:setOffsetRot(vec(tailPitch + renderCache.tailWalk + renderCache.landingPulse * 9 + renderCache.sitPose * 1.5,
         tailYaw + renderCache.tailIdle + renderCache.ballTailSway, tailYaw * 0.45 + renderCache.tailFlick + renderCache.ballTailFlick))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
@@ -1634,8 +1647,8 @@ events.RENDER:register(function(delta, context)
     renderCache.leftArmX = renderCache.leftArmX + renderCache.idleArmDrift * (1 - leftShieldBlend)
     renderCache.leftArmY = renderCache.leftArmY + renderCache.idleArmRelax * (1 - leftShieldBlend)
     renderCache.leftArmZ = renderCache.leftArmZ + renderCache.idleArmRelax * 0.7 * (1 - leftShieldBlend)
-    renderCache.leftArmX = blendNumeric(renderCache.leftArmX, 24, renderCache.loafPose)
-    renderCache.leftArmZ = blendNumeric(renderCache.leftArmZ, -4, renderCache.loafPose)
+    renderCache.leftArmX = blendNumeric(renderCache.leftArmX, 16, renderCache.sitPose)
+    renderCache.leftArmZ = blendNumeric(renderCache.leftArmZ, -2, renderCache.sitPose)
     LeftArm:setOffsetRot(vec(renderCache.leftArmX, renderCache.leftArmY, renderCache.leftArmZ))
     renderCache.rightArmX = -renderCache.leftStep * renderCache.armSwing - renderCache.armLift + renderCache.rightAttack + renderCache.swimRight
         + renderCache.juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - renderCache.tumble * 12
@@ -1653,8 +1666,8 @@ events.RENDER:register(function(delta, context)
     renderCache.rightArmX = renderCache.rightArmX - renderCache.idleArmDrift * 0.8 * (1 - rightShieldBlend)
     renderCache.rightArmY = renderCache.rightArmY - renderCache.idleArmRelax * 0.55 * (1 - rightShieldBlend)
     renderCache.rightArmZ = renderCache.rightArmZ - renderCache.idleArmRelax * 0.65 * (1 - rightShieldBlend)
-    renderCache.rightArmX = blendNumeric(renderCache.rightArmX, 24, renderCache.loafPose)
-    renderCache.rightArmZ = blendNumeric(renderCache.rightArmZ, 4, renderCache.loafPose)
+    renderCache.rightArmX = blendNumeric(renderCache.rightArmX, 16, renderCache.sitPose)
+    renderCache.rightArmZ = blendNumeric(renderCache.rightArmZ, 2, renderCache.sitPose)
     RightArm:setOffsetRot(vec(renderCache.rightArmX, renderCache.rightArmY, renderCache.rightArmZ))
     LeftArm.Hand_L:setOffsetRot(vec(renderCache.cardTrick * (16 + renderCache.cardWave * 7), renderCache.juggle * 90, -renderCache.cardTrick * 10))
     RightArm.Hand_R:setOffsetRot(vec(renderCache.cardTrick * (16 - renderCache.cardWave * 7), renderCache.juggle * -90, renderCache.cardTrick * 10))
@@ -1662,17 +1675,17 @@ events.RENDER:register(function(delta, context)
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
     -- Legs also fan outward while the root lies over.
-    LeftLeg:setPos(vec(0, renderCache.loafPose * 1.0, 0))
-    RightLeg:setPos(vec(0, renderCache.loafPose * 1.0, 0))
+    LeftLeg:setPos(vec(0, renderCache.sitPose * 0.6, 0))
+    RightLeg:setPos(vec(0, renderCache.sitPose * 0.6, 0))
     LeftLeg:setOffsetRot(vec(
-        renderCache.leftSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 + renderCache.seatedFootSwing + renderCache.loafPose * 20,
+        renderCache.leftSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 + renderCache.seatedFootSwing + renderCache.sitPose * 64,
         0,
-        -renderCache.tumble * 22 - renderCache.ballSitBlend * 5 - renderCache.loafPose * 1.5
+        -renderCache.tumble * 22 - renderCache.ballSitBlend * 5 - renderCache.sitPose * 1.5
     ))
     RightLeg:setOffsetRot(vec(
-        renderCache.rightSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 - renderCache.seatedFootSwing + renderCache.loafPose * 20,
+        renderCache.rightSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 - renderCache.seatedFootSwing + renderCache.sitPose * 64,
         0,
-        renderCache.tumble * 22 + renderCache.ballSitBlend * 5 + renderCache.loafPose * 1.5
+        renderCache.tumble * 22 + renderCache.ballSitBlend * 5 + renderCache.sitPose * 1.5
     ))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
@@ -1681,8 +1694,8 @@ events.RENDER:register(function(delta, context)
     renderCache.leftToe = -math.max(0, renderCache.leftSwing) * 0.62 + math.max(0, -renderCache.leftSwing) * 0.16 - renderCache.tuck
     renderCache.rightToe = -math.max(0, renderCache.rightSwing) * 0.62 + math.max(0, -renderCache.rightSwing) * 0.16 - renderCache.tuck
     renderCache.idleFootFidget = math.sin(ticks * 0.041) * 1.15 * renderCache.idleBlend
-    renderCache.leftToe = renderCache.leftToe + renderCache.idleFootFidget + renderCache.tapPulse * 2.6 - renderCache.loafPose * 10
-    renderCache.rightToe = renderCache.rightToe - renderCache.idleFootFidget * 0.75 - renderCache.tapPulse * 2.6 - renderCache.loafPose * 10
+    renderCache.leftToe = renderCache.leftToe + renderCache.idleFootFidget + renderCache.tapPulse * 2.6 - renderCache.sitPose * 8
+    renderCache.rightToe = renderCache.rightToe - renderCache.idleFootFidget * 0.75 - renderCache.tapPulse * 2.6 - renderCache.sitPose * 8
     renderCache.footRoll = clamp(renderCache.side * 8 * renderCache.amount, -8, 8)
 
     LeftFoot:setOffsetRot(vec(renderCache.leftToe, 0, renderCache.footRoll))
@@ -1749,11 +1762,11 @@ modesPage:newAction()
     :setOnToggle(pings.setBurrow)
 
 modesPage:newAction()
-    :title("Loaf: Off")
-    :toggleTitle("Loaf: On")
+    :title("Sit: Off")
+    :toggleTitle("Sit: On")
     :item("minecraft:rabbit_foot")
-    :toggleItem("minecraft:bread")
-    :setOnToggle(pings.setLoaf)
+    :toggleItem("minecraft:carrot")
+    :setOnToggle(pings.setSit)
 
 modesPage:newAction()
     :title("Floating Cards: Off")
