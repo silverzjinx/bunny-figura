@@ -9,6 +9,16 @@ local squapi = require("SquAPI")
 local squassets = require("SquAssets")
 
 local Root = models.model.Morrowbells
+
+-- Reset every Blockbench model part to its native 1:1 scale before applying
+-- the few intentional prop/item scales later in this script.
+local function resetMorrowbellsPartScales(part)
+    part:setScale(1, 1, 1)
+    for _, child in ipairs(part:getChildren()) do
+        resetMorrowbellsPartScales(child)
+    end
+end
+resetMorrowbellsPartScales(Root)
 local Body = Root.Body
 local Pelvis = Body.Pelvis
 local Torso = Pelvis.Torso
