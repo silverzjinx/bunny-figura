@@ -145,6 +145,50 @@ burrowHole:setPos(19, 0.02, 14)
 burrowHole:setVisible(false)
 burrowHole:setScale(0, 0, 1)
 
+-- Small Morrowbells jester stool: dark wood, orange cushion, and brass collars.
+-- Kept on the avatar's model root so it stays on the floor while the rabbit sits.
+local sitStool = {
+    seatBase = models.model:newBlock("MorrowbellsSitStoolSeatBase"):setBlock("minecraft:dark_oak_planks"),
+    cushion = models.model:newBlock("MorrowbellsSitStoolCushion"):setBlock("minecraft:orange_wool"),
+    legFrontLeft = models.model:newBlock("MorrowbellsSitStoolLegFrontLeft"):setBlock("minecraft:dark_oak_planks"),
+    legFrontRight = models.model:newBlock("MorrowbellsSitStoolLegFrontRight"):setBlock("minecraft:dark_oak_planks"),
+    legBackLeft = models.model:newBlock("MorrowbellsSitStoolLegBackLeft"):setBlock("minecraft:dark_oak_planks"),
+    legBackRight = models.model:newBlock("MorrowbellsSitStoolLegBackRight"):setBlock("minecraft:dark_oak_planks"),
+    brassFrontLeft = models.model:newBlock("MorrowbellsSitStoolBrassFrontLeft"):setBlock("minecraft:gold_block"),
+    brassFrontRight = models.model:newBlock("MorrowbellsSitStoolBrassFrontRight"):setBlock("minecraft:gold_block"),
+    brassBackLeft = models.model:newBlock("MorrowbellsSitStoolBrassBackLeft"):setBlock("minecraft:gold_block"),
+    brassBackRight = models.model:newBlock("MorrowbellsSitStoolBrassBackRight"):setBlock("minecraft:gold_block")
+}
+
+-- The seat sits just below the lowered pelvis; the legs reach down close to floor level.
+sitStool.seatBase:setPos(0, 5.65, 0)
+sitStool.seatBase:setScale(0.42, 0.055, 0.42)
+sitStool.cushion:setPos(0, 6.12, 0)
+sitStool.cushion:setScale(0.38, 0.035, 0.38)
+
+sitStool.legFrontLeft:setPos(-2.6, 2.8, -2.6)
+sitStool.legFrontRight:setPos(2.6, 2.8, -2.6)
+sitStool.legBackLeft:setPos(-2.6, 2.8, 2.6)
+sitStool.legBackRight:setPos(2.6, 2.8, 2.6)
+sitStool.legFrontLeft:setScale(0.06, 0.35, 0.06)
+sitStool.legFrontRight:setScale(0.06, 0.35, 0.06)
+sitStool.legBackLeft:setScale(0.06, 0.35, 0.06)
+sitStool.legBackRight:setScale(0.06, 0.35, 0.06)
+
+-- Small brass collars make it feel like a tiny circus prop, not a plain block stool.
+sitStool.brassFrontLeft:setPos(-2.6, 4.95, -2.6)
+sitStool.brassFrontRight:setPos(2.6, 4.95, -2.6)
+sitStool.brassBackLeft:setPos(-2.6, 4.95, 2.6)
+sitStool.brassBackRight:setPos(2.6, 4.95, 2.6)
+sitStool.brassFrontLeft:setScale(0.065, 0.025, 0.065)
+sitStool.brassFrontRight:setScale(0.065, 0.025, 0.065)
+sitStool.brassBackLeft:setScale(0.065, 0.025, 0.065)
+sitStool.brassBackRight:setScale(0.065, 0.025, 0.065)
+
+for _, stoolPart in pairs(sitStool) do
+    stoolPart:setVisible(false)
+end
+
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
 local LeftFoot = LeftLeg.Foot_L
@@ -1303,6 +1347,17 @@ events.RENDER:register(function(delta, context)
         * (1 - clamp(gaitAmount / 0.12, 0, 1)) * (1 - jumpBlend)
         * (burrowStage == 0 and not renderCache.isCrouching and gestureType == 0
             and gestureTimer <= 0 and ballTrickBlend <= 0.01 and player:isOnGround() and 1 or 0)
+    local showSitStool = renderCache.sitPose > 0.02
+    sitStool.seatBase:setVisible(showSitStool)
+    sitStool.cushion:setVisible(showSitStool)
+    sitStool.legFrontLeft:setVisible(showSitStool)
+    sitStool.legFrontRight:setVisible(showSitStool)
+    sitStool.legBackLeft:setVisible(showSitStool)
+    sitStool.legBackRight:setVisible(showSitStool)
+    sitStool.brassFrontLeft:setVisible(showSitStool)
+    sitStool.brassFrontRight:setVisible(showSitStool)
+    sitStool.brassBackLeft:setVisible(showSitStool)
+    sitStool.brassBackRight:setVisible(showSitStool)
     updateBunnyEars(renderCache.idleBlend, renderCache.ballSitBlend, renderCache.juggle, renderCache.bow, renderCache.tumble, renderCache.flip, renderCache.gestureProgress, renderCache.sitPose)
 
     -- Ball Trick stays active until its action-wheel toggle is clicked again.
@@ -1698,9 +1753,9 @@ events.RENDER:register(function(delta, context)
     renderCache.rightToe = -math.max(0, renderCache.rightSwing) * 0.62 + math.max(0, -renderCache.rightSwing) * 0.16 - renderCache.tuck
     renderCache.idleFootFidget = math.sin(ticks * 0.041) * 1.15 * renderCache.idleBlend
     renderCache.leftToe = renderCache.leftToe + renderCache.idleFootFidget + renderCache.tapPulse * 2.6 - renderCache.sitPose * 8
-    renderCache.leftToe = blendNumeric(renderCache.leftToe, -75, renderCache.sitPose)
+    renderCache.leftToe = blendNumeric(renderCache.leftToe, -30, renderCache.sitPose)
     renderCache.rightToe = renderCache.rightToe - renderCache.idleFootFidget * 0.75 - renderCache.tapPulse * 2.6 - renderCache.sitPose * 8
-    renderCache.rightToe = blendNumeric(renderCache.rightToe, -75, renderCache.sitPose)
+    renderCache.rightToe = blendNumeric(renderCache.rightToe, -30, renderCache.sitPose)
     renderCache.footRoll = clamp(renderCache.side * 8 * renderCache.amount, -8, 8)
 
     LeftFoot:setOffsetRot(vec(renderCache.leftToe, 0, renderCache.footRoll))
