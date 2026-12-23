@@ -174,10 +174,14 @@ local strength = {0.39, 0.61, 0.83, 1.05, 1.27}
 local ticks = 0
 local moveX = 0
 local moveZ = 0
-local earX = {0, 0, 0, 0, 0}
-local earZ = {0, 0, 0, 0, 0}
-local earXVelocity = {0, 0, 0, 0, 0}
-local earZVelocity = {0, 0, 0, 0, 0}
+local leftEarX = {0, 0, 0, 0, 0}
+local leftEarZ = {0, 0, 0, 0, 0}
+local rightEarX = {0, 0, 0, 0, 0}
+local rightEarZ = {0, 0, 0, 0, 0}
+local leftEarXVelocity = {0, 0, 0, 0, 0}
+local leftEarZVelocity = {0, 0, 0, 0, 0}
+local rightEarXVelocity = {0, 0, 0, 0, 0}
+local rightEarZVelocity = {0, 0, 0, 0, 0}
 local previousForward = 0
 local previousVertical = 0
 local previousSideways = 0
@@ -462,6 +466,11 @@ local idleTapNext = 900
 local idleTapAge = -1
 local idleTapStrength = 1
 local idlePawTapsEnabled = true
+local burrowEnabled = false
+local burrowBlend = 0
+local loafEnabled = false
+local loafBlend = 0
+local floatingCardsEnabled = false
 local rootBasePos = Root:getPos()
 
 local Face = Head["Face sculpt"]
@@ -495,6 +504,18 @@ function pings.setIdlePawTaps(state)
     if not state then
         idleStillTicks = 0
     end
+end
+
+function pings.setBurrow(state)
+    burrowEnabled = state
+end
+
+function pings.setLoaf(state)
+    loafEnabled = state
+end
+
+function pings.setFloatingCards(state)
+    floatingCardsEnabled = state
 end
 
 local function makeCardTrickArrangement(seed)
@@ -614,12 +635,20 @@ events.TICK:register(function()
 
     for i = 1, 5 do
         local weight = 0.45 + i * 0.18
-        local targetX = clamp(-forwardAccel * 24 - verticalAccel * 9, -9, 9) * weight
-        local targetZ = clamp(sideAccel * 22, -8, 8) * weight
-        earXVelocity[i] = (earXVelocity[i] + (targetX - earX[i]) * 0.34) * 0.72
-        earZVelocity[i] = (earZVelocity[i] + (targetZ - earZ[i]) * 0.34) * 0.72
-        earX[i] = clamp(earX[i] + earXVelocity[i], -10, 10)
-        earZ[i] = clamp(earZ[i] + earZVelocity[i], -9, 9)
+        local leftTargetX = clamp(-forwardAccel * 24 - verticalAccel * 9, -9, 9) * weight
+        local rightTargetX = clamp(-forwardAccel * 22 - verticalAccel * 10, -9, 9) * (weight * 0.96)
+        local leftTargetZ = clamp(sideAccel * 22, -8, 8) * weight
+        local rightTargetZ = clamp(-sideAccel * 24, -8, 8) * (weight * 0.94)
+
+        leftEarXVelocity[i] = (leftEarXVelocity[i] + (leftTargetX - leftEarX[i]) * 0.34) * 0.72
+        leftEarZVelocity[i] = (leftEarZVelocity[i] + (leftTargetZ - leftEarZ[i]) * 0.34) * 0.72
+        rightEarXVelocity[i] = (rightEarXVelocity[i] + (rightTargetX - rightEarX[i]) * 0.31) * 0.74
+        rightEarZVelocity[i] = (rightEarZVelocity[i] + (rightTargetZ - rightEarZ[i]) * 0.31) * 0.74
+
+        leftEarX[i] = clamp(leftEarX[i] + leftEarXVelocity[i], -10, 10)
+        leftEarZ[i] = clamp(leftEarZ[i] + leftEarZVelocity[i], -9, 9)
+        rightEarX[i] = clamp(rightEarX[i] + rightEarXVelocity[i], -10, 10)
+        rightEarZ[i] = clamp(rightEarZ[i] + rightEarZVelocity[i], -9, 9)
     end
 
     local speed = math.sqrt(forward * forward + sideways * sideways)
@@ -879,6 +908,9 @@ events.RENDER:register(function(delta, context)
     end
 
     local isCrouching = player:getPose() == "CROUCHING"
+    burrowBlend = math.lerp(burrowBlend, burrowEnabled and 1 or 0, 0.16)
+    loafBlend = math.lerp(loafBlend, loafEnabled and 1 or 0, 0.16)
+
     -- General idle fidgets only run while grounded, still, and outside other emotes.
     local idleBlend = clamp(1 - gaitAmount * 2.5, 0, 1)
     if not player:isOnGround() or isCrouching or gestureType ~= 0
@@ -888,13 +920,15 @@ events.RENDER:register(function(delta, context)
 
     local idleEarFidget = (math.sin(ticks * 0.038) * 0.65
         + math.sin(ticks * 0.015 + 1.7) * 0.35) * idleBlend
+        + math.sin(ticks * 0.24) * 1.15 * burrowBlend
     for i = 1, 5 do
-        -- Small staggered ear movement layered under the existing spring physics.
+        -- Offset rotations preserve each segment's Blockbench rest pose.
+        -- The ear roots and hat attachment groups are deliberately untouched.
         local phase = ticks * 0.085 - i * 0.55
         local idle = math.sin(phase) * 0.35 + idleEarFidget * (1 - i * 0.08)
         local idle2 = math.sin(phase + 0.75) * 0.35 + idleEarFidget * (0.75 - i * 0.06)
-        leftFlex[i]:setRot(earX[i] + idle, 0, earZ[i])
-        rightFlex[i]:setRot(earX[i] + idle2, 0, -earZ[i])
+        leftFlex[i]:setOffsetRot(vec(leftEarX[i] + idle, 0, leftEarZ[i]))
+        rightFlex[i]:setOffsetRot(vec(rightEarX[i] + idle2, 0, rightEarZ[i]))
     end
 
     -- Gentle breathing, idle sway, and a little landing bounce.
@@ -936,6 +970,8 @@ events.RENDER:register(function(delta, context)
     local ballMountHop = math.sin(flip * math.pi) * 2.4
     -- Flop down quickly, then stay sprawled until the timed emote ends.
     local tumble = gestureType == 4 and math.min(1, gestureProgress * 4) or 0
+    local loafPose = loafBlend * (1 - burrowBlend)
+        * (1 - clamp(gaitAmount / 0.14, 0, 1)) * (1 - jumpBlend)
 
     -- Ball Trick stays active until its action-wheel toggle is clicked again.
     -- The avatar eases onto the ball and smoothly returns to the ground when disabled.
@@ -984,15 +1020,24 @@ events.RENDER:register(function(delta, context)
         Root:setOffsetRot(vec(spinProgress * 720, wobble, wobble * 0.55))
     else
         Root:setOffsetPivot(0, 0, 0)
-        Root:setPos(rootBasePos)
-        Root:setOffsetRot(vec(0, 0, 0))
+        -- Burrow is visual only: it sinks the model without changing the player hitbox.
+        Root:setPos(
+            rootBasePos[1],
+            rootBasePos[2] - burrowBlend * 22 + loafPose * 1.5,
+            rootBasePos[3]
+        )
+        Root:setOffsetRot(vec(
+            math.sin(ticks * 0.16) * 1.2 * burrowBlend - loafPose * 4,
+            math.sin(ticks * 0.12) * 1.1 * burrowBlend,
+            math.sin(ticks * 0.13) * 1.8 * burrowBlend
+        ))
     end
 
     -- Rotate the pelvis so its child torso AND shoulder/arm anchors move together.
     -- Crouching bends forward at the waist without lowering the model into the floor.
     if isCrouching then
         Body:setPos(0, 0, 0)
-        Pelvis:setOffsetRot(vec(-12 + breath * 0.25, 0, idleSway * 0.2))
+        Pelvis:setOffsetRot(vec(-12 + breath * 0.25 - loafPose * 8, 0, idleSway * 0.2))
     else
         Body:setPos(0, 0, 0)
         local ballMomentumLean = -ballMomentum * 8 * flip
@@ -1001,9 +1046,9 @@ events.RENDER:register(function(delta, context)
             + math.sin(ticks * 0.013 + 1.2) * 0.4) * idleBlend
         local idleShoulderSway = math.sin(ticks * 0.021 + 0.8) * 0.65 * idleBlend
         Pelvis:setOffsetRot(vec(
-            breath + landingPulse * 7 - bow * 68 + ballMomentumLean + idleWeightShift,
+            breath + landingPulse * 7 - bow * 68 + ballMomentumLean + idleWeightShift - loafPose * 8,
             0,
-            idleSway + juggle * math.sin(ticks * 0.42) * 2 + ballSitShift + idleShoulderSway
+            idleSway + juggle * math.sin(ticks * 0.42) * 2 + ballSitShift + idleShoulderSway + loafPose * 1.5
         ))
     end
 
@@ -1071,83 +1116,95 @@ events.RENDER:register(function(delta, context)
     local spreadT = smooth01((cardProgress - 0.70) / 0.14)
 
     for i, card in ipairs(trickCards) do
-        local side = i - 2
-        -- Each card is dealt from the hand into its own opening position.
-        local spawnStart = (i - 1) * 0.08
-        local spawnT = smooth01((cardProgress - spawnStart) / 0.13)
-        local handX, handY = 5.0, 14.0
-        local openingX = side * 9.0
-        local openingY = 18.25 + (i == 2 and 0.45 or 0)
-        local spawnX = math.lerp(handX, openingX, spawnT)
-        local spawnY = math.lerp(handY, openingY, spawnT)
-            + math.sin(spawnT * math.pi) * 1.0
+        if gestureType ~= 5 and floatingCardsEnabled then
+            -- Idle halo: three larger cards hover and bob above the bunny's ears.
+            local floatPhase = ticks * 0.055 + i * 1.55
+            local floatScale = 0.30
+            local floatRoll = (i - 2) * 6 + math.sin(floatPhase * 0.7) * 2.0
+            local floatX = (i - 2) * 11.0 + math.sin(floatPhase) * 0.45
+            local floatY = 40.5 + math.sin(floatPhase * 1.1) * 0.48
+            local halfWidth = 8 * floatScale
+            local halfHeight = 12 * floatScale
+            local rollRad = math.rad(floatRoll)
+            local anchorX = floatX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
+            local anchorY = floatY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
 
-        -- Exactly one Hare and a random final permutation are chosen once
-        -- per performance and shared to everyone watching.
-        local destinationSlot = cardFinalSlots[i]
-        local destinationX = (destinationSlot - 2) * 9.0
-        local destinationY = 18.25 + (destinationSlot == 2 and 0.45 or 0)
+            card.front:setUVPixels((cardFaceOrder[i] - 1) * 16, 0)
+            card.front:setVisible(true)
+            card.front:setPos(anchorX, anchorY, -7.25 + (i - 2) * 0.05)
+            card.front:setRot(0, 0, floatRoll)
+            card.front:setScale(floatScale, floatScale, 1)
+            card.back:setVisible(false)
+        else
+            local side = i - 2
+            local spawnStart = (i - 1) * 0.08
+            local spawnT = smooth01((cardProgress - spawnStart) / 0.13)
+            local handX, handY = 5.0, 14.0
+            local openingX = side * 11.0
+            local openingY = 40.5 + (i == 2 and 0.45 or 0)
+            local spawnX = math.lerp(handX, openingX, spawnT)
+            local spawnY = math.lerp(handY, openingY, spawnT)
+                + math.sin(spawnT * math.pi) * 1.0
 
-        local baseX = math.lerp(spawnX, 0, stackT)
-        local baseY = math.lerp(spawnY, 18.25, stackT)
-        if cardProgress >= 0.70 then
-            baseX = math.lerp(0, destinationX, spreadT)
-            baseY = math.lerp(18.25, destinationY, spreadT)
+            local destinationSlot = cardFinalSlots[i]
+            local destinationX = (destinationSlot - 2) * 11.0
+            local destinationY = 40.5 + (destinationSlot == 2 and 0.45 or 0)
+
+            local baseX = math.lerp(spawnX, 0, stackT)
+            local baseY = math.lerp(spawnY, 40.5, stackT)
+            if cardProgress >= 0.70 then
+                baseX = math.lerp(0, destinationX, spreadT)
+                baseY = math.lerp(40.5, destinationY, spreadT)
+            end
+
+            local stackAmount = stackT * (1 - spreadT)
+            local layerDepth = (i - 2) * 0.035 * stackAmount
+            local roll = (side * 10) * (1 - stackT) + side * 5 * spreadT
+            local scale = 0.30 * spawnT
+            if cardProgress >= 0.30 then scale = 0.30 end
+
+            if cardProgress >= 0.55 and cardProgress <= 0.70 then
+                baseX = 0
+                baseY = 40.5
+            end
+            if cardProgress >= 0.84 then
+                baseX = destinationX
+                baseY = destinationY + math.sin(ticks * 0.08 + i) * 0.035
+            end
+
+            local returnStart = 0.92 + (i - 1) * 0.02
+            local individualReturn = smooth01((cardProgress - returnStart) / 0.07)
+            local finalX = baseX
+            local finalY = baseY
+            if cardProgress >= 0.92 then
+                finalX = math.lerp(destinationX, handX, individualReturn)
+                finalY = math.lerp(destinationY, handY, individualReturn)
+                    + math.sin(individualReturn * math.pi) * 1.0
+                scale = 0.30 * (1 - individualReturn)
+                roll = roll + individualReturn * side * 30
+            end
+
+            local halfWidth = 8 * scale
+            local halfHeight = 12 * scale
+            local rollRad = math.rad(roll)
+            local anchorX = finalX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
+            local anchorY = finalY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
+            local visible = gestureType == 5 and scale > 0.006
+            local frontFacing = flipAngle < 90
+            local backFacing = not frontFacing
+            local flipY = flipAngle
+
+            card.front:setUVPixels((cardFaceOrder[i] - 1) * 16, 0)
+            card.front:setVisible(visible and frontFacing)
+            card.front:setPos(anchorX, anchorY, -7.25 + layerDepth)
+            card.front:setRot(0, flipY, roll)
+            card.front:setScale(scale, scale, 1)
+
+            card.back:setVisible(visible and backFacing)
+            card.back:setPos(anchorX, anchorY + 0.015, -7.30 + layerDepth)
+            card.back:setRot(0, flipY + 180, roll)
+            card.back:setScale(scale, scale, 1)
         end
-
-        -- Keep the three card faces layered while stacked, then fan them out.
-        local stackAmount = stackT * (1 - spreadT)
-        local layerDepth = (i - 2) * 0.035 * stackAmount
-        local roll = (side * 10) * (1 - stackT)
-            + side * 5 * spreadT
-        local scale = 0.20 * spawnT
-        if cardProgress >= 0.30 then scale = 0.20 end
-
-        -- Hold the completed stack for roughly three seconds before the reveal.
-        if cardProgress >= 0.55 and cardProgress <= 0.70 then
-            baseX = 0
-            baseY = 18.25
-        end
-        if cardProgress >= 0.84 then
-            baseX = destinationX
-            baseY = destinationY + math.sin(ticks * 0.08 + i) * 0.035
-        end
-
-        -- Return the revealed cards to the hand one at a time.
-        local returnStart = 0.92 + (i - 1) * 0.02
-        local individualReturn = smooth01((cardProgress - returnStart) / 0.07)
-        local finalX = baseX
-        local finalY = baseY
-        if cardProgress >= 0.92 then
-            finalX = math.lerp(destinationX, handX, individualReturn)
-            finalY = math.lerp(destinationY, handY, individualReturn)
-                + math.sin(individualReturn * math.pi) * 1.0
-            scale = 0.20 * (1 - individualReturn)
-            roll = roll + individualReturn * side * 30
-        end
-
-        -- Rotate around the card's visual center so the cards stay aligned.
-        local halfWidth = 8 * scale
-        local halfHeight = 12 * scale
-        local rollRad = math.rad(roll)
-        local anchorX = finalX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
-        local anchorY = finalY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
-        local visible = gestureType == 5 and scale > 0.006
-        local frontFacing = flipAngle < 90
-        local backFacing = not frontFacing
-        local flipY = flipAngle
-
-        card.front:setUVPixels((cardFaceOrder[i] - 1) * 16, 0)
-        card.front:setVisible(visible and frontFacing)
-        card.front:setPos(anchorX, anchorY, -7.25 + layerDepth)
-        card.front:setRot(0, flipY, roll)
-        card.front:setScale(scale, scale, 1)
-
-        -- The reverse-side sprite carries the card back while the card turns.
-        card.back:setVisible(visible and backFacing)
-        card.back:setPos(anchorX, anchorY + 0.015, -7.30 + layerDepth)
-        card.back:setRot(0, flipY + 180, roll)
-        card.back:setScale(scale, scale, 1)
     end
 
     -- Stage magic: a shimmer as the cards turn down, a bright burst for
@@ -1158,15 +1215,16 @@ events.RENDER:register(function(delta, context)
         * (1 - smooth01((cardProgress - 0.68) / 0.05))
     local revealSpark = smooth01((cardProgress - 0.84) / 0.035)
         * (1 - smooth01((cardProgress - 0.98) / 0.04))
-    local sparkleWindow = math.max(turnSpark, swapSpark, revealSpark)
+    local floatingGlint = floatingCardsEnabled and gestureType ~= 5 and 0.48 or 0
+    local sparkleWindow = math.max(turnSpark, swapSpark, revealSpark, floatingGlint)
     for i, glint in ipairs(cardGlints) do
         local phase = ticks * 0.17 + i * (math.pi * 2 / #cardGlints)
         local pulse = 0.55 + 0.45 * math.sin(ticks * 0.43 + i * 1.9)
-        local radius = 6.4 + math.sin(phase * 1.7) * 1.2
+        local radius = 8.6 + math.sin(phase * 1.7) * 1.4
         local gx = math.cos(phase) * radius
-        local gy = 18.5 + math.sin(phase) * 3.4
+        local gy = 40.5 + math.sin(phase) * 3.8
         local size = (0.045 + pulse * 0.085) * sparkleWindow
-        glint:setVisible(gestureType == 5 and size > 0.004)
+        glint:setVisible((gestureType == 5 or floatingCardsEnabled) and size > 0.004)
         glint:setPos(gx + 4 * size, gy + 4 * size, -7.65)
         glint:setRot(0, 0, ticks * (i % 2 == 0 and 3.2 or -3.2))
         glint:setScale(size, size, 1)
@@ -1180,21 +1238,28 @@ events.RENDER:register(function(delta, context)
     local tailFlick = math.sin(ticks * 0.11) * (1 - gaitAmount) * 4
     local ballTailSway = math.sin(ticks * 0.09) * 5 * ballSitBlend
     local ballTailFlick = math.sin(ticks * 0.18 + 0.7) * 3 * ballSitBlend
-    Tail:setOffsetRot(vec(tailPitch + tailWalk + landingPulse * 9,
+    Tail:setOffsetRot(vec(tailPitch + tailWalk + landingPulse * 9 + loafPose * 9,
         tailYaw + tailIdle + ballTailSway, tailYaw * 0.45 + tailFlick + ballTailFlick))
 
-    -- Tiny ear asymmetry helps the occasional gesture read as an expression.
+    -- Gesture movement stays on the flex tips; the head-mounted Ear_R / EarHat_R
+    -- attachment is never rotated away from the skull.
     local leftSitTwitch = math.sin(ticks * 0.17) * 2.2 * ballSitBlend
     local rightSitTwitch = math.sin(ticks * 0.17 + 1.15) * 2.6 * ballSitBlend
-    Head.Ear_L:setOffsetRot(vec(
-        juggle * 2 - bow * 1.5 + tumble * 2 + flip * math.sin(gestureProgress * math.pi * 4) * 13 + leftSitTwitch,
+    local leftEarPhase = ticks * 0.085 - 0.55
+    local rightEarPhase = leftEarPhase + 0.75
+    local leftEarIdle = math.sin(leftEarPhase) * 0.35 + idleEarFidget * 0.92
+    local rightEarIdle = math.sin(rightEarPhase) * 0.35 + idleEarFidget * 0.69
+    leftFlex[1]:setOffsetRot(vec(
+        leftEarX[1] + leftEarIdle + juggle * 2 - bow * 1.5 + tumble * 2
+            + flip * math.sin(gestureProgress * math.pi * 4) * 13 + leftSitTwitch + loafPose * 4,
         0,
-        -juggle * 3 - flip * 10 - leftSitTwitch * 0.55
+        leftEarZ[1] - juggle * 3 - flip * 10 - leftSitTwitch * 0.55 - loafPose * 2
     ))
-    Head.Ear_R:setOffsetRot(vec(
-        juggle * 2 - bow * 1.5 + tumble * 2 - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13 + rightSitTwitch,
+    rightFlex[1]:setOffsetRot(vec(
+        rightEarX[1] + rightEarIdle + juggle * 2 - bow * 1.5 + tumble * 2
+            - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13 + rightSitTwitch + loafPose * 4,
         0,
-        juggle * 3 + flip * 10 + rightSitTwitch * 0.55
+        rightEarZ[1] + juggle * 3 + flip * 10 + rightSitTwitch * 0.55 + loafPose * 2
     ))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
@@ -1288,6 +1353,8 @@ events.RENDER:register(function(delta, context)
     leftArmX = leftArmX + idleArmDrift * (1 - leftShieldBlend)
     leftArmY = leftArmY + idleArmRelax * (1 - leftShieldBlend)
     leftArmZ = leftArmZ + idleArmRelax * 0.7 * (1 - leftShieldBlend)
+    leftArmX = math.lerp(leftArmX, 54, loafPose)
+    leftArmZ = math.lerp(leftArmZ, -5, loafPose)
     LeftArm:setOffsetRot(vec(leftArmX, leftArmY, leftArmZ))
     local rightArmX = -leftStep * armSwing - armLift + rightAttack + swimRight
         + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12
@@ -1305,6 +1372,8 @@ events.RENDER:register(function(delta, context)
     rightArmX = rightArmX - idleArmDrift * 0.8 * (1 - rightShieldBlend)
     rightArmY = rightArmY - idleArmRelax * 0.55 * (1 - rightShieldBlend)
     rightArmZ = rightArmZ - idleArmRelax * 0.65 * (1 - rightShieldBlend)
+    rightArmX = math.lerp(rightArmX, 54, loafPose)
+    rightArmZ = math.lerp(rightArmZ, 5, loafPose)
     RightArm:setOffsetRot(vec(rightArmX, rightArmY, rightArmZ))
     LeftArm.Hand_L:setOffsetRot(vec(cardTrick * (16 + cardWave * 7), juggle * 90, -cardTrick * 10))
     RightArm.Hand_R:setOffsetRot(vec(cardTrick * (16 - cardWave * 7), juggle * -90, cardTrick * 10))
@@ -1313,14 +1382,14 @@ events.RENDER:register(function(delta, context)
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
     -- Legs also fan outward while the root lies over.
     LeftLeg:setOffsetRot(vec(
-        leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 + seatedFootSwing,
+        leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 + seatedFootSwing + loafPose * 88,
         0,
-        -tumble * 22 - ballSitBlend * 5
+        -tumble * 22 - ballSitBlend * 5 - loafPose * 7
     ))
     RightLeg:setOffsetRot(vec(
-        rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 - seatedFootSwing,
+        rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 - seatedFootSwing + loafPose * 88,
         0,
-        tumble * 22 + ballSitBlend * 5
+        tumble * 22 + ballSitBlend * 5 + loafPose * 7
     ))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
@@ -1386,6 +1455,27 @@ emotePage:newAction()
     :onLeftClick(function()
         sendJesterEmote("stop")
     end)
+
+emotePage:newAction()
+    :title("Burrow: Off")
+    :toggleTitle("Burrow: On")
+    :item("minecraft:dirt")
+    :toggleItem("minecraft:rabbit_foot")
+    :setOnToggle(pings.setBurrow)
+
+emotePage:newAction()
+    :title("Loaf: Off")
+    :toggleTitle("Loaf: On")
+    :item("minecraft:rabbit_foot")
+    :toggleItem("minecraft:bread")
+    :setOnToggle(pings.setLoaf)
+
+emotePage:newAction()
+    :title("Floating Cards: Off")
+    :toggleTitle("Floating Cards: On")
+    :item("minecraft:paper")
+    :toggleItem("minecraft:map")
+    :setOnToggle(pings.setFloatingCards)
 
 emotePage:newAction()
     :title("Ear Bells: Off")
