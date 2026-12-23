@@ -886,6 +886,8 @@ events.TICK:register(function()
     airPhase = airPhase + 0.34 + math.abs(vertical) * 0.18
 end)
 
+local renderCache = {}
+
 local function renderFloatingCard(card, i)
     local floatPhase = ticks * 0.055 + i * 1.55
     local floatScale = 0.30
@@ -948,9 +950,9 @@ events.RENDER:register(function(delta, context)
     -- In first person, temporarily attach them to Figura's vanilla arm pivots,
     -- cancelling their Blockbench world-space pivot so the first-person arm
     -- transform places them in front of the camera.
-    local firstPerson = context == "FIRST_PERSON"
-    if firstPerson ~= armsInFirstPerson then
-        if firstPerson then
+    renderCache.firstPerson = context == "FIRST_PERSON"
+    if renderCache.firstPerson ~= armsInFirstPerson then
+        if renderCache.firstPerson then
             LeftArm:setParentType("LeftArm")
             LeftArm:setPos(4.03, -21.36, 0)
             RightArm:setParentType("RightArm")
@@ -961,118 +963,118 @@ events.RENDER:register(function(delta, context)
             RightArm:setParentType("Model")
             RightArm:setPos(0, 0, 0)
         end
-        armsInFirstPerson = firstPerson
+        armsInFirstPerson = renderCache.firstPerson
     end
 
-    local isCrouching = player:getPose() == "CROUCHING"
+    renderCache.isCrouching = player:getPose() == "CROUCHING"
     burrowBlend = math.lerp(burrowBlend, burrowEnabled and 1 or 0, 0.16)
     loafBlend = math.lerp(loafBlend, loafEnabled and 1 or 0, 0.16)
 
     -- General idle fidgets only run while grounded, still, and outside other emotes.
-    local idleBlend = clamp(1 - gaitAmount * 2.5, 0, 1)
-    if not player:isOnGround() or isCrouching or gestureType ~= 0
+    renderCache.idleBlend = clamp(1 - gaitAmount * 2.5, 0, 1)
+    if not player:isOnGround() or renderCache.isCrouching or gestureType ~= 0
         or gestureTimer > 0 or ballTrickBlend > 0.01 then
-        idleBlend = 0
+        renderCache.idleBlend = 0
     end
 
     -- Gentle breathing, idle sway, and a little landing bounce.
-    local breath = math.sin(ticks * 0.055) * 0.45
-    local idleSway = math.sin(ticks * 0.035) * 0.35
-    local landingPulse = 0
+    renderCache.breath = math.sin(ticks * 0.055) * 0.45
+    renderCache.idleSway = math.sin(ticks * 0.035) * 0.35
+    renderCache.landingPulse = 0
     if landingAge >= 0 then
-        landingPulse = math.sin(landingAge * 0.85) * math.exp(-landingAge * 0.22)
+        renderCache.landingPulse = math.sin(landingAge * 0.85) * math.exp(-landingAge * 0.22)
     end
 
     -- Tiny breathing bob and a rare nose twitch; no full-head movement is added.
-    local muzzleBreath = math.sin(ticks * 0.055 + 0.6) * 0.22
-    local noseTwitch = math.max(0, math.sin(ticks * 0.019 - 1.4)) ^ 18 * idleBlend
-    Muzzle:setOffsetRot(vec(muzzleBreath + noseTwitch * 1.8, 0, 0))
-    NoseBridge:setOffsetRot(vec(-noseTwitch * 2.2, 0, 0))
+    renderCache.muzzleBreath = math.sin(ticks * 0.055 + 0.6) * 0.22
+    renderCache.noseTwitch = math.max(0, math.sin(ticks * 0.019 - 1.4)) ^ 18 * renderCache.idleBlend
+    Muzzle:setOffsetRot(vec(renderCache.muzzleBreath + renderCache.noseTwitch * 1.8, 0, 0))
+    NoseBridge:setOffsetRot(vec(-renderCache.noseTwitch * 2.2, 0, 0))
 
     -- A visible paw lift synced to the rare idle-thump sound.
-    local tapPulse = 0
-    if idleBlend > 0.8 and idleTapAge >= 0 then
-        tapPulse = math.sin((idleTapAge / 18) * math.pi)
+    renderCache.tapPulse = 0
+    if renderCache.idleBlend > 0.8 and idleTapAge >= 0 then
+        renderCache.tapPulse = math.sin((idleTapAge / 18) * math.pi)
             * (idleTapSide == 0 and 1 or -1) * idleTapStrength
     end
 
-    local gestureProgress = 1 - gestureTimer / gestureDuration
-    local gestureEnvelope = 0
+    renderCache.gestureProgress = 1 - gestureTimer / gestureDuration
+    renderCache.gestureEnvelope = 0
     if gestureTimer > 0 then
-        gestureEnvelope = math.sin(gestureProgress * math.pi)
+        renderCache.gestureEnvelope = math.sin(renderCache.gestureProgress * math.pi)
     end
-    local bow = gestureType == 1 and gestureEnvelope or 0
-    local juggle = gestureType == 2 and 1 or 0
-    local cardTrick = gestureType == 5 and (0.88 + 0.12 * math.sin(gestureProgress * math.pi * 2)) or 0
-    local cardWave = math.sin(gestureProgress * math.pi * 4)
-    local flip = ballTrickBlend
-    local ballMoveBlend = clamp(gaitAmount / 0.12, 0, 1)
-    local ballJumpProgress = ballJumpAge >= 0 and clamp(ballJumpAge / ballJumpDuration, 0, 1) or 0
-    local ballJumpAir = ballJumpAge >= 0 and math.sin(ballJumpProgress * math.pi) or 0
-    local ballSitBlend = flip * (1 - ballMoveBlend) * (1 - ballJumpAir)
+    renderCache.bow = gestureType == 1 and renderCache.gestureEnvelope or 0
+    renderCache.juggle = gestureType == 2 and 1 or 0
+    renderCache.cardTrick = gestureType == 5 and (0.88 + 0.12 * math.sin(renderCache.gestureProgress * math.pi * 2)) or 0
+    renderCache.cardWave = math.sin(renderCache.gestureProgress * math.pi * 4)
+    renderCache.flip = ballTrickBlend
+    renderCache.ballMoveBlend = clamp(gaitAmount / 0.12, 0, 1)
+    renderCache.ballJumpProgress = ballJumpAge >= 0 and clamp(ballJumpAge / ballJumpDuration, 0, 1) or 0
+    renderCache.ballJumpAir = ballJumpAge >= 0 and math.sin(renderCache.ballJumpProgress * math.pi) or 0
+    renderCache.ballSitBlend = renderCache.flip * (1 - renderCache.ballMoveBlend) * (1 - renderCache.ballJumpAir)
     -- A soft hop at both ends of the blend: mount and dismount.
-    local ballMountHop = math.sin(flip * math.pi) * 2.4
+    renderCache.ballMountHop = math.sin(renderCache.flip * math.pi) * 2.4
     -- Flop down quickly, then stay sprawled until the timed emote ends.
-    local tumble = gestureType == 4 and math.min(1, gestureProgress * 4) or 0
-    local loafPose = loafBlend * (1 - burrowBlend)
+    renderCache.tumble = gestureType == 4 and math.min(1, renderCache.gestureProgress * 4) or 0
+    renderCache.loafPose = loafBlend * (1 - burrowBlend)
         * (1 - clamp(gaitAmount / 0.14, 0, 1)) * (1 - jumpBlend)
-    updateBunnyEars(idleBlend, ballSitBlend, juggle, bow, tumble, flip, gestureProgress, loafPose)
+    updateBunnyEars(renderCache.idleBlend, renderCache.ballSitBlend, renderCache.juggle, renderCache.bow, renderCache.tumble, renderCache.flip, renderCache.gestureProgress, renderCache.loafPose)
 
     -- Ball Trick stays active until its action-wheel toggle is clicked again.
     -- The avatar eases onto the ball and smoothly returns to the ground when disabled.
     -- Tumble keeps its separate two-roll, extra-bouncy routine.
-    local spinProgress = gestureProgress * gestureProgress * (3 - 2 * gestureProgress)
-    jesterBall:setVisible(flip > 0.01)
-    if flip > 0.01 then
+    renderCache.spinProgress = renderCache.gestureProgress * renderCache.gestureProgress * (3 - 2 * renderCache.gestureProgress)
+    jesterBall:setVisible(renderCache.flip > 0.01)
+    if renderCache.flip > 0.01 then
         -- The ball follows the player's model origin; only the avatar's
         -- animated root rises above it during the jump.
-        local walkBob = 0
-        local sprintingOnBall = player:isSprinting()
-        local jumpProgress = ballJumpProgress
-        local jumpAir = ballJumpAir
-        local jumpBounce = jumpAir * ballJumpPower
-        local jumpFlip = jumpProgress * 360
+        renderCache.walkBob = 0
+        renderCache.sprintingOnBall = player:isSprinting()
+        renderCache.jumpProgress = renderCache.ballJumpProgress
+        renderCache.jumpAir = renderCache.ballJumpAir
+        renderCache.jumpBounce = renderCache.jumpAir * ballJumpPower
+        renderCache.jumpFlip = renderCache.jumpProgress * 360
 
         -- Only a little sprint instability now; regular walking stays steady.
-        local sprintBlend = (sprintingOnBall and 1 or 0) * (1 - jumpAir)
-        local sprintWobblePitch = math.sin(ticks * 0.72) * 1.5 * sprintBlend
-        local sprintWobbleYaw = math.sin(ticks * 0.53 + 0.8) * 0.9 * sprintBlend
-        local sprintWobbleRoll = (math.sin(ticks * 0.91) * 2.2
-            + math.sin(ticks * 1.27) * 0.9) * sprintBlend
+        renderCache.sprintBlend = (renderCache.sprintingOnBall and 1 or 0) * (1 - renderCache.jumpAir)
+        renderCache.sprintWobblePitch = math.sin(ticks * 0.72) * 1.5 * renderCache.sprintBlend
+        renderCache.sprintWobbleYaw = math.sin(ticks * 0.53 + 0.8) * 0.9 * renderCache.sprintBlend
+        renderCache.sprintWobbleRoll = (math.sin(ticks * 0.91) * 2.2
+            + math.sin(ticks * 1.27) * 0.9) * renderCache.sprintBlend
 
         -- Lift the one-block-tall avatar up from the ball, then land back at
         -- the exact standing height. The ball's anchored position is untouched.
-        local postureBlend = math.max(ballMoveBlend, jumpAir)
-        local standingHeight = math.lerp(12.5, 20, postureBlend) * flip
-        local rootLift = standingHeight + walkBob + jumpBounce * flip + ballMountHop
+        renderCache.postureBlend = math.max(renderCache.ballMoveBlend, renderCache.jumpAir)
+        renderCache.standingHeight = math.lerp(12.5, 20, renderCache.postureBlend) * renderCache.flip
+        renderCache.rootLift = renderCache.standingHeight + renderCache.walkBob + renderCache.jumpBounce * renderCache.flip + renderCache.ballMountHop
         Root:setOffsetPivot(0, 0, 0)
-        Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
+        Root:setPos(rootBasePos[1], rootBasePos[2] + renderCache.rootLift, rootBasePos[3])
         Root:setOffsetRot(vec(
-            (sprintWobblePitch + jumpFlip) * flip,
-            sprintWobbleYaw * flip,
-            sprintWobbleRoll * flip
+            (renderCache.sprintWobblePitch + renderCache.jumpFlip) * renderCache.flip,
+            renderCache.sprintWobbleYaw * renderCache.flip,
+            renderCache.sprintWobbleRoll * renderCache.flip
         ))
         -- Roll backward beneath the player's forward-facing stance.
         -- X rotation rolls the ball backward; yaw aligns that roll axis with
         -- the player's body direction so it stays opposite the way they're facing.
         jesterBall:setRot(ballRollAngle, -player:getBodyYaw(delta) + 180, 0)
-    elseif tumble > 0 then
+    elseif renderCache.tumble > 0 then
         Root:setOffsetPivot(0, 12, 0)
-        local lift = math.sin(gestureProgress * math.pi) * 10
-            + math.abs(math.sin(gestureProgress * math.pi * 4)) * 2.5
-        local wobble = math.sin(gestureProgress * math.pi * 4) * 18
-        Root:setPos(rootBasePos[1], rootBasePos[2] + lift, rootBasePos[3])
-        Root:setOffsetRot(vec(spinProgress * 720, wobble, wobble * 0.55))
+        renderCache.lift = math.sin(renderCache.gestureProgress * math.pi) * 10
+            + math.abs(math.sin(renderCache.gestureProgress * math.pi * 4)) * 2.5
+        renderCache.wobble = math.sin(renderCache.gestureProgress * math.pi * 4) * 18
+        Root:setPos(rootBasePos[1], rootBasePos[2] + renderCache.lift, rootBasePos[3])
+        Root:setOffsetRot(vec(renderCache.spinProgress * 720, renderCache.wobble, renderCache.wobble * 0.55))
     else
         Root:setOffsetPivot(0, 0, 0)
         -- Burrow is visual only: it sinks the model without changing the player hitbox.
         Root:setPos(
             rootBasePos[1],
-            rootBasePos[2] - burrowBlend * 22 + loafPose * 1.5,
+            rootBasePos[2] - burrowBlend * 22 + renderCache.loafPose * 1.5,
             rootBasePos[3]
         )
         Root:setOffsetRot(vec(
-            math.sin(ticks * 0.16) * 1.2 * burrowBlend - loafPose * 4,
+            math.sin(ticks * 0.16) * 1.2 * burrowBlend - renderCache.loafPose * 4,
             math.sin(ticks * 0.12) * 1.1 * burrowBlend,
             math.sin(ticks * 0.13) * 1.8 * burrowBlend
         ))
@@ -1080,34 +1082,34 @@ events.RENDER:register(function(delta, context)
 
     -- Rotate the pelvis so its child torso AND shoulder/arm anchors move together.
     -- Crouching bends forward at the waist without lowering the model into the floor.
-    if isCrouching then
+    if renderCache.isCrouching then
         Body:setPos(0, 0, 0)
-        Pelvis:setOffsetRot(vec(-12 + breath * 0.25 - loafPose * 8, 0, idleSway * 0.2))
+        Pelvis:setOffsetRot(vec(-12 + renderCache.breath * 0.25 - renderCache.loafPose * 8, 0, renderCache.idleSway * 0.2))
     else
         Body:setPos(0, 0, 0)
-        local ballMomentumLean = -ballMomentum * 8 * flip
-        local ballSitShift = math.sin(ticks * 0.075) * 1.1 * ballSitBlend
-        local idleWeightShift = (math.sin(ticks * 0.028) * 0.85
-            + math.sin(ticks * 0.013 + 1.2) * 0.4) * idleBlend
-        local idleShoulderSway = math.sin(ticks * 0.021 + 0.8) * 0.65 * idleBlend
+        renderCache.ballMomentumLean = -ballMomentum * 8 * renderCache.flip
+        renderCache.ballSitShift = math.sin(ticks * 0.075) * 1.1 * renderCache.ballSitBlend
+        renderCache.idleWeightShift = (math.sin(ticks * 0.028) * 0.85
+            + math.sin(ticks * 0.013 + 1.2) * 0.4) * renderCache.idleBlend
+        renderCache.idleShoulderSway = math.sin(ticks * 0.021 + 0.8) * 0.65 * renderCache.idleBlend
         Pelvis:setOffsetRot(vec(
-            breath + landingPulse * 7 - bow * 68 + ballMomentumLean + idleWeightShift - loafPose * 8,
+            renderCache.breath + renderCache.landingPulse * 7 - renderCache.bow * 68 + renderCache.ballMomentumLean + renderCache.idleWeightShift - renderCache.loafPose * 8,
             0,
-            idleSway + juggle * math.sin(ticks * 0.42) * 2 + ballSitShift + idleShoulderSway + loafPose * 1.5
+            renderCache.idleSway + renderCache.juggle * math.sin(ticks * 0.42) * 2 + renderCache.ballSitShift + renderCache.idleShoulderSway + renderCache.loafPose * 1.5
         ))
     end
 
     -- Restore the original higher, hand-to-hand throw pattern.
     -- The second trio follows the same cascade in reverse order and direction.
-    local jugglingNow = juggle > 0.01
+    renderCache.jugglingNow = renderCache.juggle > 0.01
     for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggleCubeE, juggleCubeF}) do
-        item:setVisible(jugglingNow)
+        item:setVisible(renderCache.jugglingNow)
     end
     local function tossBall(item, offset, direction, arcHeight)
-        local phase = (ticks * 0.045 + offset) % 1
-        local x = direction > 0 and (-5 + phase * 10) or (5 - phase * 10)
-        local y = 1.5 + math.sin(phase * math.pi) * arcHeight
-        item:setPos(x, y, -8)
+        renderCache.phase = (ticks * 0.045 + offset) % 1
+        renderCache.x = direction > 0 and (-5 + renderCache.phase * 10) or (5 - renderCache.phase * 10)
+        renderCache.y = 1.5 + math.sin(renderCache.phase * math.pi) * arcHeight
+        item:setPos(renderCache.x, renderCache.y, -8)
     end
     -- Main throws: left hand to right hand, with the higher arc.
     tossBall(juggleCubeA, 0, 1, 8)
@@ -1125,7 +1127,7 @@ events.RENDER:register(function(delta, context)
     -- Full hare-jester routine: produce the cards one at a time, orbit them,
     -- turn every back toward the audience for the switcheroo, then reveal a
     -- deliberately scrambled order in a wide, readable fan.
-    local cardProgress = gestureType == 5 and clamp(gestureProgress, 0, 1) or 0
+    renderCache.cardProgress = gestureType == 5 and clamp(renderCache.gestureProgress, 0, 1) or 0
     local function smooth01(t)
         t = clamp(t, 0, 1)
         return t * t * (3 - 2 * t)
@@ -1133,20 +1135,20 @@ events.RENDER:register(function(delta, context)
 
     -- A few quiet music-box cues punctuate the three productions and the swap.
     if gestureType == 5 then
-        local cue = 0
-        if cardProgress >= 0.02 then cue = 1 end
-        if cardProgress >= 0.12 then cue = 2 end
-        if cardProgress >= 0.22 then cue = 3 end
-        if cardProgress >= 0.46 then cue = 4 end
-        if cardProgress >= 0.70 then cue = 5 end
-        if cardProgress >= 0.84 then cue = 6 end
-        if cue ~= lastCardSoundCue then
-            local pitches = {[1] = 1.22, [2] = 1.48, [3] = 1.70, [4] = 0.78, [5] = 1.92, [6] = 1.28}
-            local sound = cue == 4 and "block.note_block.chime" or "block.note_block.pling"
-            if cue > 0 then
-                sounds:playSound(sound, player:getPos() + vec(0, 1.2, 0), 0.48, pitches[cue], false)
+        renderCache.cue = 0
+        if renderCache.cardProgress >= 0.02 then renderCache.cue = 1 end
+        if renderCache.cardProgress >= 0.12 then renderCache.cue = 2 end
+        if renderCache.cardProgress >= 0.22 then renderCache.cue = 3 end
+        if renderCache.cardProgress >= 0.46 then renderCache.cue = 4 end
+        if renderCache.cardProgress >= 0.70 then renderCache.cue = 5 end
+        if renderCache.cardProgress >= 0.84 then renderCache.cue = 6 end
+        if renderCache.cue ~= lastCardSoundCue then
+            renderCache.pitches = {[1] = 1.22, [2] = 1.48, [3] = 1.70, [4] = 0.78, [5] = 1.92, [6] = 1.28}
+            renderCache.sound = renderCache.cue == 4 and "block.note_block.chime" or "block.note_block.pling"
+            if renderCache.cue > 0 then
+                sounds:playSound(renderCache.sound, player:getPos() + vec(0, 1.2, 0), 0.48, renderCache.pitches[renderCache.cue], false)
             end
-            lastCardSoundCue = cue
+            lastCardSoundCue = renderCache.cue
         end
     else
         lastCardSoundCue = -1
@@ -1154,263 +1156,263 @@ events.RENDER:register(function(delta, context)
 
     -- The cards turn face-down BEFORE they stack. The backs stay toward
     -- the audience during the secret switch, then the faces turn back up.
-    local flipDown = smooth01((cardProgress - 0.28) / 0.14)
-    local flipUp = smooth01((cardProgress - 0.84) / 0.10)
-    local flipAngle = 180 * flipDown * (1 - flipUp)
-    local stackT = smooth01((cardProgress - 0.42) / 0.13)
-    local spreadT = smooth01((cardProgress - 0.70) / 0.14)
+    renderCache.flipDown = smooth01((renderCache.cardProgress - 0.28) / 0.14)
+    renderCache.flipUp = smooth01((renderCache.cardProgress - 0.84) / 0.10)
+    renderCache.flipAngle = 180 * renderCache.flipDown * (1 - renderCache.flipUp)
+    renderCache.stackT = smooth01((renderCache.cardProgress - 0.42) / 0.13)
+    renderCache.spreadT = smooth01((renderCache.cardProgress - 0.70) / 0.14)
 
     for i, card in ipairs(trickCards) do
         if gestureType ~= 5 and floatingCardsEnabled then
             renderFloatingCard(card, i)
         else
-            local side = i - 2
-            local spawnStart = (i - 1) * 0.08
-            local spawnT = smooth01((cardProgress - spawnStart) / 0.13)
-            local handX, handY = 5.0, 14.0
-            local openingX = side * 11.0
-            local openingY = 40.5 + (i == 2 and 0.45 or 0)
-            local spawnX = math.lerp(handX, openingX, spawnT)
-            local spawnY = math.lerp(handY, openingY, spawnT)
-                + math.sin(spawnT * math.pi) * 1.0
+            renderCache.side = i - 2
+            renderCache.spawnStart = (i - 1) * 0.08
+            renderCache.spawnT = smooth01((renderCache.cardProgress - renderCache.spawnStart) / 0.13)
+            renderCache.handX,renderCache.handY = 5.0, 14.0
+            renderCache.openingX = renderCache.side * 11.0
+            renderCache.openingY = 40.5 + (i == 2 and 0.45 or 0)
+            renderCache.spawnX = math.lerp(renderCache.handX, renderCache.openingX, renderCache.spawnT)
+            renderCache.spawnY = math.lerp(renderCache.handY, renderCache.openingY, renderCache.spawnT)
+                + math.sin(renderCache.spawnT * math.pi) * 1.0
 
-            local destinationSlot = cardFinalSlots[i]
-            local destinationX = (destinationSlot - 2) * 11.0
-            local destinationY = 40.5 + (destinationSlot == 2 and 0.45 or 0)
+            renderCache.destinationSlot = cardFinalSlots[i]
+            renderCache.destinationX = (renderCache.destinationSlot - 2) * 11.0
+            renderCache.destinationY = 40.5 + (renderCache.destinationSlot == 2 and 0.45 or 0)
 
-            local baseX = math.lerp(spawnX, 0, stackT)
-            local baseY = math.lerp(spawnY, 40.5, stackT)
-            if cardProgress >= 0.70 then
-                baseX = math.lerp(0, destinationX, spreadT)
-                baseY = math.lerp(40.5, destinationY, spreadT)
+            renderCache.baseX = math.lerp(renderCache.spawnX, 0, renderCache.stackT)
+            renderCache.baseY = math.lerp(renderCache.spawnY, 40.5, renderCache.stackT)
+            if renderCache.cardProgress >= 0.70 then
+                renderCache.baseX = math.lerp(0, renderCache.destinationX, renderCache.spreadT)
+                renderCache.baseY = math.lerp(40.5, renderCache.destinationY, renderCache.spreadT)
             end
 
-            local stackAmount = stackT * (1 - spreadT)
-            local layerDepth = (i - 2) * 0.035 * stackAmount
-            local roll = (side * 10) * (1 - stackT) + side * 5 * spreadT
-            local scale = 0.30 * spawnT
-            if cardProgress >= 0.30 then scale = 0.30 end
+            renderCache.stackAmount = renderCache.stackT * (1 - renderCache.spreadT)
+            renderCache.layerDepth = (i - 2) * 0.035 * renderCache.stackAmount
+            renderCache.roll = (renderCache.side * 10) * (1 - renderCache.stackT) + renderCache.side * 5 * renderCache.spreadT
+            renderCache.scale = 0.30 * renderCache.spawnT
+            if renderCache.cardProgress >= 0.30 then renderCache.scale = 0.30 end
 
-            if cardProgress >= 0.55 and cardProgress <= 0.70 then
-                baseX = 0
-                baseY = 40.5
+            if renderCache.cardProgress >= 0.55 and renderCache.cardProgress <= 0.70 then
+                renderCache.baseX = 0
+                renderCache.baseY = 40.5
             end
-            if cardProgress >= 0.84 then
-                baseX = destinationX
-                baseY = destinationY + math.sin(ticks * 0.08 + i) * 0.035
-            end
-
-            local returnStart = 0.92 + (i - 1) * 0.02
-            local individualReturn = smooth01((cardProgress - returnStart) / 0.07)
-            local finalX = baseX
-            local finalY = baseY
-            if cardProgress >= 0.92 then
-                finalX = math.lerp(destinationX, handX, individualReturn)
-                finalY = math.lerp(destinationY, handY, individualReturn)
-                    + math.sin(individualReturn * math.pi) * 1.0
-                scale = 0.30 * (1 - individualReturn)
-                roll = roll + individualReturn * side * 30
+            if renderCache.cardProgress >= 0.84 then
+                renderCache.baseX = renderCache.destinationX
+                renderCache.baseY = renderCache.destinationY + math.sin(ticks * 0.08 + i) * 0.035
             end
 
-            local halfWidth = 8 * scale
-            local halfHeight = 12 * scale
-            local rollRad = math.rad(roll)
-            local anchorX = finalX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
-            local anchorY = finalY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
-            local visible = gestureType == 5 and scale > 0.006
-            local frontFacing = flipAngle < 90
-            local backFacing = not frontFacing
-            local flipY = flipAngle
+            renderCache.returnStart = 0.92 + (i - 1) * 0.02
+            renderCache.individualReturn = smooth01((renderCache.cardProgress - renderCache.returnStart) / 0.07)
+            renderCache.finalX = renderCache.baseX
+            renderCache.finalY = renderCache.baseY
+            if renderCache.cardProgress >= 0.92 then
+                renderCache.finalX = math.lerp(renderCache.destinationX, renderCache.handX, renderCache.individualReturn)
+                renderCache.finalY = math.lerp(renderCache.destinationY, renderCache.handY, renderCache.individualReturn)
+                    + math.sin(renderCache.individualReturn * math.pi) * 1.0
+                renderCache.scale = 0.30 * (1 - renderCache.individualReturn)
+                renderCache.roll = renderCache.roll + renderCache.individualReturn * renderCache.side * 30
+            end
+
+            renderCache.halfWidth = 8 * renderCache.scale
+            renderCache.halfHeight = 12 * renderCache.scale
+            renderCache.rollRad = math.rad(renderCache.roll)
+            renderCache.anchorX = renderCache.finalX + renderCache.halfWidth * math.cos(renderCache.rollRad) - renderCache.halfHeight * math.sin(renderCache.rollRad)
+            renderCache.anchorY = renderCache.finalY + renderCache.halfWidth * math.sin(renderCache.rollRad) + renderCache.halfHeight * math.cos(renderCache.rollRad)
+            renderCache.visible = gestureType == 5 and renderCache.scale > 0.006
+            renderCache.frontFacing = renderCache.flipAngle < 90
+            renderCache.backFacing = not renderCache.frontFacing
+            renderCache.flipY = renderCache.flipAngle
 
             card.front:setUVPixels((cardFaceOrder[i] - 1) * 16, 0)
-            card.front:setVisible(visible and frontFacing)
-            card.front:setPos(anchorX, anchorY, -7.25 + layerDepth)
-            card.front:setRot(0, flipY, roll)
-            card.front:setScale(scale, scale, 1)
+            card.front:setVisible(renderCache.visible and renderCache.frontFacing)
+            card.front:setPos(renderCache.anchorX, renderCache.anchorY, -7.25 + renderCache.layerDepth)
+            card.front:setRot(0, renderCache.flipY, renderCache.roll)
+            card.front:setScale(renderCache.scale, renderCache.scale, 1)
 
-            card.back:setVisible(visible and backFacing)
-            card.back:setPos(anchorX, anchorY + 0.015, -7.30 + layerDepth)
-            card.back:setRot(0, flipY + 180, roll)
-            card.back:setScale(scale, scale, 1)
+            card.back:setVisible(renderCache.visible and renderCache.backFacing)
+            card.back:setPos(renderCache.anchorX, renderCache.anchorY + 0.015, -7.30 + renderCache.layerDepth)
+            card.back:setRot(0, renderCache.flipY + 180, renderCache.roll)
+            card.back:setScale(renderCache.scale, renderCache.scale, 1)
         end
     end
 
     -- Stage magic: a shimmer as the cards turn down, a bright burst for
     -- the hidden switch, and a second flourish as the winning card is shown.
-    local turnSpark = smooth01((cardProgress - 0.30) / 0.035)
-        * (1 - smooth01((cardProgress - 0.46) / 0.05))
-    local swapSpark = smooth01((cardProgress - 0.48) / 0.035)
-        * (1 - smooth01((cardProgress - 0.68) / 0.05))
-    local revealSpark = smooth01((cardProgress - 0.84) / 0.035)
-        * (1 - smooth01((cardProgress - 0.98) / 0.04))
-    local floatingGlint = floatingCardsEnabled and gestureType ~= 5 and 0.48 or 0
-    local sparkleWindow = math.max(turnSpark, swapSpark, revealSpark, floatingGlint)
+    renderCache.turnSpark = smooth01((renderCache.cardProgress - 0.30) / 0.035)
+        * (1 - smooth01((renderCache.cardProgress - 0.46) / 0.05))
+    renderCache.swapSpark = smooth01((renderCache.cardProgress - 0.48) / 0.035)
+        * (1 - smooth01((renderCache.cardProgress - 0.68) / 0.05))
+    renderCache.revealSpark = smooth01((renderCache.cardProgress - 0.84) / 0.035)
+        * (1 - smooth01((renderCache.cardProgress - 0.98) / 0.04))
+    renderCache.floatingGlint = floatingCardsEnabled and gestureType ~= 5 and 0.48 or 0
+    renderCache.sparkleWindow = math.max(renderCache.turnSpark, renderCache.swapSpark, renderCache.revealSpark, renderCache.floatingGlint)
     for i, glint in ipairs(cardGlints) do
-        local phase = ticks * 0.17 + i * (math.pi * 2 / #cardGlints)
-        local pulse = 0.55 + 0.45 * math.sin(ticks * 0.43 + i * 1.9)
-        local radius = 8.6 + math.sin(phase * 1.7) * 1.4
-        local gx = math.cos(phase) * radius
-        local gy = 40.5 + math.sin(phase) * 3.8
-        local size = (0.045 + pulse * 0.085) * sparkleWindow
-        glint:setVisible((gestureType == 5 or floatingCardsEnabled) and size > 0.004)
-        glint:setPos(gx + 4 * size, gy + 4 * size, -7.65)
+        renderCache.phase = ticks * 0.17 + i * (math.pi * 2 / #cardGlints)
+        renderCache.pulse = 0.55 + 0.45 * math.sin(ticks * 0.43 + i * 1.9)
+        renderCache.radius = 8.6 + math.sin(renderCache.phase * 1.7) * 1.4
+        renderCache.gx = math.cos(renderCache.phase) * renderCache.radius
+        renderCache.gy = 40.5 + math.sin(renderCache.phase) * 3.8
+        renderCache.size = (0.045 + renderCache.pulse * 0.085) * renderCache.sparkleWindow
+        glint:setVisible((gestureType == 5 or floatingCardsEnabled) and renderCache.size > 0.004)
+        glint:setPos(renderCache.gx + 4 * renderCache.size, renderCache.gy + 4 * renderCache.size, -7.65)
         glint:setRot(0, 0, ticks * (i % 2 == 0 and 3.2 or -3.2))
-        glint:setScale(size, size, 1)
+        glint:setScale(renderCache.size, renderCache.size, 1)
     end
 
     end -- card trick local scope
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
-    local tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
-    local tailIdle = math.sin(ticks * 0.12) * (1 - gaitAmount) * 7
-    local tailFlick = math.sin(ticks * 0.11) * (1 - gaitAmount) * 4
-    local ballTailSway = math.sin(ticks * 0.09) * 5 * ballSitBlend
-    local ballTailFlick = math.sin(ticks * 0.18 + 0.7) * 3 * ballSitBlend
-    Tail:setOffsetRot(vec(tailPitch + tailWalk + landingPulse * 9 + loafPose * 9,
-        tailYaw + tailIdle + ballTailSway, tailYaw * 0.45 + tailFlick + ballTailFlick))
+    renderCache.tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
+    renderCache.tailIdle = math.sin(ticks * 0.12) * (1 - gaitAmount) * 7
+    renderCache.tailFlick = math.sin(ticks * 0.11) * (1 - gaitAmount) * 4
+    renderCache.ballTailSway = math.sin(ticks * 0.09) * 5 * renderCache.ballSitBlend
+    renderCache.ballTailFlick = math.sin(ticks * 0.18 + 0.7) * 3 * renderCache.ballSitBlend
+    Tail:setOffsetRot(vec(tailPitch + renderCache.tailWalk + renderCache.landingPulse * 9 + renderCache.loafPose * 9,
+        tailYaw + renderCache.tailIdle + renderCache.ballTailSway, tailYaw * 0.45 + renderCache.tailFlick + renderCache.ballTailFlick))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
     -- they are gliding. The feet pivot at the ankle; each sole stays parented
     -- to its foot and moves with it as one paw.
-    local crouchScale = 1
+    renderCache.crouchScale = 1
     -- Arm shoulder anchors handle the vanilla crouch pose; no extra crouch
     -- rotation is applied here.
-    local phase = math.lerp(gaitPhaseOld, gaitPhase, delta)
-    local amount = math.lerp(gaitAmountOld, gaitAmount, delta)
-    local side = math.lerp(gaitSideOld, gaitSide, delta)
-    local airborne = math.lerp(jumpBlendOld, jumpBlend, delta)
-    local airMotion = math.lerp(airPhaseOld, airPhase, delta)
+    renderCache.phase = math.lerp(gaitPhaseOld, gaitPhase, delta)
+    renderCache.amount = math.lerp(gaitAmountOld, gaitAmount, delta)
+    renderCache.side = math.lerp(gaitSideOld, gaitSide, delta)
+    renderCache.airborne = math.lerp(jumpBlendOld, jumpBlend, delta)
+    renderCache.airMotion = math.lerp(airPhaseOld, airPhase, delta)
 
-    local leftStep = math.sin(phase)
-    local rightStep = math.sin(phase + math.pi)
-    local airStep = math.sin(airMotion)
-    local ballWalk = 0.85 * flip * ballMoveBlend * (1 - ballJumpAir)
-    local seatedFootSwing = math.sin(ticks * 0.13) * 3.5 * ballSitBlend
-    local leftSwing = (leftStep * 31 * amount + airStep * 13 * airborne
-        + math.sin(ticks * 0.55) * 34 * ballWalk) * crouchScale
-    local rightSwing = (rightStep * 31 * amount - airStep * 13 * airborne
-        + math.sin(ticks * 0.55 + math.pi) * 34 * ballWalk) * crouchScale
-    local verticalSpeed = squassets.verticalVel()
-    local airBend = airborne * clamp(-verticalSpeed * 20, -12, 16)
-    local tuck = airborne * (8 + math.sin(airMotion + 0.5) * 3)
-    local airArmLift = airborne * (13 + math.sin(airMotion) * 2)
+    renderCache.leftStep = math.sin(renderCache.phase)
+    renderCache.rightStep = math.sin(renderCache.phase + math.pi)
+    renderCache.airStep = math.sin(renderCache.airMotion)
+    renderCache.ballWalk = 0.85 * renderCache.flip * renderCache.ballMoveBlend * (1 - renderCache.ballJumpAir)
+    renderCache.seatedFootSwing = math.sin(ticks * 0.13) * 3.5 * renderCache.ballSitBlend
+    renderCache.leftSwing = (renderCache.leftStep * 31 * renderCache.amount + renderCache.airStep * 13 * renderCache.airborne
+        + math.sin(ticks * 0.55) * 34 * renderCache.ballWalk) * renderCache.crouchScale
+    renderCache.rightSwing = (renderCache.rightStep * 31 * renderCache.amount - renderCache.airStep * 13 * renderCache.airborne
+        + math.sin(ticks * 0.55 + math.pi) * 34 * renderCache.ballWalk) * renderCache.crouchScale
+    renderCache.verticalSpeed = squassets.verticalVel()
+    renderCache.airBend = renderCache.airborne * clamp(-renderCache.verticalSpeed * 20, -12, 16)
+    renderCache.tuck = renderCache.airborne * (8 + math.sin(renderCache.airMotion + 0.5) * 3)
+    renderCache.airArmLift = renderCache.airborne * (13 + math.sin(renderCache.airMotion) * 2)
 
-    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45, 0, 0))
-    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
+    LeftLeg:setOffsetRot(vec(renderCache.leftSwing + renderCache.airBend + renderCache.tuck * 0.45, 0, 0))
+    RightLeg:setOffsetRot(vec(renderCache.rightSwing + renderCache.airBend + renderCache.tuck * 0.45, 0, 0))
 
     -- Arms use one shared animation layer for walking, attacks, swimming, and emotes.
     -- Figura exposes the active swing arm and swing timer through the Player API.
-    local attacking = player:isSwingingArm()
-    local attackPulse = 0
-    local attackRoll = 0
-    local attackYaw = 0
-    local attackLeft = false
-    if attacking then
-        local duration = math.max(player:getSwingDuration(), 1)
-        local swingProgress = clamp(player:getSwingTime() / duration, 0, 1)
+    renderCache.attacking = player:isSwingingArm()
+    renderCache.attackPulse = 0
+    renderCache.attackRoll = 0
+    renderCache.attackYaw = 0
+    renderCache.attackLeft = false
+    if renderCache.attacking then
+        renderCache.duration = math.max(player:getSwingDuration(), 1)
+        renderCache.swingProgress = clamp(player:getSwingTime() / renderCache.duration, 0, 1)
         -- A soft, rounded swing arc. Positive X brings the arm forward on this rig.
-        attackPulse = math.sin(swingProgress * math.pi)
-        attackRoll = math.sin(swingProgress * math.pi * 2) * 8 * attackPulse
-        attackYaw = math.sin(swingProgress * math.pi * 2) * 5 * attackPulse
-        local swingArm = player:getSwingArm()
-        local mainIsLeft = player:isLeftHanded()
-        attackLeft = (swingArm == "MAIN_HAND" and mainIsLeft)
-            or (swingArm == "OFF_HAND" and not mainIsLeft)
+        renderCache.attackPulse = math.sin(renderCache.swingProgress * math.pi)
+        renderCache.attackRoll = math.sin(renderCache.swingProgress * math.pi * 2) * 8 * renderCache.attackPulse
+        renderCache.attackYaw = math.sin(renderCache.swingProgress * math.pi * 2) * 5 * renderCache.attackPulse
+        renderCache.swingArm = player:getSwingArm()
+        renderCache.mainIsLeft = player:isLeftHanded()
+        renderCache.attackLeft = (renderCache.swingArm == "MAIN_HAND" and renderCache.mainIsLeft)
+            or (renderCache.swingArm == "OFF_HAND" and not renderCache.mainIsLeft)
     end
 
-    local swimming = player:isVisuallySwimming() or player:getPose() == "SPIN_ATTACK"
-    local swimLeft = 0
-    local swimRight = 0
-    if swimming then
-        local swimPhase = ticks * 0.28
-        swimLeft = math.sin(swimPhase) * 38
-        swimRight = math.sin(swimPhase + math.pi) * 38
+    renderCache.swimming = player:isVisuallySwimming() or player:getPose() == "SPIN_ATTACK"
+    renderCache.swimLeft = 0
+    renderCache.swimRight = 0
+    if renderCache.swimming then
+        renderCache.swimPhase = ticks * 0.28
+        renderCache.swimLeft = math.sin(renderCache.swimPhase) * 38
+        renderCache.swimRight = math.sin(renderCache.swimPhase + math.pi) * 38
     end
 
-    local armMotion = 1
-    local armSwing = 15 * amount * crouchScale * armMotion
-    local armRoll = 4.5 * amount * crouchScale * armMotion
-    local armSway = math.sin(phase * 0.5) * 1.2 * armMotion
-    local armLift = airArmLift * 0.55 * armMotion
+    renderCache.armMotion = 1
+    renderCache.armSwing = 15 * renderCache.amount * renderCache.crouchScale * renderCache.armMotion
+    renderCache.armRoll = 4.5 * renderCache.amount * renderCache.crouchScale * renderCache.armMotion
+    renderCache.armSway = math.sin(renderCache.phase * 0.5) * 1.2 * renderCache.armMotion
+    renderCache.armLift = renderCache.airArmLift * 0.55 * renderCache.armMotion
     -- The active arm swings forward; the other arm gives a small counter-motion.
-    local leftAttack = attacking and (attackLeft and 70 * attackPulse or -9 * attackPulse) or 0
-    local rightAttack = attacking and (not attackLeft and 70 * attackPulse or -9 * attackPulse) or 0
-    local leftAttackRoll = attacking and (attackLeft and attackRoll or -attackRoll * 0.35) or 0
-    local rightAttackRoll = attacking and (not attackLeft and attackRoll or -attackRoll * 0.35) or 0
-    local leftAttackYaw = attacking and (attackLeft and attackYaw or -attackYaw * 0.35) or 0
-    local rightAttackYaw = attacking and (not attackLeft and attackYaw or -attackYaw * 0.35) or 0
+    renderCache.leftAttack = renderCache.attacking and (renderCache.attackLeft and 70 * renderCache.attackPulse or -9 * renderCache.attackPulse) or 0
+    renderCache.rightAttack = renderCache.attacking and (not renderCache.attackLeft and 70 * renderCache.attackPulse or -9 * renderCache.attackPulse) or 0
+    renderCache.leftAttackRoll = renderCache.attacking and (renderCache.attackLeft and renderCache.attackRoll or -renderCache.attackRoll * 0.35) or 0
+    renderCache.rightAttackRoll = renderCache.attacking and (not renderCache.attackLeft and renderCache.attackRoll or -renderCache.attackRoll * 0.35) or 0
+    renderCache.leftAttackYaw = renderCache.attacking and (renderCache.attackLeft and renderCache.attackYaw or -renderCache.attackYaw * 0.35) or 0
+    renderCache.rightAttackYaw = renderCache.attacking and (not renderCache.attackLeft and renderCache.attackYaw or -renderCache.attackYaw * 0.35) or 0
 
-    local leftArmX = -rightStep * armSwing - armLift + leftAttack + swimLeft
-        + juggle * (44 + math.sin(ticks * 0.42) * 5) - tumble * 12
-        + flip * (18 + math.sin(gestureProgress * math.pi * 4) * 12)
-        + cardTrick * (24 + cardWave * 8)
-    local leftArmY = armSway + leftAttackYaw + cardTrick * (6 + cardWave * 4)
-    local leftArmZ = leftStep * armRoll + leftAttackRoll - tumble * 72 - flip * 48
-        - cardTrick * (22 - cardWave * 5)
+    renderCache.leftArmX = -renderCache.rightStep * renderCache.armSwing - renderCache.armLift + renderCache.leftAttack + renderCache.swimLeft
+        + renderCache.juggle * (44 + math.sin(ticks * 0.42) * 5) - renderCache.tumble * 12
+        + renderCache.flip * (18 + math.sin(renderCache.gestureProgress * math.pi * 4) * 12)
+        + renderCache.cardTrick * (24 + renderCache.cardWave * 8)
+    renderCache.leftArmY = renderCache.armSway + renderCache.leftAttackYaw + renderCache.cardTrick * (6 + renderCache.cardWave * 4)
+    renderCache.leftArmZ = renderCache.leftStep * renderCache.armRoll + renderCache.leftAttackRoll - renderCache.tumble * 72 - renderCache.flip * 48
+        - renderCache.cardTrick * (22 - renderCache.cardWave * 5)
     -- Raise the shield slightly forward and inward; blend back to normal movement
     -- when it leaves the offhand. Existing emotes still take priority.
-    local leftShieldPose = leftShieldBlend * (1 - juggle) * (1 - tumble) * (1 - flip)
-    leftArmX = math.lerp(leftArmX, 42, leftShieldPose)
-    leftArmY = math.lerp(leftArmY, -5, leftShieldPose)
-    leftArmZ = math.lerp(leftArmZ, -9, leftShieldPose)
-    leftArmX = math.lerp(leftArmX, 5, ballSitBlend)
-    leftArmZ = math.lerp(leftArmZ, -14, ballSitBlend)
-    local idleArmDrift = math.sin(ticks * 0.034) * 1.5 * idleBlend
-    local idleArmRelax = math.sin(ticks * 0.023 + 1.1) * 0.9 * idleBlend
-    leftArmX = leftArmX + idleArmDrift * (1 - leftShieldBlend)
-    leftArmY = leftArmY + idleArmRelax * (1 - leftShieldBlend)
-    leftArmZ = leftArmZ + idleArmRelax * 0.7 * (1 - leftShieldBlend)
-    leftArmX = math.lerp(leftArmX, 54, loafPose)
-    leftArmZ = math.lerp(leftArmZ, -5, loafPose)
-    LeftArm:setOffsetRot(vec(leftArmX, leftArmY, leftArmZ))
-    local rightArmX = -leftStep * armSwing - armLift + rightAttack + swimRight
-        + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12
-        + flip * (18 + math.sin(gestureProgress * math.pi * 4 + 1.1) * 12)
-        + cardTrick * (24 - cardWave * 6)
-    local rightArmY = -armSway + rightAttackYaw - cardTrick * (6 + cardWave * 4)
-    local rightArmZ = -rightStep * armRoll + rightAttackRoll + tumble * 72 + flip * 48
-        + cardTrick * (22 + cardWave * 5)
-    local rightShieldPose = rightShieldBlend * (1 - juggle) * (1 - tumble) * (1 - flip)
-    rightArmX = math.lerp(rightArmX, 42, rightShieldPose)
-    rightArmY = math.lerp(rightArmY, 5, rightShieldPose)
-    rightArmZ = math.lerp(rightArmZ, 9, rightShieldPose)
-    rightArmX = math.lerp(rightArmX, 5, ballSitBlend)
-    rightArmZ = math.lerp(rightArmZ, 14, ballSitBlend)
-    rightArmX = rightArmX - idleArmDrift * 0.8 * (1 - rightShieldBlend)
-    rightArmY = rightArmY - idleArmRelax * 0.55 * (1 - rightShieldBlend)
-    rightArmZ = rightArmZ - idleArmRelax * 0.65 * (1 - rightShieldBlend)
-    rightArmX = math.lerp(rightArmX, 54, loafPose)
-    rightArmZ = math.lerp(rightArmZ, 5, loafPose)
-    RightArm:setOffsetRot(vec(rightArmX, rightArmY, rightArmZ))
-    LeftArm.Hand_L:setOffsetRot(vec(cardTrick * (16 + cardWave * 7), juggle * 90, -cardTrick * 10))
-    RightArm.Hand_R:setOffsetRot(vec(cardTrick * (16 - cardWave * 7), juggle * -90, cardTrick * 10))
+    renderCache.leftShieldPose = leftShieldBlend * (1 - renderCache.juggle) * (1 - renderCache.tumble) * (1 - renderCache.flip)
+    renderCache.leftArmX = math.lerp(renderCache.leftArmX, 42, renderCache.leftShieldPose)
+    renderCache.leftArmY = math.lerp(renderCache.leftArmY, -5, renderCache.leftShieldPose)
+    renderCache.leftArmZ = math.lerp(renderCache.leftArmZ, -9, renderCache.leftShieldPose)
+    renderCache.leftArmX = math.lerp(renderCache.leftArmX, 5, renderCache.ballSitBlend)
+    renderCache.leftArmZ = math.lerp(renderCache.leftArmZ, -14, renderCache.ballSitBlend)
+    renderCache.idleArmDrift = math.sin(ticks * 0.034) * 1.5 * renderCache.idleBlend
+    renderCache.idleArmRelax = math.sin(ticks * 0.023 + 1.1) * 0.9 * renderCache.idleBlend
+    renderCache.leftArmX = renderCache.leftArmX + renderCache.idleArmDrift * (1 - leftShieldBlend)
+    renderCache.leftArmY = renderCache.leftArmY + renderCache.idleArmRelax * (1 - leftShieldBlend)
+    renderCache.leftArmZ = renderCache.leftArmZ + renderCache.idleArmRelax * 0.7 * (1 - leftShieldBlend)
+    renderCache.leftArmX = math.lerp(renderCache.leftArmX, 54, renderCache.loafPose)
+    renderCache.leftArmZ = math.lerp(renderCache.leftArmZ, -5, renderCache.loafPose)
+    LeftArm:setOffsetRot(vec(renderCache.leftArmX, renderCache.leftArmY, renderCache.leftArmZ))
+    renderCache.rightArmX = -renderCache.leftStep * renderCache.armSwing - renderCache.armLift + renderCache.rightAttack + renderCache.swimRight
+        + renderCache.juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - renderCache.tumble * 12
+        + renderCache.flip * (18 + math.sin(renderCache.gestureProgress * math.pi * 4 + 1.1) * 12)
+        + renderCache.cardTrick * (24 - renderCache.cardWave * 6)
+    renderCache.rightArmY = -renderCache.armSway + renderCache.rightAttackYaw - renderCache.cardTrick * (6 + renderCache.cardWave * 4)
+    renderCache.rightArmZ = -renderCache.rightStep * renderCache.armRoll + renderCache.rightAttackRoll + renderCache.tumble * 72 + renderCache.flip * 48
+        + renderCache.cardTrick * (22 + renderCache.cardWave * 5)
+    renderCache.rightShieldPose = rightShieldBlend * (1 - renderCache.juggle) * (1 - renderCache.tumble) * (1 - renderCache.flip)
+    renderCache.rightArmX = math.lerp(renderCache.rightArmX, 42, renderCache.rightShieldPose)
+    renderCache.rightArmY = math.lerp(renderCache.rightArmY, 5, renderCache.rightShieldPose)
+    renderCache.rightArmZ = math.lerp(renderCache.rightArmZ, 9, renderCache.rightShieldPose)
+    renderCache.rightArmX = math.lerp(renderCache.rightArmX, 5, renderCache.ballSitBlend)
+    renderCache.rightArmZ = math.lerp(renderCache.rightArmZ, 14, renderCache.ballSitBlend)
+    renderCache.rightArmX = renderCache.rightArmX - renderCache.idleArmDrift * 0.8 * (1 - rightShieldBlend)
+    renderCache.rightArmY = renderCache.rightArmY - renderCache.idleArmRelax * 0.55 * (1 - rightShieldBlend)
+    renderCache.rightArmZ = renderCache.rightArmZ - renderCache.idleArmRelax * 0.65 * (1 - rightShieldBlend)
+    renderCache.rightArmX = math.lerp(renderCache.rightArmX, 54, renderCache.loafPose)
+    renderCache.rightArmZ = math.lerp(renderCache.rightArmZ, 5, renderCache.loafPose)
+    RightArm:setOffsetRot(vec(renderCache.rightArmX, renderCache.rightArmY, renderCache.rightArmZ))
+    LeftArm.Hand_L:setOffsetRot(vec(renderCache.cardTrick * (16 + renderCache.cardWave * 7), renderCache.juggle * 90, -renderCache.cardTrick * 10))
+    RightArm.Hand_R:setOffsetRot(vec(renderCache.cardTrick * (16 - renderCache.cardWave * 7), renderCache.juggle * -90, renderCache.cardTrick * 10))
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
     -- Legs also fan outward while the root lies over.
     LeftLeg:setOffsetRot(vec(
-        leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 + seatedFootSwing + loafPose * 88,
+        renderCache.leftSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 + renderCache.seatedFootSwing + renderCache.loafPose * 88,
         0,
-        -tumble * 22 - ballSitBlend * 5 - loafPose * 7
+        -renderCache.tumble * 22 - renderCache.ballSitBlend * 5 - renderCache.loafPose * 7
     ))
     RightLeg:setOffsetRot(vec(
-        rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 - seatedFootSwing + loafPose * 88,
+        renderCache.rightSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 - renderCache.seatedFootSwing + renderCache.loafPose * 88,
         0,
-        tumble * 22 + ballSitBlend * 5 + loafPose * 7
+        renderCache.tumble * 22 + renderCache.ballSitBlend * 5 + renderCache.loafPose * 7
     ))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
     -- and plant instead of a continuous skating motion.
-    local leftToe = -math.max(0, leftSwing) * 0.62 + math.max(0, -leftSwing) * 0.16 - tuck
-    local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16 - tuck
-    local idleFootFidget = math.sin(ticks * 0.041) * 1.15 * idleBlend
-    leftToe = leftToe + idleFootFidget + tapPulse * 2.6
-    rightToe = rightToe - idleFootFidget * 0.75 - tapPulse * 2.6
-    local footRoll = clamp(side * 8 * amount, -8, 8)
+    renderCache.leftToe = -math.max(0, renderCache.leftSwing) * 0.62 + math.max(0, -renderCache.leftSwing) * 0.16 - renderCache.tuck
+    renderCache.rightToe = -math.max(0, renderCache.rightSwing) * 0.62 + math.max(0, -renderCache.rightSwing) * 0.16 - renderCache.tuck
+    renderCache.idleFootFidget = math.sin(ticks * 0.041) * 1.15 * renderCache.idleBlend
+    renderCache.leftToe = renderCache.leftToe + renderCache.idleFootFidget + renderCache.tapPulse * 2.6
+    renderCache.rightToe = renderCache.rightToe - renderCache.idleFootFidget * 0.75 - renderCache.tapPulse * 2.6
+    renderCache.footRoll = clamp(renderCache.side * 8 * renderCache.amount, -8, 8)
 
-    LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
-    RightFoot:setOffsetRot(vec(rightToe, 0, -footRoll))
+    LeftFoot:setOffsetRot(vec(renderCache.leftToe, 0, renderCache.footRoll))
+    RightFoot:setOffsetRot(vec(renderCache.rightToe, 0, -renderCache.footRoll))
 end)
 
 -- Keep the world-parented ball at the player's model origin, not the
