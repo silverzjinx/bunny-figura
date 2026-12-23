@@ -1245,7 +1245,7 @@ events.RENDER:register(function(delta, context)
     end
     burrowHole:setVisible(renderCache.burrowHoleScale > 0.01)
     burrowHole:setScale(renderCache.burrowHoleScale * 1.18, renderCache.burrowHoleScale * 1.18, 1)
-    burrowHole:setPos(-4, 0.12, 4)
+    burrowHole:setPos(0, 0.02, 0)
 
     sitBlend = math.lerp(sitBlend, sitEnabled and 1 or 0, 0.16)
 
