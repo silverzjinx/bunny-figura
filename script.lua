@@ -1341,7 +1341,7 @@ events.RENDER:register(function(delta, context)
         -- Only the visual avatar dives; the Minecraft hitbox stays unchanged.
         Root:setPos(
             rootBasePos[1],
-            rootBasePos[2] + renderCache.burrowOffset - renderCache.loafPose * 1.5.0,
+            rootBasePos[2] + renderCache.burrowOffset - renderCache.loafPose * 3.0,
             rootBasePos[3]
         )
         Root:setOffsetRot(vec(
@@ -1365,7 +1365,7 @@ events.RENDER:register(function(delta, context)
             + math.sin(ticks * 0.013 + 1.2) * 0.4) * renderCache.idleBlend
         renderCache.idleShoulderSway = math.sin(ticks * 0.021 + 0.8) * 0.65 * renderCache.idleBlend
         Pelvis:setOffsetRot(vec(
-            renderCache.breath + renderCache.landingPulse * 7 - renderCache.bow * 68 + renderCache.ballMomentumLean + renderCache.idleWeightShift - renderCache.loafPose * 1.5,
+            renderCache.breath + renderCache.landingPulse * 7 - renderCache.bow * 68 + renderCache.ballMomentumLean + renderCache.idleWeightShift - renderCache.loafPose * 3,
             0,
             renderCache.idleSway + renderCache.juggle * math.sin(ticks * 0.42) * 2 + renderCache.ballSitShift + renderCache.idleShoulderSway + renderCache.loafPose * 0.5
         ))
