@@ -145,22 +145,59 @@ burrowHole:setPos(19, 0.02, 14)
 burrowHole:setVisible(false)
 burrowHole:setScale(0, 0, 1)
 
--- Tiny dark-oak stool shown only while the rabbit is sitting.
+-- A low, broad dark-oak stool with sturdy stretchers and subtle gold edging.
+-- It stays a stool: a single seat, four short legs, and no backrest.
 local sitStool = {
     seat = models.model:newBlock("MorrowbellsSitStoolSeat"):setBlock("minecraft:dark_oak_planks"),
     frontLeft = models.model:newBlock("MorrowbellsSitStoolFrontLeft"):setBlock("minecraft:dark_oak_planks"),
     frontRight = models.model:newBlock("MorrowbellsSitStoolFrontRight"):setBlock("minecraft:dark_oak_planks"),
     backLeft = models.model:newBlock("MorrowbellsSitStoolBackLeft"):setBlock("minecraft:dark_oak_planks"),
-    backRight = models.model:newBlock("MorrowbellsSitStoolBackRight"):setBlock("minecraft:dark_oak_planks")
+    backRight = models.model:newBlock("MorrowbellsSitStoolBackRight"):setBlock("minecraft:dark_oak_planks"),
+    leftStretcher = models.model:newBlock("MorrowbellsSitStoolLeftStretcher"):setBlock("minecraft:dark_oak_planks"),
+    rightStretcher = models.model:newBlock("MorrowbellsSitStoolRightStretcher"):setBlock("minecraft:dark_oak_planks"),
+    frontStretcher = models.model:newBlock("MorrowbellsSitStoolFrontStretcher"):setBlock("minecraft:dark_oak_planks"),
+    backStretcher = models.model:newBlock("MorrowbellsSitStoolBackStretcher"):setBlock("minecraft:dark_oak_planks"),
+    goldLeft = models.model:newBlock("MorrowbellsSitStoolGoldLeft"):setBlock("minecraft:gold_block"),
+    goldRight = models.model:newBlock("MorrowbellsSitStoolGoldRight"):setBlock("minecraft:gold_block"),
+    goldFront = models.model:newBlock("MorrowbellsSitStoolGoldFront"):setBlock("minecraft:gold_block"),
+    goldBack = models.model:newBlock("MorrowbellsSitStoolGoldBack"):setBlock("minecraft:gold_block")
 }
-sitStool.seat:setPos(0, 6.7, 0)
-sitStool.seat:setScale(0.36, 0.045, 0.36)
-sitStool.frontLeft:setPos(-2.0, 3.2, -2.0)
-sitStool.frontRight:setPos(2.0, 3.2, -2.0)
-sitStool.backLeft:setPos(-2.0, 3.2, 2.0)
-sitStool.backRight:setPos(2.0, 3.2, 2.0)
+
+-- Lower and widen the seat so it sits directly beneath the rabbit.
+sitStool.seat:setPos(0, 5.6, 0)
+sitStool.seat:setScale(0.44, 0.065, 0.44)
+
+-- Four stronger, slightly splayed-looking corner legs.
+sitStool.frontLeft:setPos(-2.7, 2.35, -2.7)
+sitStool.frontRight:setPos(2.7, 2.35, -2.7)
+sitStool.backLeft:setPos(-2.7, 2.35, 2.7)
+sitStool.backRight:setPos(2.7, 2.35, 2.7)
+sitStool.frontLeft:setScale(0.075, 0.36, 0.075)
+sitStool.frontRight:setScale(0.075, 0.36, 0.075)
+sitStool.backLeft:setScale(0.075, 0.36, 0.075)
+sitStool.backRight:setScale(0.075, 0.36, 0.075)
+
+-- Low stretchers make the base feel like a proper little piece of furniture.
+sitStool.leftStretcher:setPos(-2.7, 1.7, 0)
+sitStool.rightStretcher:setPos(2.7, 1.7, 0)
+sitStool.frontStretcher:setPos(0, 1.7, -2.7)
+sitStool.backStretcher:setPos(0, 1.7, 2.7)
+sitStool.leftStretcher:setScale(0.045, 0.045, 0.23)
+sitStool.rightStretcher:setScale(0.045, 0.045, 0.23)
+sitStool.frontStretcher:setScale(0.23, 0.045, 0.045)
+sitStool.backStretcher:setScale(0.23, 0.045, 0.045)
+
+-- Thin gold strips along the four sides of the seat.
+sitStool.goldLeft:setPos(-3.25, 5.62, 0)
+sitStool.goldRight:setPos(3.25, 5.62, 0)
+sitStool.goldFront:setPos(0, 5.62, -3.25)
+sitStool.goldBack:setPos(0, 5.62, 3.25)
+sitStool.goldLeft:setScale(0.012, 0.025, 0.39)
+sitStool.goldRight:setScale(0.012, 0.025, 0.39)
+sitStool.goldFront:setScale(0.39, 0.025, 0.012)
+sitStool.goldBack:setScale(0.39, 0.025, 0.012)
+
 for _, stoolPart in pairs(sitStool) do
-    stoolPart:setScale(0.055, 0.40, 0.055)
     stoolPart:setVisible(false)
 end
 
@@ -1327,6 +1364,14 @@ events.RENDER:register(function(delta, context)
     sitStool.frontRight:setVisible(renderCache.sitPose > 0.02)
     sitStool.backLeft:setVisible(renderCache.sitPose > 0.02)
     sitStool.backRight:setVisible(renderCache.sitPose > 0.02)
+    sitStool.leftStretcher:setVisible(renderCache.sitPose > 0.02)
+    sitStool.rightStretcher:setVisible(renderCache.sitPose > 0.02)
+    sitStool.frontStretcher:setVisible(renderCache.sitPose > 0.02)
+    sitStool.backStretcher:setVisible(renderCache.sitPose > 0.02)
+    sitStool.goldLeft:setVisible(renderCache.sitPose > 0.02)
+    sitStool.goldRight:setVisible(renderCache.sitPose > 0.02)
+    sitStool.goldFront:setVisible(renderCache.sitPose > 0.02)
+    sitStool.goldBack:setVisible(renderCache.sitPose > 0.02)
     updateBunnyEars(renderCache.idleBlend, renderCache.ballSitBlend, renderCache.juggle, renderCache.bow, renderCache.tumble, renderCache.flip, renderCache.gestureProgress, renderCache.sitPose)
 
     -- Ball Trick stays active until its action-wheel toggle is clicked again.
