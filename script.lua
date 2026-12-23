@@ -110,16 +110,16 @@ jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
 
 -- Cartoon burrow hole, drawn as a transparent oval with a dirt rim.
-local burrowHoleTexture = textures:newTexture("MorrowbellsBurrowHole", 32, 16)
-for y = 0, 15 do
+local burrowHoleTexture = textures:newTexture("MorrowbellsBurrowHole", 32, 24)
+for y = 0, 23 do
     for x = 0, 31 do
         burrowHoleTexture:setPixel(x, y, 0, 0, 0, 0)
     end
 end
-for y = 0, 15 do
+for y = 0, 23 do
     for x = 0, 31 do
         local nx = (x - 15.5) / 15.2
-        local ny = (y - 7.5) / 7.2
+        local ny = (y - 11.5) / 11.2
         local distance = nx * nx + ny * ny
         if distance <= 1 then
             if distance > 0.78 then
@@ -134,14 +134,14 @@ for y = 0, 15 do
 end
 
 local burrowHole = models.model:newSprite("MorrowbellsBurrowHole")
-burrowHole:setTexture(burrowHoleTexture, 32, 16)
-burrowHole:setDimensions(32, 16)
-burrowHole:setRegion(32, 16)
-burrowHole:setSize(32, 16)
+burrowHole:setTexture(burrowHoleTexture, 32, 24)
+burrowHole:setDimensions(32, 24)
+burrowHole:setRegion(32, 24)
+burrowHole:setSize(32, 24)
 burrowHole:setRenderType("TRANSLUCENT")
 burrowHole:setLight(15, 15)
 burrowHole:setRot(90, 0, 0)
-burrowHole:setPos(4, 0.12, -4)
+burrowHole:setPos(-4, 0.12, 4)
 burrowHole:setVisible(false)
 burrowHole:setScale(0, 0, 1)
 
@@ -1245,7 +1245,7 @@ events.RENDER:register(function(delta, context)
     end
     burrowHole:setVisible(renderCache.burrowHoleScale > 0.01)
     burrowHole:setScale(renderCache.burrowHoleScale * 1.18, renderCache.burrowHoleScale * 1.18, 1)
-    burrowHole:setPos(4, 0.12, -4)
+    burrowHole:setPos(-4, 0.12, 4)
 
     sitBlend = math.lerp(sitBlend, sitEnabled and 1 or 0, 0.16)
 
