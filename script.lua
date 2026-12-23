@@ -1321,7 +1321,7 @@ events.RENDER:register(function(delta, context)
         and not renderCache.isCrouching and player:isOnGround()
     SitStool:setVisible(showSitStool)
     -- Keep the stool planted while the seated bunny is lifted slightly.
-    SitStool:setPos(0, -renderCache.sitPose, 0)
+    SitStool:setPos(0, -renderCache.sitPose * 0.5, 0)
     -- Reassert visibility every render frame so it cannot remain hidden after reload.
     updateBunnyEars(renderCache.idleBlend, renderCache.ballSitBlend, renderCache.juggle, renderCache.bow, renderCache.tumble, renderCache.flip, renderCache.gestureProgress, renderCache.sitPose)
 
