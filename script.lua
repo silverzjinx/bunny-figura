@@ -886,6 +886,63 @@ events.TICK:register(function()
     airPhase = airPhase + 0.34 + math.abs(vertical) * 0.18
 end)
 
+local function renderFloatingCard(card, i)
+    local floatPhase = ticks * 0.055 + i * 1.55
+    local floatScale = 0.30
+    local floatRoll = (i - 2) * 6 + math.sin(floatPhase * 0.7) * 2.0
+    local floatX = (i - 2) * 11.0 + math.sin(floatPhase) * 0.45
+    local floatY = 40.5 + math.sin(floatPhase * 1.1) * 0.48
+    local halfWidth = 8 * floatScale
+    local halfHeight = 12 * floatScale
+    local rollRad = math.rad(floatRoll)
+    local anchorX = floatX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
+    local anchorY = floatY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
+
+    card.front:setUVPixels((cardFaceOrder[i] - 1) * 16, 0)
+    card.front:setVisible(true)
+    card.front:setPos(anchorX, anchorY, -7.25 + (i - 2) * 0.05)
+    card.front:setRot(0, 0, floatRoll)
+    card.front:setScale(floatScale, floatScale, 1)
+    card.back:setVisible(false)
+end
+
+-- Keep all ear spring and expression locals out of the high-local-count RENDER callback.
+local function updateBunnyEars(idleBlend, ballSitBlend, juggle, bow, tumble, flip, gestureProgress, loafPose)
+    local idleEarFidget = (math.sin(ticks * 0.038) * 0.65
+        + math.sin(ticks * 0.015 + 1.7) * 0.35) * idleBlend
+        + math.sin(ticks * 0.24) * 1.15 * burrowBlend
+
+    for i = 1, 5 do
+        local phase = ticks * 0.085 - i * 0.55
+        local idle = math.sin(phase) * 0.35 + idleEarFidget * (1 - i * 0.08)
+        local idle2 = math.sin(phase + 0.75) * 0.35 + idleEarFidget * (0.75 - i * 0.06)
+        leftFlex[i]:setOffsetRot(vec(leftEarX[i] + idle, 0, leftEarZ[i]))
+        rightFlex[i]:setOffsetRot(vec(rightEarX[i] + idle2, 0, rightEarZ[i]))
+    end
+
+    -- All extra ear expression stays on the flex chain. Ear_R and EarHat_R
+    -- remain fixed as the head-connected attachment.
+    local leftSitTwitch = math.sin(ticks * 0.17) * 2.2 * ballSitBlend
+    local rightSitTwitch = math.sin(ticks * 0.17 + 1.15) * 2.6 * ballSitBlend
+    local leftEarPhase = ticks * 0.085 - 0.55
+    local rightEarPhase = leftEarPhase + 0.75
+    local leftEarIdle = math.sin(leftEarPhase) * 0.35 + idleEarFidget * 0.92
+    local rightEarIdle = math.sin(rightEarPhase) * 0.35 + idleEarFidget * 0.69
+
+    leftFlex[1]:setOffsetRot(vec(
+        leftEarX[1] + leftEarIdle + juggle * 2 - bow * 1.5 + tumble * 2
+            + flip * math.sin(gestureProgress * math.pi * 4) * 13 + leftSitTwitch + loafPose * 4,
+        0,
+        leftEarZ[1] - juggle * 3 - flip * 10 - leftSitTwitch * 0.55 - loafPose * 2
+    ))
+    rightFlex[1]:setOffsetRot(vec(
+        rightEarX[1] + rightEarIdle + juggle * 2 - bow * 1.5 + tumble * 2
+            - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13 + rightSitTwitch + loafPose * 4,
+        0,
+        rightEarZ[1] + juggle * 3 + flip * 10 + rightSitTwitch * 0.55 + loafPose * 2
+    ))
+end
+
 events.RENDER:register(function(delta, context)
     -- The custom arms normally stay in the model's manually animated rig.
     -- In first person, temporarily attach them to Figura's vanilla arm pivots,
@@ -916,19 +973,6 @@ events.RENDER:register(function(delta, context)
     if not player:isOnGround() or isCrouching or gestureType ~= 0
         or gestureTimer > 0 or ballTrickBlend > 0.01 then
         idleBlend = 0
-    end
-
-    local idleEarFidget = (math.sin(ticks * 0.038) * 0.65
-        + math.sin(ticks * 0.015 + 1.7) * 0.35) * idleBlend
-        + math.sin(ticks * 0.24) * 1.15 * burrowBlend
-    for i = 1, 5 do
-        -- Offset rotations preserve each segment's Blockbench rest pose.
-        -- The ear roots and hat attachment groups are deliberately untouched.
-        local phase = ticks * 0.085 - i * 0.55
-        local idle = math.sin(phase) * 0.35 + idleEarFidget * (1 - i * 0.08)
-        local idle2 = math.sin(phase + 0.75) * 0.35 + idleEarFidget * (0.75 - i * 0.06)
-        leftFlex[i]:setOffsetRot(vec(leftEarX[i] + idle, 0, leftEarZ[i]))
-        rightFlex[i]:setOffsetRot(vec(rightEarX[i] + idle2, 0, rightEarZ[i]))
     end
 
     -- Gentle breathing, idle sway, and a little landing bounce.
@@ -972,6 +1016,7 @@ events.RENDER:register(function(delta, context)
     local tumble = gestureType == 4 and math.min(1, gestureProgress * 4) or 0
     local loafPose = loafBlend * (1 - burrowBlend)
         * (1 - clamp(gaitAmount / 0.14, 0, 1)) * (1 - jumpBlend)
+    updateBunnyEars(idleBlend, ballSitBlend, juggle, bow, tumble, flip, gestureProgress, loafPose)
 
     -- Ball Trick stays active until its action-wheel toggle is clicked again.
     -- The avatar eases onto the ball and smoothly returns to the ground when disabled.
@@ -1117,24 +1162,7 @@ events.RENDER:register(function(delta, context)
 
     for i, card in ipairs(trickCards) do
         if gestureType ~= 5 and floatingCardsEnabled then
-            -- Idle halo: three larger cards hover and bob above the bunny's ears.
-            local floatPhase = ticks * 0.055 + i * 1.55
-            local floatScale = 0.30
-            local floatRoll = (i - 2) * 6 + math.sin(floatPhase * 0.7) * 2.0
-            local floatX = (i - 2) * 11.0 + math.sin(floatPhase) * 0.45
-            local floatY = 40.5 + math.sin(floatPhase * 1.1) * 0.48
-            local halfWidth = 8 * floatScale
-            local halfHeight = 12 * floatScale
-            local rollRad = math.rad(floatRoll)
-            local anchorX = floatX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
-            local anchorY = floatY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
-
-            card.front:setUVPixels((cardFaceOrder[i] - 1) * 16, 0)
-            card.front:setVisible(true)
-            card.front:setPos(anchorX, anchorY, -7.25 + (i - 2) * 0.05)
-            card.front:setRot(0, 0, floatRoll)
-            card.front:setScale(floatScale, floatScale, 1)
-            card.back:setVisible(false)
+            renderFloatingCard(card, i)
         else
             local side = i - 2
             local spawnStart = (i - 1) * 0.08
@@ -1240,27 +1268,6 @@ events.RENDER:register(function(delta, context)
     local ballTailFlick = math.sin(ticks * 0.18 + 0.7) * 3 * ballSitBlend
     Tail:setOffsetRot(vec(tailPitch + tailWalk + landingPulse * 9 + loafPose * 9,
         tailYaw + tailIdle + ballTailSway, tailYaw * 0.45 + tailFlick + ballTailFlick))
-
-    -- Gesture movement stays on the flex tips; the head-mounted Ear_R / EarHat_R
-    -- attachment is never rotated away from the skull.
-    local leftSitTwitch = math.sin(ticks * 0.17) * 2.2 * ballSitBlend
-    local rightSitTwitch = math.sin(ticks * 0.17 + 1.15) * 2.6 * ballSitBlend
-    local leftEarPhase = ticks * 0.085 - 0.55
-    local rightEarPhase = leftEarPhase + 0.75
-    local leftEarIdle = math.sin(leftEarPhase) * 0.35 + idleEarFidget * 0.92
-    local rightEarIdle = math.sin(rightEarPhase) * 0.35 + idleEarFidget * 0.69
-    leftFlex[1]:setOffsetRot(vec(
-        leftEarX[1] + leftEarIdle + juggle * 2 - bow * 1.5 + tumble * 2
-            + flip * math.sin(gestureProgress * math.pi * 4) * 13 + leftSitTwitch + loafPose * 4,
-        0,
-        leftEarZ[1] - juggle * 3 - flip * 10 - leftSitTwitch * 0.55 - loafPose * 2
-    ))
-    rightFlex[1]:setOffsetRot(vec(
-        rightEarX[1] + rightEarIdle + juggle * 2 - bow * 1.5 + tumble * 2
-            - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13 + rightSitTwitch + loafPose * 4,
-        0,
-        rightEarZ[1] + juggle * 3 + flip * 10 + rightSitTwitch * 0.55 + loafPose * 2
-    ))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
     -- they are gliding. The feet pivot at the ankle; each sole stays parented
