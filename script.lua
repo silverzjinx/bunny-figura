@@ -141,7 +141,7 @@ burrowHole:setSize(32, 24)
 burrowHole:setRenderType("TRANSLUCENT")
 burrowHole:setLight(15, 15)
 burrowHole:setRot(90, 0, 0)
-burrowHole:setPos(-4, 0.12, 4)
+burrowHole:setPos(0, 0.02, 0)
 burrowHole:setVisible(false)
 burrowHole:setScale(0, 0, 1)
 
@@ -1354,7 +1354,7 @@ events.RENDER:register(function(delta, context)
         -- Only the visual avatar dives; the Minecraft hitbox stays unchanged.
         Root:setPos(
             rootBasePos[1],
-            rootBasePos[2] + renderCache.burrowOffset - renderCache.sitPose * 2.8,
+            rootBasePos[2] + renderCache.burrowOffset - renderCache.sitPose * 4.0,
             rootBasePos[3]
         )
         Root:setOffsetRot(vec(
@@ -1378,7 +1378,7 @@ events.RENDER:register(function(delta, context)
             + math.sin(ticks * 0.013 + 1.2) * 0.4) * renderCache.idleBlend
         renderCache.idleShoulderSway = math.sin(ticks * 0.021 + 0.8) * 0.65 * renderCache.idleBlend
         Pelvis:setOffsetRot(vec(
-            renderCache.breath + renderCache.landingPulse * 7 - renderCache.bow * 68 + renderCache.ballMomentumLean + renderCache.idleWeightShift - renderCache.sitPose * 4,
+            renderCache.breath + renderCache.landingPulse * 7 - renderCache.bow * 68 + renderCache.ballMomentumLean + renderCache.idleWeightShift - renderCache.sitPose * 6,
             0,
             renderCache.idleSway + renderCache.juggle * math.sin(ticks * 0.42) * 2 + renderCache.ballSitShift + renderCache.idleShoulderSway
         ))
@@ -1678,12 +1678,12 @@ events.RENDER:register(function(delta, context)
     LeftLeg:setPos(vec(0, renderCache.sitPose * 0.6, 0))
     RightLeg:setPos(vec(0, renderCache.sitPose * 0.6, 0))
     LeftLeg:setOffsetRot(vec(
-        renderCache.leftSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 + renderCache.seatedFootSwing + renderCache.sitPose * 64,
+        blendNumeric(renderCache.leftSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 + renderCache.seatedFootSwing, 90, renderCache.sitPose),
         0,
         -renderCache.tumble * 22 - renderCache.ballSitBlend * 5 - renderCache.sitPose * 1.5
     ))
     RightLeg:setOffsetRot(vec(
-        renderCache.rightSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 - renderCache.seatedFootSwing + renderCache.sitPose * 64,
+        blendNumeric(renderCache.rightSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 - renderCache.seatedFootSwing, 90, renderCache.sitPose),
         0,
         renderCache.tumble * 22 + renderCache.ballSitBlend * 5 + renderCache.sitPose * 1.5
     ))
