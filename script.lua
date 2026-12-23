@@ -153,14 +153,14 @@ local sitStool = {
     backLeft = models.model:newBlock("MorrowbellsSitStoolBackLeft"):setBlock("minecraft:dark_oak_planks"),
     backRight = models.model:newBlock("MorrowbellsSitStoolBackRight"):setBlock("minecraft:dark_oak_planks")
 }
-sitStool.seat:setPos(0, 9.2, 0)
-sitStool.seat:setScale(0.42, 0.05, 0.42)
-sitStool.frontLeft:setPos(-2.4, 4.4, -2.4)
-sitStool.frontRight:setPos(2.4, 4.4, -2.4)
-sitStool.backLeft:setPos(-2.4, 4.4, 2.4)
-sitStool.backRight:setPos(2.4, 4.4, 2.4)
+sitStool.seat:setPos(0, 6.7, 0)
+sitStool.seat:setScale(0.36, 0.045, 0.36)
+sitStool.frontLeft:setPos(-2.0, 3.2, -2.0)
+sitStool.frontRight:setPos(2.0, 3.2, -2.0)
+sitStool.backLeft:setPos(-2.0, 3.2, 2.0)
+sitStool.backRight:setPos(2.0, 3.2, 2.0)
 for _, stoolPart in pairs(sitStool) do
-    stoolPart:setScale(0.07, 0.55, 0.07)
+    stoolPart:setScale(0.055, 0.40, 0.055)
     stoolPart:setVisible(false)
 end
 
@@ -1266,6 +1266,9 @@ events.RENDER:register(function(delta, context)
     burrowHole:setScale(renderCache.burrowHoleScale * 1.18, renderCache.burrowHoleScale * 1.18, 1)
     burrowHole:setPos(19, 0.02, 14)
 
+    -- Hide the entire rabbit model while it is below the ground; show it again as it emerges.
+    Root:setVisible(renderCache.burrowOffset > -16)
+
     sitBlend = math.lerp(sitBlend, sitEnabled and 1 or 0, 0.16)
 
     -- General idle fidgets only run while grounded, still, and outside other emotes.
@@ -1378,7 +1381,7 @@ events.RENDER:register(function(delta, context)
         -- Only the visual avatar dives; the Minecraft hitbox stays unchanged.
         Root:setPos(
             rootBasePos[1],
-            rootBasePos[2] + renderCache.burrowOffset - renderCache.sitPose * 4.0,
+            rootBasePos[2] + renderCache.burrowOffset - renderCache.sitPose * 6.5,
             rootBasePos[3]
         )
         Root:setOffsetRot(vec(
