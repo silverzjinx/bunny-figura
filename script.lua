@@ -1042,7 +1042,7 @@ events.RENDER:register(function(delta, context)
     renderCache.burrowHoleScale = 0
     if burrowStage == 1 then
         renderCache.burrowProgress = clamp(burrowAge / 8, 0, 1)
-        renderCache.burrowOffset = math.sin(renderCache.burrowProgress * math.pi) * 18
+        renderCache.burrowOffset = math.sin(renderCache.burrowProgress * math.pi * 0.5) * 18
         renderCache.burrowHoleScale = renderCache.burrowProgress * 0.20
         burrowBlend = 0
     elseif burrowStage == 2 then
@@ -1117,6 +1117,7 @@ events.RENDER:register(function(delta, context)
     renderCache.tumble = gestureType == 4 and math.min(1, renderCache.gestureProgress * 4) or 0
     renderCache.loafPose = loafBlend * (1 - burrowBlend)
         * (1 - clamp(gaitAmount / 0.14, 0, 1)) * (1 - jumpBlend)
+        * (burrowStage == 0 and 1 or 0)
     updateBunnyEars(renderCache.idleBlend, renderCache.ballSitBlend, renderCache.juggle, renderCache.bow, renderCache.tumble, renderCache.flip, renderCache.gestureProgress, renderCache.loafPose)
 
     -- Ball Trick stays active until its action-wheel toggle is clicked again.
