@@ -1320,6 +1320,8 @@ events.RENDER:register(function(delta, context)
     local showSitStool = sitEnabled and burrowStage == 0
         and not renderCache.isCrouching and player:isOnGround()
     SitStool:setVisible(showSitStool)
+    -- Keep the stool planted while the seated bunny is lifted slightly.
+    SitStool:setPos(0, -renderCache.sitPose, 0)
     -- Reassert visibility every render frame so it cannot remain hidden after reload.
     updateBunnyEars(renderCache.idleBlend, renderCache.ballSitBlend, renderCache.juggle, renderCache.bow, renderCache.tumble, renderCache.flip, renderCache.gestureProgress, renderCache.sitPose)
 
@@ -1375,7 +1377,7 @@ events.RENDER:register(function(delta, context)
         -- Only the visual avatar dives; the Minecraft hitbox stays unchanged.
         Root:setPos(
             rootBasePos[1],
-            rootBasePos[2] + renderCache.burrowOffset - renderCache.sitPose * 6.5,
+            rootBasePos[2] + renderCache.burrowOffset - renderCache.sitPose * 5.5,
             rootBasePos[3]
         )
         Root:setOffsetRot(vec(
