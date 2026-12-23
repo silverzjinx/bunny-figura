@@ -141,9 +141,28 @@ burrowHole:setSize(32, 24)
 burrowHole:setRenderType("TRANSLUCENT")
 burrowHole:setLight(15, 15)
 burrowHole:setRot(90, 0, 0)
-burrowHole:setPos(0, 0.02, 0)
+burrowHole:setPos(19, 0.02, 14)
 burrowHole:setVisible(false)
 burrowHole:setScale(0, 0, 1)
+
+-- Tiny dark-oak stool shown only while the rabbit is sitting.
+local sitStool = {
+    seat = models.model:newBlock("MorrowbellsSitStoolSeat"):setBlock("minecraft:dark_oak_planks"),
+    frontLeft = models.model:newBlock("MorrowbellsSitStoolFrontLeft"):setBlock("minecraft:dark_oak_planks"),
+    frontRight = models.model:newBlock("MorrowbellsSitStoolFrontRight"):setBlock("minecraft:dark_oak_planks"),
+    backLeft = models.model:newBlock("MorrowbellsSitStoolBackLeft"):setBlock("minecraft:dark_oak_planks"),
+    backRight = models.model:newBlock("MorrowbellsSitStoolBackRight"):setBlock("minecraft:dark_oak_planks")
+}
+sitStool.seat:setPos(0, 9.2, 0)
+sitStool.seat:setScale(0.42, 0.05, 0.42)
+sitStool.frontLeft:setPos(-2.4, 4.4, -2.4)
+sitStool.frontRight:setPos(2.4, 4.4, -2.4)
+sitStool.backLeft:setPos(-2.4, 4.4, 2.4)
+sitStool.backRight:setPos(2.4, 4.4, 2.4)
+for _, stoolPart in pairs(sitStool) do
+    stoolPart:setScale(0.07, 0.55, 0.07)
+    stoolPart:setVisible(false)
+end
 
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
@@ -1245,7 +1264,7 @@ events.RENDER:register(function(delta, context)
     end
     burrowHole:setVisible(renderCache.burrowHoleScale > 0.01)
     burrowHole:setScale(renderCache.burrowHoleScale * 1.18, renderCache.burrowHoleScale * 1.18, 1)
-    burrowHole:setPos(0, 0.02, 0)
+    burrowHole:setPos(19, 0.02, 14)
 
     sitBlend = math.lerp(sitBlend, sitEnabled and 1 or 0, 0.16)
 
@@ -1300,6 +1319,11 @@ events.RENDER:register(function(delta, context)
         * (1 - clamp(gaitAmount / 0.12, 0, 1)) * (1 - jumpBlend)
         * (burrowStage == 0 and not renderCache.isCrouching and gestureType == 0
             and gestureTimer <= 0 and ballTrickBlend <= 0.01 and player:isOnGround() and 1 or 0)
+    sitStool.seat:setVisible(renderCache.sitPose > 0.02)
+    sitStool.frontLeft:setVisible(renderCache.sitPose > 0.02)
+    sitStool.frontRight:setVisible(renderCache.sitPose > 0.02)
+    sitStool.backLeft:setVisible(renderCache.sitPose > 0.02)
+    sitStool.backRight:setVisible(renderCache.sitPose > 0.02)
     updateBunnyEars(renderCache.idleBlend, renderCache.ballSitBlend, renderCache.juggle, renderCache.bow, renderCache.tumble, renderCache.flip, renderCache.gestureProgress, renderCache.sitPose)
 
     -- Ball Trick stays active until its action-wheel toggle is clicked again.
