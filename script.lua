@@ -145,62 +145,6 @@ burrowHole:setPos(19, 0.02, 14)
 burrowHole:setVisible(false)
 burrowHole:setScale(0, 0, 1)
 
--- A low, broad dark-oak stool with sturdy stretchers and subtle gold edging.
--- It stays a stool: a single seat, four short legs, and no backrest.
-local sitStool = {
-    seat = models.model:newBlock("MorrowbellsSitStoolSeat"):setBlock("minecraft:dark_oak_planks"),
-    frontLeft = models.model:newBlock("MorrowbellsSitStoolFrontLeft"):setBlock("minecraft:dark_oak_planks"),
-    frontRight = models.model:newBlock("MorrowbellsSitStoolFrontRight"):setBlock("minecraft:dark_oak_planks"),
-    backLeft = models.model:newBlock("MorrowbellsSitStoolBackLeft"):setBlock("minecraft:dark_oak_planks"),
-    backRight = models.model:newBlock("MorrowbellsSitStoolBackRight"):setBlock("minecraft:dark_oak_planks"),
-    leftStretcher = models.model:newBlock("MorrowbellsSitStoolLeftStretcher"):setBlock("minecraft:dark_oak_planks"),
-    rightStretcher = models.model:newBlock("MorrowbellsSitStoolRightStretcher"):setBlock("minecraft:dark_oak_planks"),
-    frontStretcher = models.model:newBlock("MorrowbellsSitStoolFrontStretcher"):setBlock("minecraft:dark_oak_planks"),
-    backStretcher = models.model:newBlock("MorrowbellsSitStoolBackStretcher"):setBlock("minecraft:dark_oak_planks"),
-    goldLeft = models.model:newBlock("MorrowbellsSitStoolGoldLeft"):setBlock("minecraft:gold_block"),
-    goldRight = models.model:newBlock("MorrowbellsSitStoolGoldRight"):setBlock("minecraft:gold_block"),
-    goldFront = models.model:newBlock("MorrowbellsSitStoolGoldFront"):setBlock("minecraft:gold_block"),
-    goldBack = models.model:newBlock("MorrowbellsSitStoolGoldBack"):setBlock("minecraft:gold_block")
-}
-
--- Lower and widen the seat so it sits directly beneath the rabbit.
-sitStool.seat:setPos(0, 5.6, 0)
-sitStool.seat:setScale(0.44, 0.065, 0.44)
-
--- Four stronger, slightly splayed-looking corner legs.
-sitStool.frontLeft:setPos(-2.7, 2.35, -2.7)
-sitStool.frontRight:setPos(2.7, 2.35, -2.7)
-sitStool.backLeft:setPos(-2.7, 2.35, 2.7)
-sitStool.backRight:setPos(2.7, 2.35, 2.7)
-sitStool.frontLeft:setScale(0.075, 0.36, 0.075)
-sitStool.frontRight:setScale(0.075, 0.36, 0.075)
-sitStool.backLeft:setScale(0.075, 0.36, 0.075)
-sitStool.backRight:setScale(0.075, 0.36, 0.075)
-
--- Low stretchers make the base feel like a proper little piece of furniture.
-sitStool.leftStretcher:setPos(-2.7, 1.7, 0)
-sitStool.rightStretcher:setPos(2.7, 1.7, 0)
-sitStool.frontStretcher:setPos(0, 1.7, -2.7)
-sitStool.backStretcher:setPos(0, 1.7, 2.7)
-sitStool.leftStretcher:setScale(0.045, 0.045, 0.23)
-sitStool.rightStretcher:setScale(0.045, 0.045, 0.23)
-sitStool.frontStretcher:setScale(0.23, 0.045, 0.045)
-sitStool.backStretcher:setScale(0.23, 0.045, 0.045)
-
--- Thin gold strips along the four sides of the seat.
-sitStool.goldLeft:setPos(-3.25, 5.62, 0)
-sitStool.goldRight:setPos(3.25, 5.62, 0)
-sitStool.goldFront:setPos(0, 5.62, -3.25)
-sitStool.goldBack:setPos(0, 5.62, 3.25)
-sitStool.goldLeft:setScale(0.012, 0.025, 0.39)
-sitStool.goldRight:setScale(0.012, 0.025, 0.39)
-sitStool.goldFront:setScale(0.39, 0.025, 0.012)
-sitStool.goldBack:setScale(0.39, 0.025, 0.012)
-
-for _, stoolPart in pairs(sitStool) do
-    stoolPart:setVisible(false)
-end
-
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
 local LeftFoot = LeftLeg.Foot_L
@@ -1359,19 +1303,6 @@ events.RENDER:register(function(delta, context)
         * (1 - clamp(gaitAmount / 0.12, 0, 1)) * (1 - jumpBlend)
         * (burrowStage == 0 and not renderCache.isCrouching and gestureType == 0
             and gestureTimer <= 0 and ballTrickBlend <= 0.01 and player:isOnGround() and 1 or 0)
-    sitStool.seat:setVisible(renderCache.sitPose > 0.02)
-    sitStool.frontLeft:setVisible(renderCache.sitPose > 0.02)
-    sitStool.frontRight:setVisible(renderCache.sitPose > 0.02)
-    sitStool.backLeft:setVisible(renderCache.sitPose > 0.02)
-    sitStool.backRight:setVisible(renderCache.sitPose > 0.02)
-    sitStool.leftStretcher:setVisible(renderCache.sitPose > 0.02)
-    sitStool.rightStretcher:setVisible(renderCache.sitPose > 0.02)
-    sitStool.frontStretcher:setVisible(renderCache.sitPose > 0.02)
-    sitStool.backStretcher:setVisible(renderCache.sitPose > 0.02)
-    sitStool.goldLeft:setVisible(renderCache.sitPose > 0.02)
-    sitStool.goldRight:setVisible(renderCache.sitPose > 0.02)
-    sitStool.goldFront:setVisible(renderCache.sitPose > 0.02)
-    sitStool.goldBack:setVisible(renderCache.sitPose > 0.02)
     updateBunnyEars(renderCache.idleBlend, renderCache.ballSitBlend, renderCache.juggle, renderCache.bow, renderCache.tumble, renderCache.flip, renderCache.gestureProgress, renderCache.sitPose)
 
     -- Ball Trick stays active until its action-wheel toggle is clicked again.
@@ -1750,12 +1681,12 @@ events.RENDER:register(function(delta, context)
     LeftLeg:setPos(vec(0, renderCache.sitPose * 0.6, 0))
     RightLeg:setPos(vec(0, renderCache.sitPose * 0.6, 0))
     LeftLeg:setOffsetRot(vec(
-        blendNumeric(renderCache.leftSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 + renderCache.seatedFootSwing, 90, renderCache.sitPose),
+        blendNumeric(renderCache.leftSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 + renderCache.seatedFootSwing, 75, renderCache.sitPose),
         0,
         -renderCache.tumble * 22 - renderCache.ballSitBlend * 5 - renderCache.sitPose * 1.5
     ))
     RightLeg:setOffsetRot(vec(
-        blendNumeric(renderCache.rightSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 - renderCache.seatedFootSwing, 90, renderCache.sitPose),
+        blendNumeric(renderCache.rightSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 - renderCache.seatedFootSwing, 75, renderCache.sitPose),
         0,
         renderCache.tumble * 22 + renderCache.ballSitBlend * 5 + renderCache.sitPose * 1.5
     ))
@@ -1767,7 +1698,9 @@ events.RENDER:register(function(delta, context)
     renderCache.rightToe = -math.max(0, renderCache.rightSwing) * 0.62 + math.max(0, -renderCache.rightSwing) * 0.16 - renderCache.tuck
     renderCache.idleFootFidget = math.sin(ticks * 0.041) * 1.15 * renderCache.idleBlend
     renderCache.leftToe = renderCache.leftToe + renderCache.idleFootFidget + renderCache.tapPulse * 2.6 - renderCache.sitPose * 8
+    renderCache.leftToe = blendNumeric(renderCache.leftToe, -75, renderCache.sitPose)
     renderCache.rightToe = renderCache.rightToe - renderCache.idleFootFidget * 0.75 - renderCache.tapPulse * 2.6 - renderCache.sitPose * 8
+    renderCache.rightToe = blendNumeric(renderCache.rightToe, -75, renderCache.sitPose)
     renderCache.footRoll = clamp(renderCache.side * 8 * renderCache.amount, -8, 8)
 
     LeftFoot:setOffsetRot(vec(renderCache.leftToe, 0, renderCache.footRoll))
