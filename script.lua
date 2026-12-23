@@ -1113,6 +1113,19 @@ end)
 
 local renderCache = {}
 
+-- Keep the loaf arm blend numeric even if a pose value is missing or malformed.
+local function blendNumeric(fromValue, targetValue, amountValue)
+    local from = tonumber(fromValue) or 0
+    local target = tonumber(targetValue) or 0
+    local amount = tonumber(amountValue) or 0
+    if amount < 0 then
+        amount = 0
+    elseif amount > 1 then
+        amount = 1
+    end
+    return from + (target - from) * amount
+end
+
 local function renderFloatingCard(card, i)
     local floatPhase = ticks * 0.055 + i * 1.55
     local floatScale = 0.30
@@ -1621,8 +1634,8 @@ events.RENDER:register(function(delta, context)
     renderCache.leftArmX = renderCache.leftArmX + renderCache.idleArmDrift * (1 - leftShieldBlend)
     renderCache.leftArmY = renderCache.leftArmY + renderCache.idleArmRelax * (1 - leftShieldBlend)
     renderCache.leftArmZ = renderCache.leftArmZ + renderCache.idleArmRelax * 0.7 * (1 - leftShieldBlend)
-    renderCache.leftArmX = (renderCache.leftArmX or 0) + (72 - (renderCache.leftArmX or 0)) * (renderCache.loafPose or 0)
-    renderCache.leftArmZ = (renderCache.leftArmZ or 0) + (-5 - (renderCache.leftArmZ or 0)) * (renderCache.loafPose or 0)
+    renderCache.leftArmX = blendNumeric(renderCache.leftArmX, 72, renderCache.loafPose)
+    renderCache.leftArmZ = blendNumeric(renderCache.leftArmZ, -5, renderCache.loafPose)
     LeftArm:setOffsetRot(vec(renderCache.leftArmX, renderCache.leftArmY, renderCache.leftArmZ))
     renderCache.rightArmX = -renderCache.leftStep * renderCache.armSwing - renderCache.armLift + renderCache.rightAttack + renderCache.swimRight
         + renderCache.juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - renderCache.tumble * 12
@@ -1640,8 +1653,8 @@ events.RENDER:register(function(delta, context)
     renderCache.rightArmX = renderCache.rightArmX - renderCache.idleArmDrift * 0.8 * (1 - rightShieldBlend)
     renderCache.rightArmY = renderCache.rightArmY - renderCache.idleArmRelax * 0.55 * (1 - rightShieldBlend)
     renderCache.rightArmZ = renderCache.rightArmZ - renderCache.idleArmRelax * 0.65 * (1 - rightShieldBlend)
-    renderCache.rightArmX = (renderCache.rightArmX or 0) + (72 - (renderCache.rightArmX or 0)) * (renderCache.loafPose or 0)
-    renderCache.rightArmZ = (renderCache.rightArmZ or 0) + (5 - (renderCache.rightArmZ or 0)) * (renderCache.loafPose or 0)
+    renderCache.rightArmX = blendNumeric(renderCache.rightArmX, 72, renderCache.loafPose)
+    renderCache.rightArmZ = blendNumeric(renderCache.rightArmZ, 5, renderCache.loafPose)
     RightArm:setOffsetRot(vec(renderCache.rightArmX, renderCache.rightArmY, renderCache.rightArmZ))
     LeftArm.Hand_L:setOffsetRot(vec(renderCache.cardTrick * (16 + renderCache.cardWave * 7), renderCache.juggle * 90, -renderCache.cardTrick * 10))
     RightArm.Hand_R:setOffsetRot(vec(renderCache.cardTrick * (16 - renderCache.cardWave * 7), renderCache.juggle * -90, renderCache.cardTrick * 10))
