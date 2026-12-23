@@ -494,6 +494,146 @@ local digitalCircusTempo = 115
 local digitalCircusClock = 0
 local digitalCircusEventIndex = 1
 
+-- Entry of the Gladiators: melody-only circus march, in a bright bell register.
+-- One note slot is three game ticks; dots in the transcription are rests.
+local gladiatorsEvents = {
+    {0, 72},
+    {3, 71},
+    {6, 70},
+    {9, 71},
+    {12, 70},
+    {15, 69},
+    {18, 68},
+    {21, 67},
+    {24, 66},
+    {30, 67},
+    {33, 69},
+    {36, 68},
+    {39, 67},
+    {42, 68},
+    {45, 67},
+    {48, 66},
+    {51, 65},
+    {54, 64},
+    {57, 63},
+    {60, 64},
+    {63, 67},
+    {66, 65},
+    {69, 65},
+    {72, 61},
+    {81, 62},
+    {90, 67},
+    {93, 65},
+    {96, 65},
+    {99, 61},
+    {108, 62},
+    {117, 83},
+    {120, 60},
+    {123, 61},
+    {126, 62},
+    {129, 63},
+    {132, 64},
+    {135, 65},
+    {138, 66},
+    {141, 67},
+    {144, 68},
+    {147, 69},
+    {150, 70},
+    {153, 71},
+    {156, 69},
+    {165, 67},
+    {174, 72},
+    {177, 71},
+    {180, 70},
+    {183, 71},
+    {186, 70},
+    {189, 69},
+    {192, 68},
+    {195, 67},
+    {198, 66},
+    {204, 67},
+    {207, 69},
+    {210, 68},
+    {213, 67},
+    {216, 68},
+    {219, 67},
+    {222, 66},
+    {225, 65},
+    {228, 64},
+    {231, 63},
+    {234, 64},
+    {237, 63},
+    {246, 63},
+    {249, 63},
+    {252, 66},
+    {255, 67},
+    {258, 69},
+    {261, 67},
+    {264, 66},
+    {267, 64},
+    {270, 83},
+    {273, 71},
+    {282, 71},
+    {285, 71},
+    {288, 71},
+    {297, 71},
+    {306, 71},
+    {309, 71},
+    {312, 71},
+    {315, 71},
+    {318, 71},
+    {321, 71},
+    {324, 71},
+    {327, 72},
+    {330, 71},
+    {333, 70},
+    {336, 71},
+    {339, 70},
+    {342, 69},
+    {345, 68},
+    {348, 67},
+    {351, 66},
+    {357, 67},
+    {360, 69},
+    {363, 68},
+    {366, 67},
+    {369, 68},
+    {372, 67},
+    {375, 66},
+    {378, 65},
+    {381, 64},
+    {384, 63},
+    {387, 64},
+    {390, 67},
+    {393, 65},
+    {396, 65},
+    {399, 61},
+    {408, 62},
+    {417, 67},
+    {420, 65},
+    {423, 65},
+    {426, 61},
+    {435, 62},
+    {444, 83},
+    {447, 60},
+    {450, 61},
+    {453, 62},
+    {456, 63},
+    {459, 64},
+    {462, 65},
+    {465, 66},
+    {468, 67},
+    {471, 68},
+    {474, 69},
+    {477, 70},
+    {480, 71},
+    {483, 69},
+    {492, 67}
+}
+local gladiatorsLength = 501
+local gladiatorsClock = 0
+local gladiatorsEventIndex = 1
+
 local lastBellBeat = -1
 local idleStillTicks = 0
 local idleTapSide = 0
@@ -521,6 +661,8 @@ local function resetMusicPlayback()
     popGoesEventIndex = 1
     digitalCircusClock = 0
     digitalCircusEventIndex = 1
+    gladiatorsClock = 0
+    gladiatorsEventIndex = 1
     rabbitSqueakNext = ticks + 320
 end
 
@@ -531,7 +673,7 @@ function pings.setBellSounds(state)
 end
 
 function pings.setMusicTrack(track)
-    musicTrack = math.max(1, math.min(3, math.floor(track)))
+    musicTrack = math.max(1, math.min(4, math.floor(track)))
     resetMusicPlayback()
 end
 
@@ -802,6 +944,20 @@ events.TICK:register(function()
             if digitalCircusClock >= digitalCircusLength * 120 / digitalCircusTempo then
                 digitalCircusClock = 0
                 digitalCircusEventIndex = 1
+            end
+
+        elseif musicTrack == 4 then
+            -- Entry of the Gladiators: fast chromatic circus-march melody.
+            gladiatorsClock = gladiatorsClock + 1
+            while gladiatorsEventIndex <= #gladiatorsEvents do
+                local event = gladiatorsEvents[gladiatorsEventIndex]
+                if event[1] > gladiatorsClock then break end
+                playMusicBell(2 ^ ((event[2] - 66) / 12), gladiatorsEventIndex)
+                gladiatorsEventIndex = gladiatorsEventIndex + 1
+            end
+            if gladiatorsClock >= gladiatorsLength then
+                gladiatorsClock = 0
+                gladiatorsEventIndex = 1
             end
         end
 
@@ -1627,6 +1783,7 @@ end
 addMusicChoice("Pop Goes the Weasel", "minecraft:rabbit_foot", 1)
 addMusicChoice("Gravity Falls", "minecraft:spyglass", 2)
 addMusicChoice("Amazing Digital Circus (melody)", "minecraft:firework_rocket", 3)
+addMusicChoice("Entry of the Gladiators", "minecraft:firework_rocket", 4)
 
 settingsPage:newAction()
     :title("Back to Emotes")
