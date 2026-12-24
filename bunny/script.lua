@@ -479,24 +479,20 @@ local eldritchHorrorEvents = {
 }
 local eldritchHorrorLength = 500
 
--- Original Lavender-Town-inspired nocturne: a restrained minor-key Game Boy
--- lead, uneasy descending answers, and a hollow bell/bass shadow underneath.
--- It uses its own melody and phrasing rather than copying the game's score.
+-- Lavender Town-inspired Game Boy nocturne. The opening uses a short,
+-- widely-spaced upward/downward hook, then moves into original minor-key
+-- answer phrases. The lead sits in a handheld register at a 120 BPM pulse.
 local lavenderTownEvents = {
-    {0, 75}, {5, 72}, {10, 74}, {15, 70},
-    {21, 72}, {26, 68}, {31, 70}, {37, 74},
-    {43, 75}, {48, 72}, {54, 70}, {60, 67},
-    {66, 68}, {71, 72}, {76, 74}, {82, 70},
-    {88, 68}, {94, 67}, {99, 65}, {105, 68},
-    {111, 70}, {117, 74}, {123, 72}, {129, 68},
-    {135, 67}, {141, 65}, {147, 63}, {153, 65},
-    {159, 68}, {165, 70}, {171, 72}, {177, 68},
-    {183, 67}, {189, 63}, {195, 65}, {201, 68},
-    {207, 70}, {213, 74}, {219, 72}, {225, 68},
-    {231, 65}, {237, 63}, {243, 67}, {249, 70},
-    {255, 68}, {261, 65}, {267, 63}, {273, 67}
+    {0, 60}, {10, 67}, {20, 71}, {30, 66},
+    {40, 60}, {45, 64}, {50, 69}, {60, 66},
+    {70, 64}, {80, 62}, {90, 65}, {100, 67},
+    {110, 63}, {120, 60}, {130, 55}, {140, 59},
+    {150, 62}, {160, 60}, {170, 66}, {180, 69},
+    {190, 67}, {200, 62}, {210, 58}, {220, 61},
+    {230, 60}, {240, 55}, {250, 57}, {260, 59},
+    {270, 66}, {280, 64}, {290, 61}, {300, 60}
 }
-local lavenderTownLength = 288
+local lavenderTownLength = 320
 
 local lastBellBeat = -1
 local idleStillTicks = 0
@@ -508,8 +504,8 @@ local idlePawTapsEnabled = true
 local rootBasePos = Root:getPos()
 local eldritchMode = false
 local eldritchBlend = 0
-local eldritchBackbendMode = false
-local eldritchBackbendBlend = 0
+local eldritchUnmakingMode = false
+local eldritchUnmakingBlend = 0
 
 local Face = Head["Face sculpt"]
 local Jacket = Torso["Jacket_and_ruff"]
@@ -532,8 +528,8 @@ function pings.setEldritchMode(state)
     eldritchMode = state
 end
 
-function pings.setEldritchBackbendMode(state)
-    eldritchBackbendMode = state
+function pings.setEldritchUnmakingMode(state)
+    eldritchUnmakingMode = state
 end
 
 function pings.setBellSounds(state)
@@ -663,12 +659,12 @@ local function sendEldritchEmote(emote)
     sendJesterEmote(emote)
 end
 
-local function applyBackbendStalkToggle(state)
+local function applyUnmakingToggle(state)
     if state and not eldritchMode then
         setEldritchMode(true)
     end
-    eldritchBackbendMode = state
-    pings.setEldritchBackbendMode(state)
+    eldritchUnmakingMode = state
+    pings.setEldritchUnmakingMode(state)
 end
 
 -- Procedural walking cycle for the legs and feet.
@@ -690,8 +686,8 @@ end
 events.TICK:register(function()
     ticks = ticks + 1
     eldritchBlend = math.lerp(eldritchBlend, eldritchMode and 1 or 0, 0.10)
-    eldritchBackbendBlend = math.lerp(eldritchBackbendBlend,
-        eldritchBackbendMode and eldritchBlend or 0, 0.14)
+    eldritchUnmakingBlend = math.lerp(eldritchUnmakingBlend,
+        eldritchUnmakingMode and eldritchBlend or 0, 0.10)
 
     if gestureType == 10 and gestureTimer == gestureDuration then
         sounds:playSound("block.chest.open", player:getPos(), 0.78, 0.72, false)
@@ -758,22 +754,21 @@ events.TICK:register(function()
                 sounds:playSound("entity.warden.ambient", soundPos, 0.12, 0.58, false)
             end
         elseif musicTrack == 5 then
-            -- Thin handheld-console lead, slightly late-feeling bell echoes, and soft bass.
-            sounds:playSound("block.note_block.bit", soundPos, 0.40,
+            -- Dry square-wave handheld lead, a quiet detuned answer, and a low pulse.
+            -- The bell is deliberately not the foreground instrument.
+            sounds:playSound("block.note_block.bit", soundPos, 0.52,
                 math.max(0.55, math.min(1.95, pitch)), false)
             if noteIndex % 2 == 0 then
-                sounds:playSound("block.note_block.pling", soundPos, 0.12,
-                    math.max(0.75, math.min(2.0, pitch * 1.48)), false)
+                sounds:playSound("block.note_block.pling", soundPos, 0.15,
+                    math.max(0.60, math.min(1.85, pitch * 1.28)), false)
             end
             if noteIndex % 4 == 0 then
-                sounds:playSound("block.note_block.bell", soundPos, 0.10,
-                    math.max(0.65, math.min(1.8, pitch * 1.02)), false)
-                sounds:playSound("block.note_block.bass", soundPos, 0.17,
-                    math.max(0.50, math.min(0.9, pitch * 0.48)), false)
+                sounds:playSound("block.note_block.bass", soundPos, 0.22,
+                    math.max(0.50, math.min(0.95, pitch * 0.50)), false)
             end
             if noteIndex % 8 == 0 then
-                sounds:playSound("block.note_block.harp", soundPos, 0.12,
-                    math.max(0.55, math.min(1.4, pitch * 0.72)), false)
+                sounds:playSound("block.note_block.bell", soundPos, 0.10,
+                    math.max(0.65, math.min(1.8, pitch * 1.72)), false)
             end
         else
             sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
@@ -876,7 +871,7 @@ events.TICK:register(function()
             while digitalCircusEventIndex <= #lavenderTownEvents do
                 local event = lavenderTownEvents[digitalCircusEventIndex]
                 if event[1] > digitalCircusClock then break end
-                playMusicBell(2 ^ ((event[2] - 64) / 12), digitalCircusEventIndex)
+                playMusicBell(2 ^ ((event[2] - 66) / 12), digitalCircusEventIndex)
                 digitalCircusEventIndex = digitalCircusEventIndex + 1
             end
             if digitalCircusClock >= lavenderTownLength then
@@ -1061,31 +1056,18 @@ events.RENDER:register(function(delta, context)
     -- Near-black charcoal and cold ash: no bright purple or red accents.
     -- Colour returns smoothly to the original jester palette when switched off.
     -- Tint only the character rig, never the music box sitting beside it.
-    Body:setColor(
-        math.lerp(1, 0.12, eldritchBlend),
-        math.lerp(1, 0.13, eldritchBlend),
-        math.lerp(1, 0.16, eldritchBlend)
-    )
-    LeftLeg:setColor(
-        math.lerp(1, 0.12, eldritchBlend),
-        math.lerp(1, 0.13, eldritchBlend),
-        math.lerp(1, 0.16, eldritchBlend)
-    )
-    RightLeg:setColor(
-        math.lerp(1, 0.12, eldritchBlend),
-        math.lerp(1, 0.13, eldritchBlend),
-        math.lerp(1, 0.16, eldritchBlend)
-    )
-    Jacket:setColor(
-        math.lerp(1, 0.08, eldritchBlend),
-        math.lerp(1, 0.09, eldritchBlend),
-        math.lerp(1, 0.11, eldritchBlend)
-    )
-    Face:setColor(
-        math.lerp(1, 0.09, eldritchBlend),
-        math.lerp(1, 0.10, eldritchBlend),
-        math.lerp(1, 0.12, eldritchBlend)
-    )
+    Body:setColor(math.lerp(1, 0.055, eldritchBlend),
+        math.lerp(1, 0.075, eldritchBlend), math.lerp(1, 0.115, eldritchBlend))
+    LeftLeg:setColor(math.lerp(1, 0.055, eldritchBlend),
+        math.lerp(1, 0.075, eldritchBlend), math.lerp(1, 0.115, eldritchBlend))
+    RightLeg:setColor(math.lerp(1, 0.055, eldritchBlend),
+        math.lerp(1, 0.075, eldritchBlend), math.lerp(1, 0.115, eldritchBlend))
+    Jacket:setColor(math.lerp(1, 0.045, eldritchBlend),
+        math.lerp(1, 0.025, eldritchBlend), math.lerp(1, 0.075, eldritchBlend))
+    Face:setColor(math.lerp(1, 0.23, eldritchBlend),
+        math.lerp(1, 0.26, eldritchBlend), math.lerp(1, 0.31, eldritchBlend))
+    Muzzle:setColor(math.lerp(1, 0.44, eldritchBlend),
+        math.lerp(1, 0.48, eldritchBlend), math.lerp(1, 0.39, eldritchBlend))
 
     -- General idle fidgets only run while grounded, still, and outside other emotes.
     local idleBlend = clamp(1 - gaitAmount * 2.5, 0, 1)
@@ -1138,7 +1120,7 @@ events.RENDER:register(function(delta, context)
         unhinge = gestureType == 7 and gestureEnvelope or 0,
         crawl = gestureType == 8 and gestureEnvelope or 0,
         reach = gestureType == 9 and gestureEnvelope or 0,
-        backbend = eldritchBackbendBlend,
+        unmaking = eldritchUnmakingBlend,
         box = gestureType == 10 and gestureProgress or 0
     }
     -- The box stays visually unchanged; only its existing lid and crank animate.
@@ -1765,12 +1747,12 @@ addEldritchAction("The Reach", "minecraft:sculk_catalyst", "eldritch_reach")
 addEldritchAction("Music Box Emergence", "minecraft:jukebox", "music_box")
 
 eldritchPage:newAction()
-    :title("The Bent Stalk: Off")
-    :toggleTitle("The Bent Stalk: On")
+    :title("The Unmaking: Off")
+    :toggleTitle("The Unmaking: On")
     :item("minecraft:bone")
     :toggleItem("minecraft:sculk_shrieker")
     :setOnToggle(function(state)
-        applyBackbendStalkToggle(state)
+        applyUnmakingToggle(state)
     end)
 
 eldritchPage:newAction()
@@ -1826,8 +1808,11 @@ local function addMusicChoice(title, item, track)
         end)
 end
 
+addMusicChoice("Pop Goes the Weasel", "minecraft:clock", 1)
+addMusicChoice("Gravity Falls", "minecraft:emerald", 2)
+addMusicChoice("The Amazing Digital Circus", "minecraft:firework_rocket", 3)
 addMusicChoice("ELDRITCH HORROR", "minecraft:sculk_catalyst", 4)
-addMusicChoice("Lavender Town — Haunted Handheld (original)", "minecraft:amethyst_shard", 5)
+addMusicChoice("Lavender Town — Haunted Handheld", "minecraft:amethyst_shard", 5)
 
 musicPage:newAction()
     :title("Back to Emotes")
