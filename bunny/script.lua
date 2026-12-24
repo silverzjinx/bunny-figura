@@ -173,6 +173,8 @@ local LeftArm = Pelvis.LeftArm
 local RightArm = Pelvis.RightArm
 local LeftElbow = LeftArm.Elbow_L
 local RightElbow = RightArm.Elbow_R
+local LeftHand = LeftElbow.Hand_L
+local RightHand = RightElbow.Hand_R
 local armsInFirstPerson = false
 
 --------------------------------------------------
@@ -192,10 +194,10 @@ LeftArm:setParentType("Model")
 RightArm:setParentType("Model")
 
 -- Keep item pivots attached to their matching hands.
-RightArm.Hand_R.RightItemPivot:setParentType("RightItemPivot")
-RightArm.Hand_R.RightItemPivot:setScale(0.8, 0.8, 0.8)
-LeftArm.Hand_L.LeftItemPivot:setParentType("LeftItemPivot")
-LeftArm.Hand_L.LeftItemPivot:setScale(0.8, 0.8, 0.8)
+RightHand.RightItemPivot:setParentType("RightItemPivot")
+RightHand.RightItemPivot:setScale(0.8, 0.8, 0.8)
+LeftHand.LeftItemPivot:setParentType("LeftItemPivot")
+LeftHand.LeftItemPivot:setScale(0.8, 0.8, 0.8)
 
 --------------------------------------------------
 -- HEAD
@@ -1867,8 +1869,8 @@ events.RENDER:register(function(delta, context)
         math.sin(ticks * 0.033 + 2.1) * 1.2 * renderCache.idleBlend))
     renderCache.leftWristIdle = math.sin(ticks * 0.038 + 0.8) * 2.0 * renderCache.idleBlend
     renderCache.rightWristIdle = math.sin(ticks * 0.038 + 2.0) * 2.0 * renderCache.idleBlend
-    LeftArm.Hand_L:setOffsetRot(vec(renderCache.cardTrick * (16 + renderCache.cardWave * 7) + renderCache.leftWristIdle, renderCache.juggle * 90, -renderCache.cardTrick * 10 + renderCache.leftWristIdle * 0.45))
-    RightArm.Hand_R:setOffsetRot(vec(renderCache.cardTrick * (16 - renderCache.cardWave * 7) + renderCache.rightWristIdle, renderCache.juggle * -90, renderCache.cardTrick * 10 - renderCache.rightWristIdle * 0.45))
+    LeftHand:setOffsetRot(vec(renderCache.cardTrick * (16 + renderCache.cardWave * 7) + renderCache.leftWristIdle, renderCache.juggle * 90, -renderCache.cardTrick * 10 + renderCache.leftWristIdle * 0.45))
+    RightHand:setOffsetRot(vec(renderCache.cardTrick * (16 - renderCache.cardWave * 7) + renderCache.rightWristIdle, renderCache.juggle * -90, renderCache.cardTrick * 10 - renderCache.rightWristIdle * 0.45))
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
@@ -1947,8 +1949,8 @@ events.RENDER:register(function(delta, context)
         ))
         LeftElbow:setOffsetRot(vec(16 + 42 * renderCache.boxReachL + 24 * renderCache.boxScare, 0, -8 * renderCache.boxReachL))
         RightElbow:setOffsetRot(vec(16 + 42 * renderCache.boxReachR + 24 * renderCache.boxScare, 0, 8 * renderCache.boxReachR))
-        LeftArm.Hand_L:setOffsetRot(vec(24 * renderCache.boxReachL + 34 * renderCache.boxScare, 0, -18 * renderCache.boxUncoil))
-        RightArm.Hand_R:setOffsetRot(vec(24 * renderCache.boxReachR + 34 * renderCache.boxScare, 0, 18 * renderCache.boxUncoil))
+        LeftHand:setOffsetRot(vec(24 * renderCache.boxReachL + 34 * renderCache.boxScare, 0, -18 * renderCache.boxUncoil))
+        RightHand:setOffsetRot(vec(24 * renderCache.boxReachR + 34 * renderCache.boxScare, 0, 18 * renderCache.boxUncoil))
         LeftLeg:setPos(vec(0, renderCache.boxLegLift, -renderCache.boxForward))
         RightLeg:setPos(vec(0, renderCache.boxLegLift, -renderCache.boxForward))
         renderCache.boxKick = renderCache.boxLegs * (1 - renderCache.boxExit) * math.sin(ticks * 0.39) * 22
