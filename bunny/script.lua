@@ -56,9 +56,9 @@ for y = 0, 15 do
 end
 
 local EyePivotL = Head:newPart("MorrowbellsEyePivotL")
-EyePivotL:setPos(-2.81, 4.39, -3.82)
+EyePivotL:setPos(-3.26, 4.99, -3.82)
 local EyePivotR = Head:newPart("MorrowbellsEyePivotR")
-EyePivotR:setPos(2.25, 4.39, -3.82)
+EyePivotR:setPos(1.80, 4.99, -3.82)
 
 local EyePupilL = EyePivotL:newPart("MorrowbellsEyePupilL")
 local EyePupilR = EyePivotR:newPart("MorrowbellsEyePupilR")
