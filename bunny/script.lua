@@ -55,10 +55,22 @@ for y = 0, 15 do
     end
 end
 
+-- The red eye centers are mapped from bunnybun.png's Rabbit head north UV
+-- [80,0]-[100,18] into Head-local model coordinates.
+-- Centers: left (-2.53, 4.0875), right (2.53, 4.0875), front z=-3.82.
+-- SpriteTask geometry starts at (0,0), then Figura flips X/Y at render time;
+-- therefore setPos is the TOP-RIGHT anchor. Offset the part pivot by half-size
+-- so the visible sprite center lands exactly on the red center pixel block.
+local eyePupilWidth, eyePupilHeight = 2.00, 2.55
+local eyeCenterLeftX, eyeCenterRightX = -2.53, 2.53
+local eyeCenterY, eyeFrontZ = 4.0875, -3.82
+
 local EyePivotL = Head:newPart("MorrowbellsEyePivotL")
-EyePivotL:setPos(-3.26, 4.99, -3.82)
+EyePivotL:setPos(eyeCenterLeftX + eyePupilWidth * 0.5,
+    eyeCenterY + eyePupilHeight * 0.5, eyeFrontZ)
 local EyePivotR = Head:newPart("MorrowbellsEyePivotR")
-EyePivotR:setPos(1.80, 4.99, -3.82)
+EyePivotR:setPos(eyeCenterRightX + eyePupilWidth * 0.5,
+    eyeCenterY + eyePupilHeight * 0.5, eyeFrontZ)
 
 local EyePupilL = EyePivotL:newPart("MorrowbellsEyePupilL")
 local EyePupilR = EyePivotR:newPart("MorrowbellsEyePupilR")
@@ -67,7 +79,7 @@ local EyePupilSpriteL = EyePupilL:newSprite("MorrowbellsEyePupilSpriteL")
 EyePupilSpriteL:setTexture(eyePupilTexture, 16, 16)
 EyePupilSpriteL:setDimensions(16, 16)
 EyePupilSpriteL:setRegion(16, 16)
-EyePupilSpriteL:setSize(2.00, 2.55)
+EyePupilSpriteL:setSize(eyePupilWidth, eyePupilHeight)
 EyePupilSpriteL:setRenderType("CUTOUT")
 EyePupilSpriteL:setPos(0, 0, 0)
 
@@ -75,12 +87,11 @@ local EyePupilSpriteR = EyePupilR:newSprite("MorrowbellsEyePupilSpriteR")
 EyePupilSpriteR:setTexture(eyePupilTexture, 16, 16)
 EyePupilSpriteR:setDimensions(16, 16)
 EyePupilSpriteR:setRegion(16, 16)
-EyePupilSpriteR:setSize(2.00, 2.55)
+EyePupilSpriteR:setSize(eyePupilWidth, eyePupilHeight)
 EyePupilSpriteR:setRenderType("CUTOUT")
 EyePupilSpriteR:setPos(0, 0, 0)
 
--- Gaze tracks the viewer's actual look direction (horizontal and vertical).
--- The pupils are ModelParts; their child sprites keep the artwork centered.
+-- FOX Gaze moves the pupil child part around this centered resting position.
 local Gaze = require("Gaze")
 local bunnyGaze = Gaze:newGaze()
 bunnyGaze.config.doRandomGaze = false
@@ -88,30 +99,32 @@ bunnyGaze.config.turnStrength = 28
 bunnyGaze.config.faceDirection = false
 bunnyGaze.config.faceBlocks = false
 bunnyGaze.config.faceEntities = false
--- FOX Gaze bounds are asymmetric per eye so both pupils move together in
--- the same screen direction. These ranges fit the actual six-pixel eye sockets.
 bunnyGaze:newEye(EyePupilL, 0.35, 0.75, 0.55, 0.55)
 bunnyGaze:newEye(EyePupilR, 0.75, 0.35, 0.55, 0.55)
+
+local eyeHaloWidth, eyeHaloHeight = 2.65, 3.10
+local eyeHaloOffsetX = (eyeHaloWidth - eyePupilWidth) * 0.5
+local eyeHaloOffsetY = (eyeHaloHeight - eyePupilHeight) * 0.5
 
 local EyeHaloL = EyePupilL:newSprite("MorrowbellsEyeHaloL")
 EyeHaloL:setTexture(eyeHaloTexture, 16, 16)
 EyeHaloL:setDimensions(16, 16)
 EyeHaloL:setRegion(16, 16)
-EyeHaloL:setSize(2.65, 3.10)
+EyeHaloL:setSize(eyeHaloWidth, eyeHaloHeight)
 EyeHaloL:setRenderType("TRANSLUCENT")
 EyeHaloL:setLight(15, 15)
 EyeHaloL:setVisible(false)
-EyeHaloL:setPos(0, 0, 0.02)
+EyeHaloL:setPos(eyeHaloOffsetX, eyeHaloOffsetY, 0.02)
 
 local EyeHaloR = EyePupilR:newSprite("MorrowbellsEyeHaloR")
 EyeHaloR:setTexture(eyeHaloTexture, 16, 16)
 EyeHaloR:setDimensions(16, 16)
 EyeHaloR:setRegion(16, 16)
-EyeHaloR:setSize(2.65, 3.10)
+EyeHaloR:setSize(eyeHaloWidth, eyeHaloHeight)
 EyeHaloR:setRenderType("TRANSLUCENT")
 EyeHaloR:setLight(15, 15)
 EyeHaloR:setVisible(false)
-EyeHaloR:setPos(0, 0, 0.02)
+EyeHaloR:setPos(eyeHaloOffsetX, eyeHaloOffsetY, 0.02)
 -- Two matching sets of cubes: one crosses left-to-right, the other right-to-left.
 local juggleCubeA = Torso:newItem("JuggleCubeA"):setItem("minecraft:red_concrete"):setDisplayMode("GROUND")
 local juggleCubeB = Torso:newItem("JuggleCubeB"):setItem("minecraft:yellow_concrete"):setDisplayMode("GROUND")
