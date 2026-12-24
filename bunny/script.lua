@@ -99,8 +99,8 @@ bunnyGaze.config.turnStrength = 28
 bunnyGaze.config.faceDirection = false
 bunnyGaze.config.faceBlocks = false
 bunnyGaze.config.faceEntities = false
-bunnyGaze:newEye(EyePupilL, 0.35, 0.75, 0.198, 0.198)
-bunnyGaze:newEye(EyePupilR, 0.75, 0.35, 0.198, 0.198)
+bunnyGaze:newEye(EyePupilL, 0.55, 0.55, 0.198, 0.198)
+bunnyGaze:newEye(EyePupilR, 0.55, 0.55, 0.198, 0.198)
 
 local eyeHaloWidth, eyeHaloHeight = 2.65, 3.10
 local eyeHaloOffsetX = (eyeHaloWidth - eyePupilWidth) * 0.5
