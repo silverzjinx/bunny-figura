@@ -1125,23 +1125,23 @@ events.RENDER:register(function(delta, context)
     }
     -- The box stays visually unchanged; only its existing lid and crank animate.
     -- The avatar's emergence is staged: peek, reach, drag the torso clear, pull legs out.
-    eldritchPose.boxOpen = math.max(0, math.min(1, (gestureProgress - 0.06) / 0.12))
+    eldritchPose.boxOpen = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.06) / 0.12)) or 0
     eldritchPose.boxOpen = eldritchPose.boxOpen * eldritchPose.boxOpen * (3 - 2 * eldritchPose.boxOpen)
-    eldritchPose.boxClose = math.max(0, math.min(1, (gestureProgress - 0.86) / 0.12))
+    eldritchPose.boxClose = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.86) / 0.12)) or 0
     eldritchPose.boxClose = eldritchPose.boxClose * eldritchPose.boxClose * (3 - 2 * eldritchPose.boxClose)
     eldritchPose.boxOpen = eldritchPose.boxOpen * (1 - eldritchPose.boxClose)
-    eldritchPose.boxPeek = math.max(0, math.min(1, (gestureProgress - 0.17) / 0.14))
+    eldritchPose.boxPeek = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.17) / 0.14)) or 0
     eldritchPose.boxPeek = eldritchPose.boxPeek * eldritchPose.boxPeek * (3 - 2 * eldritchPose.boxPeek)
-    eldritchPose.boxReach = math.max(0, math.min(1, (gestureProgress - 0.30) / 0.16))
+    eldritchPose.boxReach = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.30) / 0.16)) or 0
     eldritchPose.boxReach = eldritchPose.boxReach * eldritchPose.boxReach * (3 - 2 * eldritchPose.boxReach)
-    eldritchPose.boxDrag = math.max(0, math.min(1, (gestureProgress - 0.43) / 0.30))
+    eldritchPose.boxDrag = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.43) / 0.30)) or 0
     eldritchPose.boxDrag = eldritchPose.boxDrag * eldritchPose.boxDrag * (3 - 2 * eldritchPose.boxDrag)
-    eldritchPose.boxLegs = math.max(0, math.min(1, (gestureProgress - 0.67) / 0.17))
+    eldritchPose.boxLegs = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.67) / 0.17)) or 0
     eldritchPose.boxLegs = eldritchPose.boxLegs * eldritchPose.boxLegs * (3 - 2 * eldritchPose.boxLegs)
-    eldritchPose.boxFold = 1 - math.max(0, math.min(1, gestureProgress / 0.34))
+    eldritchPose.boxFold = gestureType == 10 and (1 - math.max(0, math.min(1, gestureProgress / 0.34))) or 0
     eldritchPose.boxKick = eldritchPose.boxDrag * (1 - eldritchPose.boxLegs)
         * math.sin(ticks * 0.43) * 16
-    eldritchPose.boxCrawl = math.max(0, math.min(1, (gestureProgress - 0.43) / 0.34))
+    eldritchPose.boxCrawl = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.43) / 0.34)) or 0
     eldritchPose.boxCrawl = eldritchPose.boxCrawl * eldritchPose.boxCrawl * (3 - 2 * eldritchPose.boxCrawl)
     -- A slow backbend walk/run when toggled; the box escape is a separate low crawl.
     eldritchPose.lean = eldritchBlend * (-16 + math.sin(ticks * 0.026) * 2)
