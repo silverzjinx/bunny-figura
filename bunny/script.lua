@@ -62,13 +62,14 @@ end
 
 -- The red eye centers are mapped from bunnybun.png's Rabbit head north UV
 -- [80,0]-[100,18] into Head-local model coordinates.
--- Centers: left (-2.53, 4.0875), right (2.53, 4.0875), front z=-3.82.
+-- Neutral pupil centers are shifted slightly up and to screen-right together.
+-- Centers: left (-2.68, 4.2375), right (2.38, 4.2375), front z=-3.82.
 -- SpriteTask geometry starts at (0,0), then Figura flips X/Y at render time;
 -- therefore setPos is the TOP-RIGHT anchor. Offset the part pivot by half-size
 -- so the visible sprite center lands exactly on the red center pixel block.
 local eyePupilWidth, eyePupilHeight = 1.35, 1.72
-local eyeCenterLeftX, eyeCenterRightX = -2.53, 2.53
-local eyeCenterY, eyeFrontZ = 4.0875, -3.82
+local eyeCenterLeftX, eyeCenterRightX = -2.68, 2.38
+local eyeCenterY, eyeFrontZ = 4.2375, -3.82
 
 local EyePivotL = Head:newPart("MorrowbellsEyePivotL")
 EyePivotL:setPos(eyeCenterLeftX + eyePupilWidth * 0.5,
