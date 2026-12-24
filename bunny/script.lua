@@ -56,9 +56,9 @@ for y = 0, 15 do
 end
 
 local EyePivotL = Head:newPart("MorrowbellsEyePivotL")
-EyePivotL:setPos(-2.99, 4.32, -3.90)
+EyePivotL:setPos(-2.53, 4.09, -3.82)
 local EyePivotR = Head:newPart("MorrowbellsEyePivotR")
-EyePivotR:setPos(2.99, 4.32, -3.90)
+EyePivotR:setPos(2.53, 4.09, -3.82)
 
 local EyePupilL = EyePivotL:newPart("MorrowbellsEyePupilL")
 local EyePupilR = EyePivotR:newPart("MorrowbellsEyePupilR")
@@ -67,7 +67,7 @@ local EyePupilSpriteL = EyePupilL:newSprite("MorrowbellsEyePupilSpriteL")
 EyePupilSpriteL:setTexture(eyePupilTexture, 16, 16)
 EyePupilSpriteL:setDimensions(16, 16)
 EyePupilSpriteL:setRegion(16, 16)
-EyePupilSpriteL:setSize(1.60, 2.08)
+EyePupilSpriteL:setSize(2.00, 2.55)
 EyePupilSpriteL:setRenderType("CUTOUT")
 EyePupilSpriteL:setPos(0, 0, 0)
 
@@ -75,7 +75,7 @@ local EyePupilSpriteR = EyePupilR:newSprite("MorrowbellsEyePupilSpriteR")
 EyePupilSpriteR:setTexture(eyePupilTexture, 16, 16)
 EyePupilSpriteR:setDimensions(16, 16)
 EyePupilSpriteR:setRegion(16, 16)
-EyePupilSpriteR:setSize(1.60, 2.08)
+EyePupilSpriteR:setSize(2.00, 2.55)
 EyePupilSpriteR:setRenderType("CUTOUT")
 EyePupilSpriteR:setPos(0, 0, 0)
 
@@ -85,14 +85,13 @@ local Gaze = require("Gaze")
 local bunnyGaze = Gaze:newGaze()
 bunnyGaze.config.doRandomGaze = false
 bunnyGaze.config.turnStrength = 28
-bunnyGaze:newEye(EyePupilL, 0.20, 0.20, 0.18, 0.18)
-bunnyGaze:newEye(EyePupilR, 0.20, 0.20, 0.18, 0.18)
-
--- Follow the actual camera direction (including vertical pitch) every tick.
-events.TICK:register(function()
-    local gazeTarget = player:getPos() + vec(0, player:getEyeHeight(), 0) + player:getLookDir() * 16
-    bunnyGaze:setTargetOverride(gazeTarget)
-end)
+bunnyGaze.config.faceDirection = false
+bunnyGaze.config.faceBlocks = false
+bunnyGaze.config.faceEntities = false
+-- FOX Gaze bounds are asymmetric per eye so both pupils move together in
+-- the same screen direction. These ranges fit the actual six-pixel eye sockets.
+bunnyGaze:newEye(EyePupilL, 0.35, 0.75, 0.55, 0.55)
+bunnyGaze:newEye(EyePupilR, 0.75, 0.35, 0.55, 0.55)
 
 local EyeHaloL = EyePupilL:newSprite("MorrowbellsEyeHaloL")
 EyeHaloL:setTexture(eyeHaloTexture, 16, 16)
@@ -1086,6 +1085,14 @@ events.TICK:register(function()
         clamp(rawHeadLook.z, -8, 8)
     )
     trackedHeadLook = math.lerp(trackedHeadLook, targetHeadLook, 0.42)
+
+    -- Feed FOX Gaze face-relative coordinates, not a world-space point.
+    -- The avatar's custom head already follows targetHeadLook, so tracking a
+    -- world point would be almost straight ahead in the head's local frame.
+    bunnyGaze:setTargetOverride(vec(
+        clamp(trackedHeadLook.y / 35, -1, 1),
+        clamp(-trackedHeadLook.x / 20, -1, 1)
+    ))
 
     if eldritchEnabled then
         eldritchAge = math.min(eldritchAge + 1, 240)
