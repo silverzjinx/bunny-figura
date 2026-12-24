@@ -1075,6 +1075,10 @@ events.RENDER:register(function(delta, context)
     -- cancelling their Blockbench world-space pivot so the first-person arm
     -- transform places them in front of the camera.
     local firstPerson = context == "FIRST_PERSON"
+    -- Keep the custom head out of the local first-person camera. Spell-casting
+    -- animations can move the player rig forward and clip the head into view.
+    -- It becomes visible again automatically in third-person/other contexts.
+    Head:setVisible(not firstPerson)
     if firstPerson ~= armsInFirstPerson then
         if firstPerson then
             LeftArm:setParentType("LeftArm")
