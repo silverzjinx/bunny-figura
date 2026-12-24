@@ -1078,6 +1078,149 @@ events.TICK:register(function()
     MORROWBELLS_STATE.airPhase = MORROWBELLS_STATE.airPhase + 0.34 + math.abs(vertical) * 0.18
 end)
 
+-- Separate card routine: its temporary locals live outside the large RENDER callback.
+function MORROWBELLS_STATE.renderCardTrick(gestureProgress)
+    -- Full hare-jester routine: produce the cards one at a time, orbit them,
+    -- turn every back toward the audience for the switcheroo, then reveal a
+    -- deliberately scrambled order in a wide, readable fan.
+    local cardProgress = MORROWBELLS_STATE.gestureType == 5 and MORROWBELLS_STATE.clamp(gestureProgress, 0, 1) or 0
+    local function smooth01(t)
+        t = MORROWBELLS_STATE.clamp(t, 0, 1)
+        return t * t * (3 - 2 * t)
+    end
+
+    -- A few quiet music-box cues punctuate the three productions and the swap.
+    if MORROWBELLS_STATE.gestureType == 5 then
+        local cue = 0
+        if cardProgress >= 0.02 then cue = 1 end
+        if cardProgress >= 0.12 then cue = 2 end
+        if cardProgress >= 0.22 then cue = 3 end
+        if cardProgress >= 0.46 then cue = 4 end
+        if cardProgress >= 0.70 then cue = 5 end
+        if cardProgress >= 0.84 then cue = 6 end
+        if cue ~= MORROWBELLS_STATE.lastCardSoundCue then
+            local pitches = {[1] = 1.22, [2] = 1.48, [3] = 1.70, [4] = 0.78, [5] = 1.92, [6] = 1.28}
+            local sound = cue == 4 and "block.note_block.chime" or "block.note_block.pling"
+            if cue > 0 then
+                sounds:playSound(sound, player:getPos() + vec(0, 1.2, 0), 0.48, pitches[cue], false)
+            end
+            MORROWBELLS_STATE.lastCardSoundCue = cue
+        end
+    else
+        MORROWBELLS_STATE.lastCardSoundCue = -1
+    end
+
+    -- The cards turn face-down BEFORE they stack. The backs stay toward
+    -- the audience during the secret switch, then the faces turn back up.
+    local flipDown = smooth01((cardProgress - 0.28) / 0.14)
+    local flipUp = smooth01((cardProgress - 0.84) / 0.10)
+    local flipAngle = 180 * flipDown * (1 - flipUp)
+    local stackT = smooth01((cardProgress - 0.42) / 0.13)
+    local spreadT = smooth01((cardProgress - 0.70) / 0.14)
+
+    for i, card in ipairs(MORROWBELLS_STATE.trickCards) do
+        local side = i - 2
+        -- Each card is dealt from the hand into its own opening position.
+        local spawnStart = (i - 1) * 0.08
+        local spawnT = smooth01((cardProgress - spawnStart) / 0.13)
+        local handX, handY = 5.0, 14.0
+        local openingX = side * 9.0
+        local openingY = 18.25 + (i == 2 and 0.45 or 0)
+        local spawnX = math.lerp(handX, openingX, spawnT)
+        local spawnY = math.lerp(handY, openingY, spawnT)
+            + math.sin(spawnT * math.pi) * 1.0
+
+        -- Exactly one Hare and a random final permutation are chosen once
+        -- per performance and shared to everyone watching.
+        local destinationSlot = MORROWBELLS_STATE.cardFinalSlots[i]
+        local destinationX = (destinationSlot - 2) * 9.0
+        local destinationY = 18.25 + (destinationSlot == 2 and 0.45 or 0)
+
+        local baseX = math.lerp(spawnX, 0, stackT)
+        local baseY = math.lerp(spawnY, 18.25, stackT)
+        if cardProgress >= 0.70 then
+            baseX = math.lerp(0, destinationX, spreadT)
+            baseY = math.lerp(18.25, destinationY, spreadT)
+        end
+
+        -- Keep the three card faces layered while stacked, then fan them out.
+        local stackAmount = stackT * (1 - spreadT)
+        local layerDepth = (i - 2) * 0.035 * stackAmount
+        local roll = (side * 10) * (1 - stackT)
+            + side * 5 * spreadT
+        local scale = 0.20 * spawnT
+        if cardProgress >= 0.30 then scale = 0.20 end
+
+        -- Hold the completed stack for roughly three seconds before the reveal.
+        if cardProgress >= 0.55 and cardProgress <= 0.70 then
+            baseX = 0
+            baseY = 18.25
+        end
+        if cardProgress >= 0.84 then
+            baseX = destinationX
+            baseY = destinationY + math.sin(MORROWBELLS_STATE.ticks * 0.08 + i) * 0.035
+        end
+
+        -- Return the revealed cards to the hand one at a time.
+        local returnStart = 0.92 + (i - 1) * 0.02
+        local individualReturn = smooth01((cardProgress - returnStart) / 0.07)
+        local finalX = baseX
+        local finalY = baseY
+        if cardProgress >= 0.92 then
+            finalX = math.lerp(destinationX, handX, individualReturn)
+            finalY = math.lerp(destinationY, handY, individualReturn)
+                + math.sin(individualReturn * math.pi) * 1.0
+            scale = 0.20 * (1 - individualReturn)
+            roll = roll + individualReturn * side * 30
+        end
+
+        -- Rotate around the card's visual center so the cards stay aligned.
+        local halfWidth = 8 * scale
+        local halfHeight = 12 * scale
+        local rollRad = math.rad(roll)
+        local anchorX = finalX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
+        local anchorY = finalY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
+        local visible = MORROWBELLS_STATE.gestureType == 5 and scale > 0.006
+        local frontFacing = flipAngle < 90
+        local backFacing = not frontFacing
+        local flipY = flipAngle
+
+        card.front:setUVPixels((MORROWBELLS_STATE.cardFaceOrder[i] - 1) * 16, 0)
+        card.front:setVisible(visible and frontFacing)
+        card.front:setPos(anchorX, anchorY, -7.25 + layerDepth)
+        card.front:setRot(0, flipY, roll)
+        card.front:setScale(scale, scale, 1)
+
+        -- The reverse-side sprite carries the card back while the card turns.
+        card.back:setVisible(visible and backFacing)
+        card.back:setPos(anchorX, anchorY + 0.015, -7.30 + layerDepth)
+        card.back:setRot(0, flipY + 180, roll)
+        card.back:setScale(scale, scale, 1)
+    end
+
+    -- Stage magic: a shimmer as the cards turn down, a bright burst for
+    -- the hidden switch, and a second flourish as the winning card is shown.
+    local turnSpark = smooth01((cardProgress - 0.30) / 0.035)
+        * (1 - smooth01((cardProgress - 0.46) / 0.05))
+    local swapSpark = smooth01((cardProgress - 0.48) / 0.035)
+        * (1 - smooth01((cardProgress - 0.68) / 0.05))
+    local revealSpark = smooth01((cardProgress - 0.84) / 0.035)
+        * (1 - smooth01((cardProgress - 0.98) / 0.04))
+    local sparkleWindow = math.max(turnSpark, swapSpark, revealSpark)
+    for i, glint in ipairs(MORROWBELLS_STATE.cardGlints) do
+        local phase = MORROWBELLS_STATE.ticks * 0.17 + i * (math.pi * 2 / #MORROWBELLS_STATE.cardGlints)
+        local pulse = 0.55 + 0.45 * math.sin(MORROWBELLS_STATE.ticks * 0.43 + i * 1.9)
+        local radius = 6.4 + math.sin(phase * 1.7) * 1.2
+        local gx = math.cos(phase) * radius
+        local gy = 18.5 + math.sin(phase) * 3.4
+        local size = (0.045 + pulse * 0.085) * sparkleWindow
+        glint:setVisible(MORROWBELLS_STATE.gestureType == 5 and size > 0.004)
+        glint:setPos(gx + 4 * size, gy + 4 * size, -7.65)
+        glint:setRot(0, 0, MORROWBELLS_STATE.ticks * (i % 2 == 0 and 3.2 or -3.2))
+        glint:setScale(size, size, 1)
+    end
+end
+
 events.RENDER:register(function(delta, context)
     -- The custom arms normally stay in the model's manually animated rig.
     -- In first person, temporarily attach them to Figura's vanilla arm pivots,
@@ -1390,150 +1533,7 @@ events.RENDER:register(function(delta, context)
     tossBall(MORROWBELLS_STATE.juggleCubeE, 2 / 3, -1, 4)
     tossBall(MORROWBELLS_STATE.juggleCubeF, 1 / 3, -1, 4)
 
-    -- Run the card trick in its own function so its temporary locals do not
-    -- consume the large RENDER callback's 200-local budget.
-    (function()
-    -- Full hare-jester routine: produce the cards one at a time, orbit them,
-    -- turn every back toward the audience for the switcheroo, then reveal a
-    -- deliberately scrambled order in a wide, readable fan.
-    local cardProgress = MORROWBELLS_STATE.gestureType == 5 and MORROWBELLS_STATE.clamp(gestureProgress, 0, 1) or 0
-    local function smooth01(t)
-        t = MORROWBELLS_STATE.clamp(t, 0, 1)
-        return t * t * (3 - 2 * t)
-    end
-
-    -- A few quiet music-box cues punctuate the three productions and the swap.
-    if MORROWBELLS_STATE.gestureType == 5 then
-        local cue = 0
-        if cardProgress >= 0.02 then cue = 1 end
-        if cardProgress >= 0.12 then cue = 2 end
-        if cardProgress >= 0.22 then cue = 3 end
-        if cardProgress >= 0.46 then cue = 4 end
-        if cardProgress >= 0.70 then cue = 5 end
-        if cardProgress >= 0.84 then cue = 6 end
-        if cue ~= MORROWBELLS_STATE.lastCardSoundCue then
-            local pitches = {[1] = 1.22, [2] = 1.48, [3] = 1.70, [4] = 0.78, [5] = 1.92, [6] = 1.28}
-            local sound = cue == 4 and "block.note_block.chime" or "block.note_block.pling"
-            if cue > 0 then
-                sounds:playSound(sound, player:getPos() + vec(0, 1.2, 0), 0.48, pitches[cue], false)
-            end
-            MORROWBELLS_STATE.lastCardSoundCue = cue
-        end
-    else
-        MORROWBELLS_STATE.lastCardSoundCue = -1
-    end
-
-    -- The cards turn face-down BEFORE they stack. The backs stay toward
-    -- the audience during the secret switch, then the faces turn back up.
-    local flipDown = smooth01((cardProgress - 0.28) / 0.14)
-    local flipUp = smooth01((cardProgress - 0.84) / 0.10)
-    local flipAngle = 180 * flipDown * (1 - flipUp)
-    local stackT = smooth01((cardProgress - 0.42) / 0.13)
-    local spreadT = smooth01((cardProgress - 0.70) / 0.14)
-
-    for i, card in ipairs(MORROWBELLS_STATE.trickCards) do
-        local side = i - 2
-        -- Each card is dealt from the hand into its own opening position.
-        local spawnStart = (i - 1) * 0.08
-        local spawnT = smooth01((cardProgress - spawnStart) / 0.13)
-        local handX, handY = 5.0, 14.0
-        local openingX = side * 9.0
-        local openingY = 18.25 + (i == 2 and 0.45 or 0)
-        local spawnX = math.lerp(handX, openingX, spawnT)
-        local spawnY = math.lerp(handY, openingY, spawnT)
-            + math.sin(spawnT * math.pi) * 1.0
-
-        -- Exactly one Hare and a random final permutation are chosen once
-        -- per performance and shared to everyone watching.
-        local destinationSlot = MORROWBELLS_STATE.cardFinalSlots[i]
-        local destinationX = (destinationSlot - 2) * 9.0
-        local destinationY = 18.25 + (destinationSlot == 2 and 0.45 or 0)
-
-        local baseX = math.lerp(spawnX, 0, stackT)
-        local baseY = math.lerp(spawnY, 18.25, stackT)
-        if cardProgress >= 0.70 then
-            baseX = math.lerp(0, destinationX, spreadT)
-            baseY = math.lerp(18.25, destinationY, spreadT)
-        end
-
-        -- Keep the three card faces layered while stacked, then fan them out.
-        local stackAmount = stackT * (1 - spreadT)
-        local layerDepth = (i - 2) * 0.035 * stackAmount
-        local roll = (side * 10) * (1 - stackT)
-            + side * 5 * spreadT
-        local scale = 0.20 * spawnT
-        if cardProgress >= 0.30 then scale = 0.20 end
-
-        -- Hold the completed stack for roughly three seconds before the reveal.
-        if cardProgress >= 0.55 and cardProgress <= 0.70 then
-            baseX = 0
-            baseY = 18.25
-        end
-        if cardProgress >= 0.84 then
-            baseX = destinationX
-            baseY = destinationY + math.sin(MORROWBELLS_STATE.ticks * 0.08 + i) * 0.035
-        end
-
-        -- Return the revealed cards to the hand one at a time.
-        local returnStart = 0.92 + (i - 1) * 0.02
-        local individualReturn = smooth01((cardProgress - returnStart) / 0.07)
-        local finalX = baseX
-        local finalY = baseY
-        if cardProgress >= 0.92 then
-            finalX = math.lerp(destinationX, handX, individualReturn)
-            finalY = math.lerp(destinationY, handY, individualReturn)
-                + math.sin(individualReturn * math.pi) * 1.0
-            scale = 0.20 * (1 - individualReturn)
-            roll = roll + individualReturn * side * 30
-        end
-
-        -- Rotate around the card's visual center so the cards stay aligned.
-        local halfWidth = 8 * scale
-        local halfHeight = 12 * scale
-        local rollRad = math.rad(roll)
-        local anchorX = finalX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
-        local anchorY = finalY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
-        local visible = MORROWBELLS_STATE.gestureType == 5 and scale > 0.006
-        local frontFacing = flipAngle < 90
-        local backFacing = not frontFacing
-        local flipY = flipAngle
-
-        card.front:setUVPixels((MORROWBELLS_STATE.cardFaceOrder[i] - 1) * 16, 0)
-        card.front:setVisible(visible and frontFacing)
-        card.front:setPos(anchorX, anchorY, -7.25 + layerDepth)
-        card.front:setRot(0, flipY, roll)
-        card.front:setScale(scale, scale, 1)
-
-        -- The reverse-side sprite carries the card back while the card turns.
-        card.back:setVisible(visible and backFacing)
-        card.back:setPos(anchorX, anchorY + 0.015, -7.30 + layerDepth)
-        card.back:setRot(0, flipY + 180, roll)
-        card.back:setScale(scale, scale, 1)
-    end
-
-    -- Stage magic: a shimmer as the cards turn down, a bright burst for
-    -- the hidden switch, and a second flourish as the winning card is shown.
-    local turnSpark = smooth01((cardProgress - 0.30) / 0.035)
-        * (1 - smooth01((cardProgress - 0.46) / 0.05))
-    local swapSpark = smooth01((cardProgress - 0.48) / 0.035)
-        * (1 - smooth01((cardProgress - 0.68) / 0.05))
-    local revealSpark = smooth01((cardProgress - 0.84) / 0.035)
-        * (1 - smooth01((cardProgress - 0.98) / 0.04))
-    local sparkleWindow = math.max(turnSpark, swapSpark, revealSpark)
-    for i, glint in ipairs(MORROWBELLS_STATE.cardGlints) do
-        local phase = MORROWBELLS_STATE.ticks * 0.17 + i * (math.pi * 2 / #MORROWBELLS_STATE.cardGlints)
-        local pulse = 0.55 + 0.45 * math.sin(MORROWBELLS_STATE.ticks * 0.43 + i * 1.9)
-        local radius = 6.4 + math.sin(phase * 1.7) * 1.2
-        local gx = math.cos(phase) * radius
-        local gy = 18.5 + math.sin(phase) * 3.4
-        local size = (0.045 + pulse * 0.085) * sparkleWindow
-        glint:setVisible(MORROWBELLS_STATE.gestureType == 5 and size > 0.004)
-        glint:setPos(gx + 4 * size, gy + 4 * size, -7.65)
-        glint:setRot(0, 0, MORROWBELLS_STATE.ticks * (i % 2 == 0 and 3.2 or -3.2))
-        glint:setScale(size, size, 1)
-    end
-
-    end)()
+    MORROWBELLS_STATE.renderCardTrick(gestureProgress)
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
     local tailWalk = math.sin(MORROWBELLS_STATE.gaitPhase * 0.5) * MORROWBELLS_STATE.gaitAmount * 12
