@@ -855,7 +855,10 @@ end
 function pings.setBellSounds(enabled)
     state.bellSoundsEnabled = enabled == true
     state.bellSoundCooldown = 0
-    resetMusicPlayback()
+    -- Ear Bells must not rewind a MIDI song that is already playing.
+    if not state.midiMusicPlaying then
+        resetMusicPlayback()
+    end
 end
 
 function pings.setMusicTrack(track)
