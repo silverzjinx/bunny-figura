@@ -142,11 +142,19 @@ RightArm:setParentType("Model")
 -- Preserve the normal leg anchors; only the music-box escape offsets them.
 local boxLegHome = {left = LeftLeg:getPos(), right = RightLeg:getPos()}
 
--- Keep item pivots attached to their matching hands.
-RightArm.Hand_R.RightItemPivot:setParentType("RightItemPivot")
-RightArm.Hand_R.RightItemPivot:setScale(0.8, 0.8, 0.8)
-LeftArm.Hand_L.LeftItemPivot:setParentType("LeftItemPivot")
-LeftArm.Hand_L.LeftItemPivot:setScale(0.8, 0.8, 0.8)
+-- Keep item pivots attached to their matching hands when the model includes them.
+-- Guard the optional groups so an avatar version without a pivot cannot stop the script.
+local rightItemPivot = RightArm.Hand_R and RightArm.Hand_R.RightItemPivot
+if rightItemPivot then
+    rightItemPivot:setParentType("RightItemPivot")
+    rightItemPivot:setScale(0.8, 0.8, 0.8)
+end
+
+local leftItemPivot = LeftArm.Hand_L and LeftArm.Hand_L.LeftItemPivot
+if leftItemPivot then
+    leftItemPivot:setParentType("LeftItemPivot")
+    leftItemPivot:setScale(0.8, 0.8, 0.8)
+end
 
 --------------------------------------------------
 -- HEAD
