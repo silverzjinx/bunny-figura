@@ -856,6 +856,18 @@ events.TICK:register(function()
                 sounds:playSound("entity.warden.emerge", player:getPos(), 0.78, 0.66, false)
                 sounds:playSound("entity.warden.roar", player:getPos(), 0.92, 0.62, false)
                 sounds:playSound("entity.enderman.scream", player:getPos(), 0.34, 0.72, false)
+
+                -- One dark, outward burst at the reveal. No flashing or repeated particles.
+                local scarePos = player:getPos() + vec(0, 1.05, 0)
+                for i = 1, 24 do
+                    local angle = (i / 24) * math.pi * 2
+                    local speed = 0.045 + (i % 4) * 0.018
+                    particles:newParticle(
+                        "dust 0.018 0.022 0.026 1.0",
+                        scarePos,
+                        vec(math.cos(angle) * speed, 0.05 + (i % 3) * 0.018, math.sin(angle) * speed)
+                    )
+                end
                 musicBoxBlastBlend = 1
             end
             lastMusicBoxCue = cue
@@ -1359,18 +1371,19 @@ events.RENDER:register(function(delta, context)
     -- last beat and launches straight upward in a short, violent burst.
     renderCache.boxOpen = renderCache.boxMode
         and easeBox((renderCache.boxProgress - 0.035) / 0.11)
-            * (1 - easeBox((renderCache.boxProgress - 0.965) / 0.025)) or 0
+            * (1 - easeBox((renderCache.boxProgress - 0.99) / 0.01)) or 0
     renderCache.boxRattle = renderCache.boxMode and easeBox((renderCache.boxProgress - 0.28) / 0.50) or 0
-    renderCache.boxReveal = renderCache.boxMode
-        and easeBox((renderCache.boxProgress - 0.925) / 0.035) or 0
     renderCache.boxLaunch = math.max(
         renderCache.boxMode and easeBox((renderCache.boxProgress - 0.948) / 0.047) or 0,
         musicBoxBlastBlend
     )
     renderCache.boxLift = 44 * renderCache.boxLaunch
+    -- Keep every rabbit part hidden until the fully-open box hits its final scare cue.
     renderCache.boxRabbitVisible = not renderCache.boxMode
-        or renderCache.boxReveal > 0.02 or musicBoxBlastBlend > 0.02
+        or (renderCache.boxProgress >= 0.94 and musicBoxBlastBlend > 0.02)
     EldritchMusicBox:setVisible(renderCache.boxSceneActive)
+    -- Suppress the held item too, then restore it as soon as the scene ends.
+    vanilla_model.HELD_ITEMS:setVisible(not renderCache.boxSceneActive)
     EldritchMusicBox:setPos(0, 2, -8)
     MusicBoxLid:setOffsetRot(vec(
         108 * renderCache.boxOpen
