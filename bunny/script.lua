@@ -1579,7 +1579,7 @@ events.RENDER:register(function(delta, context)
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
         + eldritchPose.backbend * (82 + math.sin(phase * 2) * 36 * amount)
         + eldritchPose.boxFold * 22 + eldritchPose.boxReach * 82
-        + eldritchPose.boxCrawl * (58 + math.sin(phase * 2) * 22)
+        + eldritchPose.boxCrawl * (58 + math.sin(ticks * 0.34) * 22)
     armPose.leftZ = armPose.leftZ - eldritchBlend * 18 - eldritchPose.unhinge * 58
         - eldritchPose.crawl * 24 - eldritchPose.reach * 12
         - eldritchPose.backbend * 34 - eldritchPose.boxReach * 24
@@ -1607,7 +1607,7 @@ events.RENDER:register(function(delta, context)
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
         + eldritchPose.backbend * (82 + math.sin(phase * 2 + math.pi) * 36 * amount)
         + eldritchPose.boxFold * 22 + eldritchPose.boxReach * 82
-        + eldritchPose.boxCrawl * (58 + math.sin(phase * 2 + math.pi) * 22)
+        + eldritchPose.boxCrawl * (58 + math.sin(ticks * 0.34 + math.pi) * 22)
     armPose.rightZ = armPose.rightZ + eldritchBlend * 18 + eldritchPose.unhinge * 58
         + eldritchPose.crawl * 24 + eldritchPose.reach * 12
         + eldritchPose.backbend * 34 + eldritchPose.boxReach * 24
