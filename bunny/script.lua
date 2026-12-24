@@ -1095,7 +1095,7 @@ events.RENDER:register(function(delta, context)
         ))
     end
     EldritchMusicBox:setVisible(gestureType == 10)
-    EldritchMusicBox:setPos(0, -1, -8)
+    EldritchMusicBox:setPos(0, 2, -8)
     MusicBoxLid:setOffsetRot(vec(108 * eldritchPose.boxOpen, 0, 0))
     MusicBoxCrank:setOffsetRot(vec(0, 0, ticks * 1.7 * eldritchPose.box))
 
