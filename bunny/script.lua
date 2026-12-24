@@ -1940,7 +1940,8 @@ events.RENDER:register(function(delta, context)
     renderCache.leftStep = math.sin(renderCache.phase)
     renderCache.rightStep = math.sin(renderCache.phase + math.pi)
     renderCache.airStep = math.sin(renderCache.airMotion)
-    renderCache.runBlend = player:isSprinting() and 1 or 0
+    -- Ease between walk and run instead of snapping the stride when sprint toggles.
+    renderCache.runBlend = math.lerp(renderCache.runBlend or 0, player:isSprinting() and 1 or 0, 0.16)
     renderCache.strideScale = math.lerp(28, 38, renderCache.runBlend)
     -- Use Minecraft's animated limb rotations as the gait source.
     -- The avatar is hidden, but vanilla model transforms still track the exact
