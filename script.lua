@@ -139,6 +139,9 @@ Root.LeftLeg:setParentType("Model")
 LeftArm:setParentType("Model")
 RightArm:setParentType("Model")
 
+-- Preserve the normal leg anchors; only the music-box escape offsets them.
+local boxLegHome = {left = LeftLeg:getPos(), right = RightLeg:getPos()}
+
 -- Keep item pivots attached to their matching hands.
 RightArm.Hand_R.RightItemPivot:setParentType("RightItemPivot")
 RightArm.Hand_R.RightItemPivot:setScale(0.8, 0.8, 0.8)
@@ -460,28 +463,36 @@ local digitalCircusTempo = 115
 local digitalCircusClock = 0
 local digitalCircusEventIndex = 1
 
--- Original Eldritch Horror score: low, dissonant, slowly shifting tones.
--- Sparse notes, tritone tension, and occasional high accents create a horror bed.
+-- Original Eldritch Horror score: heavy layered pulses, clashing low intervals,
+-- scraping impacts, and occasional piercing upper notes.
 local eldritchHorrorEvents = {
-    {0, 36}, {18, 43}, {36, 39}, {58, 50},
-    {76, 35}, {98, 46}, {120, 33}, {142, 48},
-    {164, 40}, {186, 53}, {210, 34}, {232, 45},
-    {254, 31}, {278, 50}, {302, 38}, {326, 55},
-    {348, 36}
+    {0, 42}, {6, 54}, {12, 43}, {18, 55},
+    {24, 40}, {30, 52}, {36, 41}, {42, 57},
+    {48, 39}, {54, 51}, {60, 40}, {66, 56},
+    {72, 37}, {78, 49}, {84, 38}, {90, 54},
+    {96, 36}, {102, 48}, {108, 37}, {114, 55},
+    {120, 35}, {126, 47}, {132, 36}, {138, 52},
+    {144, 33}, {150, 45}, {156, 34}, {162, 56},
+    {168, 32}, {174, 44}, {180, 33}, {186, 55},
+    {192, 30}, {198, 42}, {204, 31}, {210, 53},
+    {216, 29}, {222, 41}, {228, 30}, {234, 55}
 }
-local eldritchHorrorLength = 380
+local eldritchHorrorLength = 240
 
--- Original haunted ghost-town chiptune. This evokes a lonely, eerie game town
--- with a descending, off-kilter melody; it is not the Lavender Town composition.
+-- Original haunted-game ghost-town chiptune. A repeating minor-key figure,
+-- chromatic descents, and higher 8-bit notes with bell echoes. This is not the
+-- Lavender Town melody, but aims for that lonely, uncanny handheld-game mood.
 local ghostTownEvents = {
-    {0, 69}, {7, 72}, {15, 71}, {24, 65},
-    {35, 67}, {43, 74}, {55, 72}, {64, 64},
-    {76, 67}, {88, 71}, {99, 69}, {112, 62},
-    {124, 65}, {136, 69}, {148, 67}, {160, 60},
-    {172, 64}, {184, 67}, {196, 65}, {208, 59},
-    {220, 62}, {232, 67}, {244, 69}
+    {0, 78}, {4, 75}, {8, 74}, {12, 70},
+    {16, 71}, {20, 74}, {24, 78}, {28, 82},
+    {32, 80}, {36, 76}, {40, 75}, {44, 71},
+    {48, 72}, {52, 75}, {56, 79}, {60, 83},
+    {64, 81}, {68, 77}, {72, 76}, {76, 72},
+    {80, 73}, {84, 76}, {88, 80}, {92, 84},
+    {96, 82}, {100, 78}, {104, 77}, {108, 73},
+    {112, 74}, {116, 77}, {120, 81}, {124, 85}
 }
-local ghostTownLength = 260
+local ghostTownLength = 128
 
 local lastBellBeat = -1
 local idleStillTicks = 0
@@ -587,7 +598,7 @@ local function applyJesterEmote(emote, enabled, cardSeed)
         bow = 48, tumble = 78, cards = 420,
         eldritch_stare = 108, eldritch_unhinge = 84,
         eldritch_crawl = 96, eldritch_reach = 88,
-        music_box = 280
+        music_box = 360
     }
     local types = {
         bow = 1, tumble = 4, cards = 5,
@@ -722,19 +733,31 @@ events.TICK:register(function()
     local function playMusicBell(pitch, noteIndex)
         local soundPos = player:getPos() + vec(0, 1.65, 0)
         if musicTrack == 4 then
-            -- Low, hollow didgeridoo with a bass undercurrent for the horror score.
-            sounds:playSound("block.note_block.didgeridoo", soundPos, 0.48, pitch, false)
+            -- Layered dread: hollow drone, low impact, and an occasional piercing overtone.
+            sounds:playSound("block.note_block.didgeridoo", soundPos, 0.42,
+                math.max(0.50, math.min(1.10, pitch * 2.4)), false)
+            sounds:playSound("block.note_block.bass", soundPos, 0.28,
+                math.max(0.50, math.min(0.95, pitch * 1.7)), false)
             if noteIndex % 2 == 0 then
-                sounds:playSound("block.note_block.bass", soundPos, 0.24, pitch * 0.5, false)
+                sounds:playSound("block.note_block.basedrum", soundPos, 0.30, 0.58, false)
+            end
+            if noteIndex % 3 == 0 then
+                sounds:playSound("block.note_block.pling", soundPos, 0.19,
+                    math.max(1.55, math.min(2.0, pitch * 5.5)), false)
             end
             if noteIndex % 4 == 0 then
-                sounds:playSound("block.note_block.bell", soundPos, 0.10, math.min(pitch * 2.0, 1.8), false)
+                sounds:playSound("block.note_block.snare", soundPos, 0.16, 0.62, false)
             end
         elseif musicTrack == 5 then
-            -- Thin 8-bit notes with a distant bell echo for the ghost-town track.
-            sounds:playSound("block.note_block.bit", soundPos, 0.34, pitch, false)
-            if noteIndex % 3 == 0 then
-                sounds:playSound("block.note_block.bell", soundPos, 0.13, math.min(pitch * 1.5, 2.0), false)
+            -- Clearer, higher 8-bit melody with bell echoes and a low bass answer.
+            sounds:playSound("block.note_block.bit", soundPos, 0.43, math.min(pitch, 2.0), false)
+            if noteIndex % 2 == 0 then
+                sounds:playSound("block.note_block.bell", soundPos, 0.13,
+                    math.min(2.0, pitch * 1.08), false)
+            end
+            if noteIndex % 4 == 0 then
+                sounds:playSound("block.note_block.bass", soundPos, 0.16,
+                    math.max(0.50, pitch * 0.52), false)
             end
         else
             sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
@@ -1019,7 +1042,18 @@ events.RENDER:register(function(delta, context)
 
     -- Near-black charcoal and cold ash: no bright purple or red accents.
     -- Colour returns smoothly to the original jester palette when switched off.
-    Root:setColor(
+    -- Tint only the character rig, never the music box sitting beside it.
+    Body:setColor(
+        math.lerp(1, 0.12, eldritchBlend),
+        math.lerp(1, 0.13, eldritchBlend),
+        math.lerp(1, 0.16, eldritchBlend)
+    )
+    LeftLeg:setColor(
+        math.lerp(1, 0.12, eldritchBlend),
+        math.lerp(1, 0.13, eldritchBlend),
+        math.lerp(1, 0.16, eldritchBlend)
+    )
+    RightLeg:setColor(
         math.lerp(1, 0.12, eldritchBlend),
         math.lerp(1, 0.13, eldritchBlend),
         math.lerp(1, 0.16, eldritchBlend)
@@ -1125,7 +1159,8 @@ events.RENDER:register(function(delta, context)
     if eldritchBlend > 0.001 then
         Muzzle:setOffsetRot(Muzzle:getOffsetRot() + vec(
             eldritchBlend * (2 + math.sin(ticks * 0.019) * 1.5)
-                + eldritchPose.unhinge * 32 - eldritchPose.stare * 4,
+                + eldritchPose.unhinge * 32 - eldritchPose.stare * 4
+                + eldritchPose.boxPeek * 10 + eldritchPose.boxReach * 24,
             0,
             eldritchBlend * math.sin(ticks * 0.014) * 1.5
         ))
@@ -1138,8 +1173,8 @@ events.RENDER:register(function(delta, context)
             eldritchBlend * (16 + math.sin(ticks * 0.018) * 2)
                 - eldritchPose.stare * 14 - eldritchPose.unhinge * 30
                 + eldritchPose.crawl * 22 - eldritchPose.reach * 18
-                + eldritchPose.backbend * 128 - eldritchPose.boxFold * 52
-                + eldritchPose.boxOpen * 74,
+                + eldritchPose.backbend * 128 - eldritchPose.boxFold * 28
+                - eldritchPose.boxPeek * 18 - eldritchPose.boxCrawl * 16,
             eldritchBlend * (4 + math.sin(ticks * 0.013) * 3)
                 + eldritchPose.backbend * 9,
             eldritchBlend * (12 + math.sin(ticks * 0.024) * 2)
@@ -1228,14 +1263,14 @@ events.RENDER:register(function(delta, context)
     -- Rotate the pelvis so its child torso AND shoulder/arm anchors move together.
     -- Crouching bends forward at the waist without lowering the model into the floor.
     if isCrouching then
-        Body:setPos(0, 0, 0)
+        Body:setPos(0, -eldritchPose.boxDrag * 2.6, -eldritchPose.boxDrag * 6.5)
         Pelvis:setOffsetRot(vec(
             -12 + breath * 0.25 + eldritchPose.lean,
             0,
             idleSway * 0.2 + eldritchPose.roll
         ))
     else
-        Body:setPos(0, 0, 0)
+        Body:setPos(0, -eldritchPose.boxDrag * 2.6, -eldritchPose.boxDrag * 6.5)
         local ballMomentumLean = -ballMomentum * 8 * flip
         local ballSitShift = math.sin(ticks * 0.075) * 1.1 * ballSitBlend
         local idleWeightShift = (math.sin(ticks * 0.028) * 0.85
@@ -1477,6 +1512,8 @@ events.RENDER:register(function(delta, context)
     local tuck = airborne * (8 + math.sin(airMotion + 0.5) * 3)
     local airArmLift = airborne * (13 + math.sin(airMotion) * 2)
 
+    LeftLeg:setPos(boxLegHome.left + vec(0, -eldritchPose.boxLegs * 1.8, -eldritchPose.boxLegs * 4.5))
+    RightLeg:setPos(boxLegHome.right + vec(0, -eldritchPose.boxLegs * 1.8, -eldritchPose.boxLegs * 4.5))
     LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45, 0, 0))
     RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
 
@@ -1541,10 +1578,12 @@ events.RENDER:register(function(delta, context)
         + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
         + eldritchPose.backbend * (82 + math.sin(phase * 2) * 36 * amount)
-        + eldritchPose.boxFold * 28 + eldritchPose.boxOpen * 44
+        + eldritchPose.boxFold * 22 + eldritchPose.boxReach * 82
+        + eldritchPose.boxCrawl * (58 + math.sin(phase * 2) * 22)
     armPose.leftZ = armPose.leftZ - eldritchBlend * 18 - eldritchPose.unhinge * 58
         - eldritchPose.crawl * 24 - eldritchPose.reach * 12
-        - eldritchPose.backbend * 34 - eldritchPose.boxOpen * 22
+        - eldritchPose.backbend * 34 - eldritchPose.boxReach * 24
+        - eldritchPose.boxCrawl * 28
     LeftArm:setOffsetRot(vec(armPose.leftX, armPose.leftY, armPose.leftZ))
 
     armPose.rightX = -leftStep * armPose.swing - armPose.lift + armPose.rightAttack + armPose.swimRight
@@ -1567,24 +1606,28 @@ events.RENDER:register(function(delta, context)
         + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
         + eldritchPose.backbend * (82 + math.sin(phase * 2 + math.pi) * 36 * amount)
-        + eldritchPose.boxFold * 28 + eldritchPose.boxOpen * 44
+        + eldritchPose.boxFold * 22 + eldritchPose.boxReach * 82
+        + eldritchPose.boxCrawl * (58 + math.sin(phase * 2 + math.pi) * 22)
     armPose.rightZ = armPose.rightZ + eldritchBlend * 18 + eldritchPose.unhinge * 58
         + eldritchPose.crawl * 24 + eldritchPose.reach * 12
-        + eldritchPose.backbend * 34 + eldritchPose.boxOpen * 22
+        + eldritchPose.backbend * 34 + eldritchPose.boxReach * 24
+        + eldritchPose.boxCrawl * 28
     RightArm:setOffsetRot(vec(armPose.rightX, armPose.rightY, armPose.rightZ))
     LeftArm.Hand_L:setOffsetRot(vec(
         cardTrick * (16 + cardWave * 7) + eldritchBlend * 24 + eldritchPose.reach * 24
-            + eldritchPose.backbend * 32 + eldritchPose.boxOpen * 18,
+            + eldritchPose.backbend * 32 + eldritchPose.boxReach * 28
+            + eldritchPose.boxCrawl * 34,
         juggle * 90 + eldritchPose.reach * 12 + eldritchPose.backbend * 22,
         -cardTrick * 10 - eldritchBlend * 16 - eldritchPose.reach * 8
-            - eldritchPose.backbend * 42
+            - eldritchPose.backbend * 42 - eldritchPose.boxCrawl * 34
     ))
     RightArm.Hand_R:setOffsetRot(vec(
         cardTrick * (16 - cardWave * 6) + eldritchBlend * 24 + eldritchPose.reach * 24
-            + eldritchPose.backbend * 32 + eldritchPose.boxOpen * 18,
+            + eldritchPose.backbend * 32 + eldritchPose.boxReach * 28
+            + eldritchPose.boxCrawl * 34,
         juggle * -90 - eldritchPose.reach * 12 - eldritchPose.backbend * 22,
         cardTrick * 10 + eldritchBlend * 16 + eldritchPose.reach * 8
-            + eldritchPose.backbend * 42
+            + eldritchPose.backbend * 42 + eldritchPose.boxCrawl * 34
     ))
     end -- arm pose scope uses one local table
 
@@ -1595,7 +1638,7 @@ events.RENDER:register(function(delta, context)
         leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 + seatedFootSwing
             + eldritchBlend * 9 + eldritchPose.crawl * 42
             + eldritchPose.backbend * (74 + math.sin(phase * 2 + math.pi) * 38 * amount)
-            + eldritchPose.boxFold * 34 - eldritchPose.boxOpen * 10,
+            + eldritchPose.boxFold * 38 + eldritchPose.boxKick + eldritchPose.boxLegs * 12,
         0,
         -tumble * 22 - ballSitBlend * 5 - eldritchBlend * 7
             - eldritchPose.crawl * 28 - eldritchPose.unhinge * 14
@@ -1605,7 +1648,7 @@ events.RENDER:register(function(delta, context)
         rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 - seatedFootSwing
             + eldritchBlend * 9 + eldritchPose.crawl * 42
             + eldritchPose.backbend * (74 + math.sin(phase * 2) * 38 * amount)
-            + eldritchPose.boxFold * 34 - eldritchPose.boxOpen * 10,
+            + eldritchPose.boxFold * 38 - eldritchPose.boxKick + eldritchPose.boxLegs * 12,
         0,
         tumble * 22 + ballSitBlend * 5 + eldritchBlend * 7
             + eldritchPose.crawl * 28 + eldritchPose.unhinge * 14
