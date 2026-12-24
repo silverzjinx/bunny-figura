@@ -111,14 +111,12 @@ jesterBall:setVisible(false)
 
 -- Prop-built music box for the eldritch emergence performance.
 local eldritchMusicBoxProps = {
-    Root:newItem("EldritchMusicBoxBase"):setItem("minecraft:jukebox"):setDisplayMode("GROUND"),
-    Root:newItem("EldritchMusicBoxLid"):setItem("minecraft:dark_oak_trapdoor"):setDisplayMode("GROUND"),
-    Root:newItem("EldritchMusicBoxWinder"):setItem("minecraft:amethyst_shard"):setDisplayMode("GROUND")
+    -- These are real Blockbench model parts, not floating item displays.
 }
-for _, prop in ipairs(eldritchMusicBoxProps) do
-    prop:setScale(0.78, 0.78, 0.78)
-    prop:setVisible(false)
-end
+local EldritchMusicBox = Root.EldritchMusicBox
+local MusicBoxLid = EldritchMusicBox.MusicBoxLid
+local MusicBoxCrank = EldritchMusicBox.Crank
+EldritchMusicBox:setVisible(false)
 
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
@@ -1059,8 +1057,9 @@ events.RENDER:register(function(delta, context)
         spider = eldritchSpiderBlend,
         box = gestureType == 10 and gestureProgress or 0
     }
-    eldritchPose.boxOpen = math.min(1, eldritchPose.box * 2.1)
-    eldritchPose.boxFold = 1 - math.min(1, eldritchPose.box * 3.2)
+    -- Both box phases must be zero outside the actual music-box performance.
+    eldritchPose.boxOpen = gestureType == 10 and math.min(1, math.max(0, (gestureProgress - 0.14) * 2.5)) or 0
+    eldritchPose.boxFold = gestureType == 10 and (1 - math.min(1, gestureProgress * 3.2)) or 0
     -- The creature arches backward into the spider gait. The box emote folds
     -- forward at first, then unfolds into the same inhuman backbend.
     eldritchPose.lean = eldritchBlend * (-16 + math.sin(ticks * 0.026) * 2)
@@ -1071,37 +1070,37 @@ events.RENDER:register(function(delta, context)
     eldritchPose.roll = eldritchBlend * (3 + math.sin(ticks * 0.021) * 1.8)
         - eldritchPose.unhinge * 14 + eldritchPose.crawl * 8
         + eldritchPose.spider * 5
-    Muzzle:setOffsetRot(vec(
-        eldritchBlend * (2 + math.sin(ticks * 0.019) * 1.5)
-            + eldritchPose.unhinge * 32 - eldritchPose.stare * 4,
-        0,
-        eldritchBlend * math.sin(ticks * 0.014) * 1.5
-    ))
-    NoseBridge:setOffsetRot(vec(
-        -eldritchBlend * (2 + math.sin(ticks * 0.027) * 1.5),
-        0,
-        eldritchBlend * math.sin(ticks * 0.021 + 1) * 2
-    ))
-    Head:setOffsetRot(vec(
-        eldritchBlend * (16 + math.sin(ticks * 0.018) * 2)
-            - eldritchPose.stare * 14 - eldritchPose.unhinge * 30
-            + eldritchPose.crawl * 22 - eldritchPose.reach * 18
-            + eldritchPose.spider * 128 - eldritchPose.boxFold * 52
-            + eldritchPose.boxOpen * 74,
-        eldritchBlend * (4 + math.sin(ticks * 0.013) * 3)
-            + eldritchPose.spider * 9,
-        eldritchBlend * (12 + math.sin(ticks * 0.024) * 2)
-            + eldritchPose.stare * 8 - eldritchPose.unhinge * 18
-            + eldritchPose.spider * 16
-    ))
-    for i, prop in ipairs(eldritchMusicBoxProps) do
-        prop:setVisible(gestureType == 10)
+    -- Add horror offsets on top of SquAPI's live head tracking. When the
+    -- mode is off, do not touch these parts at all: normal head tracking wins.
+    if eldritchBlend > 0.001 then
+        Muzzle:setOffsetRot(Muzzle:getOffsetRot() + vec(
+            eldritchBlend * (2 + math.sin(ticks * 0.019) * 1.5)
+                + eldritchPose.unhinge * 32 - eldritchPose.stare * 4,
+            0,
+            eldritchBlend * math.sin(ticks * 0.014) * 1.5
+        ))
+        NoseBridge:setOffsetRot(NoseBridge:getOffsetRot() + vec(
+            -eldritchBlend * (2 + math.sin(ticks * 0.027) * 1.5),
+            0,
+            eldritchBlend * math.sin(ticks * 0.021 + 1) * 2
+        ))
+        Head:setOffsetRot(Head:getOffsetRot() + vec(
+            eldritchBlend * (16 + math.sin(ticks * 0.018) * 2)
+                - eldritchPose.stare * 14 - eldritchPose.unhinge * 30
+                + eldritchPose.crawl * 22 - eldritchPose.reach * 18
+                + eldritchPose.spider * 128 - eldritchPose.boxFold * 52
+                + eldritchPose.boxOpen * 74,
+            eldritchBlend * (4 + math.sin(ticks * 0.013) * 3)
+                + eldritchPose.spider * 9,
+            eldritchBlend * (12 + math.sin(ticks * 0.024) * 2)
+                + eldritchPose.stare * 8 - eldritchPose.unhinge * 18
+                + eldritchPose.spider * 16
+        ))
     end
-    eldritchMusicBoxProps[1]:setPos(0, -13, -9)
-    eldritchMusicBoxProps[2]:setPos(0, -7, -9)
-    eldritchMusicBoxProps[2]:setRot(-92 * eldritchPose.boxOpen, 0, 0)
-    eldritchMusicBoxProps[3]:setPos(0, -7, -10)
-    eldritchMusicBoxProps[3]:setRot(0, 0, ticks * 1.4 * eldritchPose.box)
+    EldritchMusicBox:setVisible(gestureType == 10)
+    EldritchMusicBox:setPos(0, -1, -8)
+    MusicBoxLid:setOffsetRot(vec(108 * eldritchPose.boxOpen, 0, 0))
+    MusicBoxCrank:setOffsetRot(vec(0, 0, ticks * 1.7 * eldritchPose.box))
 
     local cardTrick = gestureType == 5 and (0.88 + 0.12 * math.sin(gestureProgress * math.pi * 2)) or 0
     local cardWave = math.sin(gestureProgress * math.pi * 4)
