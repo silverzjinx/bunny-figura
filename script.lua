@@ -2845,14 +2845,14 @@ local function addMusicChoice(title, item, track)
         end)
 end
 
+addMusicChoice("Open Arms (Music Box)", "minecraft:amethyst_shard", 7)
+addMusicChoice("Keep Your Friends Close", "minecraft:nautilus_shell", 8)
 addMusicChoice("Pop Goes the Weasel", "minecraft:rabbit_foot", 1)
 addMusicChoice("Gravity Falls", "minecraft:spyglass", 2)
 addMusicChoice("Amazing Digital Circus (melody)", "minecraft:firework_rocket", 3)
 addMusicChoice("Entry of the Gladiators", "minecraft:music_disc_13", 4)
 addMusicChoice("Lavender Town", "minecraft:amethyst_shard", 5)
 addMusicChoice("ELDRITCH HORROR", "minecraft:sculk_catalyst", 6)
-addMusicChoice("Open Arms (Music Box)", "minecraft:amethyst_shard", 7)
-addMusicChoice("Keep Your Friends Close", "minecraft:nautilus_shell", 8)
 
 settingsPage:newAction()
     :title("Back to Emotes")
