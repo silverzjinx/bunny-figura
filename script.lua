@@ -1520,7 +1520,7 @@ events.RENDER:register(function(delta, context)
     -- cancelling their Blockbench world-space pivot so the first-person arm
     -- transform places them in front of the camera.
 renderCache.firstPerson = context == "FIRST_PERSON"
-Head:setVisible(not renderCache.firstPerson)
+Head:setVisible(not renderer:isFirstPerson())
     if renderCache.firstPerson ~= armsInFirstPerson then
         if renderCache.firstPerson then
             LeftArm:setParentType("LeftArm")
