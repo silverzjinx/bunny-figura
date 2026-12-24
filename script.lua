@@ -802,6 +802,359 @@ local eldritchHorrorLength = 500
 local eldritchHorrorClock = 0
 local eldritchHorrorEventIndex = 1
 
+
+-- EPIC-inspired note-block arrangements for Morrowbells.
+-- These are original bell/harp interpretations, not note-for-note transcriptions.
+-- Open Arms: warm A-major color, relaxed ~99 BPM pulse, and a lilting mallet feel.
+-- Keep Your Friends Close: stormier A-flat-major color, theatrical 80 BPM pulse,
+-- building from a sparse low ostinato into a brighter, denser upper line.
+local epicMusicTracks = {
+    openArms = {
+        events = {
+        {0, 42},
+        {0, 54},
+        {0, 69},
+        {1, 71},
+        {2, 57},
+        {2, 73},
+        {4, 42},
+        {4, 61},
+        {4, 76},
+        {6, 57},
+        {6, 73},
+        {8, 40},
+        {8, 52},
+        {8, 71},
+        {10, 56},
+        {10, 73},
+        {12, 40},
+        {12, 59},
+        {12, 76},
+        {14, 56},
+        {14, 78},
+        {16, 45},
+        {16, 57},
+        {16, 76},
+        {18, 61},
+        {18, 73},
+        {20, 45},
+        {20, 64},
+        {20, 71},
+        {22, 61},
+        {22, 69},
+        {24, 38},
+        {24, 50},
+        {24, 68},
+        {26, 54},
+        {26, 69},
+        {28, 38},
+        {28, 57},
+        {28, 73},
+        {30, 54},
+        {30, 71},
+        {32, 42},
+        {32, 54},
+        {32, 69},
+        {34, 57},
+        {34, 73},
+        {36, 42},
+        {36, 61},
+        {36, 76},
+        {38, 57},
+        {38, 78},
+        {40, 40},
+        {40, 52},
+        {40, 76},
+        {42, 56},
+        {42, 73},
+        {44, 40},
+        {44, 59},
+        {44, 71},
+        {46, 56},
+        {46, 73},
+        {48, 47},
+        {48, 59},
+        {48, 76},
+        {50, 63},
+        {50, 78},
+        {52, 47},
+        {52, 66},
+        {52, 81},
+        {54, 63},
+        {54, 78},
+        {56, 40},
+        {56, 52},
+        {56, 76},
+        {58, 56},
+        {58, 73},
+        {60, 40},
+        {60, 59},
+        {60, 71},
+        {62, 56},
+        {62, 69},
+        {64, 45},
+        {64, 57},
+        {64, 69},
+        {66, 61},
+        {66, 71},
+        {67, 73},
+        {68, 45},
+        {68, 64},
+        {68, 76},
+        {70, 61},
+        {70, 81},
+        {72, 40},
+        {72, 52},
+        {72, 78},
+        {74, 56},
+        {74, 76},
+        {76, 40},
+        {76, 59},
+        {76, 73},
+        {78, 56},
+        {78, 71},
+        {80, 38},
+        {80, 50},
+        {80, 76},
+        {82, 54},
+        {82, 73},
+        {84, 38},
+        {84, 57},
+        {84, 71},
+        {86, 54},
+        {86, 69},
+        {88, 45},
+        {88, 57},
+        {88, 68},
+        {90, 61},
+        {90, 71},
+        {92, 45},
+        {92, 64},
+        {92, 73},
+        {94, 61},
+        {94, 76},
+        {96, 42},
+        {96, 54},
+        {96, 73},
+        {98, 57},
+        {98, 76},
+        {100, 42},
+        {100, 61},
+        {100, 78},
+        {102, 57},
+        {102, 81},
+        {104, 38},
+        {104, 50},
+        {104, 78},
+        {106, 54},
+        {106, 76},
+        {108, 38},
+        {108, 57},
+        {108, 73},
+        {110, 54},
+        {110, 71},
+        {112, 45},
+        {112, 57},
+        {112, 76},
+        {114, 61},
+        {114, 73},
+        {116, 45},
+        {116, 64},
+        {116, 71},
+        {118, 61},
+        {118, 69},
+        {120, 40},
+        {120, 52},
+        {120, 68},
+        {122, 56},
+        {122, 69},
+        {124, 40},
+        {124, 59},
+        {124, 71},
+        {126, 56},
+        {126, 73}
+        },
+        ticksPerEighth = 20 * 60 / (99 * 2),
+        lengthEighths = 128,
+        clock = 0,
+        eventIndex = 1
+    },
+    keepFriendsClose = {
+        events = {
+        {0, 44},
+        {0, 56},
+        {0, 63},
+        {2, 60},
+        {4, 44},
+        {4, 60},
+        {4, 63},
+        {6, 58},
+        {6, 60},
+        {8, 49},
+        {8, 56},
+        {8, 61},
+        {10, 58},
+        {10, 65},
+        {12, 49},
+        {12, 60},
+        {12, 68},
+        {14, 63},
+        {14, 65},
+        {16, 44},
+        {16, 56},
+        {16, 68},
+        {18, 60},
+        {18, 67},
+        {20, 44},
+        {20, 63},
+        {20, 63},
+        {22, 60},
+        {22, 60},
+        {24, 51},
+        {24, 58},
+        {24, 63},
+        {26, 60},
+        {26, 67},
+        {28, 51},
+        {28, 63},
+        {28, 70},
+        {30, 67},
+        {30, 67},
+        {32, 41},
+        {32, 53},
+        {32, 68},
+        {33, 70},
+        {34, 56},
+        {34, 72},
+        {36, 41},
+        {36, 60},
+        {36, 75},
+        {38, 56},
+        {38, 72},
+        {40, 49},
+        {40, 61},
+        {40, 70},
+        {42, 65},
+        {42, 68},
+        {44, 49},
+        {44, 67},
+        {44, 68},
+        {46, 63},
+        {46, 65},
+        {48, 44},
+        {48, 56},
+        {48, 72},
+        {50, 60},
+        {50, 75},
+        {52, 44},
+        {52, 63},
+        {52, 77},
+        {54, 60},
+        {54, 75},
+        {56, 51},
+        {56, 63},
+        {56, 72},
+        {58, 67},
+        {58, 68},
+        {60, 51},
+        {60, 67},
+        {60, 70},
+        {62, 63},
+        {62, 67},
+        {64, 44},
+        {64, 56},
+        {64, 68},
+        {65, 70},
+        {66, 60},
+        {66, 72},
+        {67, 73},
+        {68, 44},
+        {68, 63},
+        {68, 75},
+        {69, 77},
+        {70, 60},
+        {70, 75},
+        {71, 72},
+        {72, 49},
+        {72, 61},
+        {72, 70},
+        {74, 65},
+        {74, 72},
+        {75, 73},
+        {76, 49},
+        {76, 68},
+        {76, 75},
+        {78, 65},
+        {78, 77},
+        {80, 48},
+        {80, 60},
+        {80, 80},
+        {82, 63},
+        {82, 77},
+        {84, 48},
+        {84, 67},
+        {84, 75},
+        {86, 63},
+        {86, 73},
+        {88, 51},
+        {88, 63},
+        {88, 72},
+        {89, 73},
+        {90, 67},
+        {90, 75},
+        {92, 51},
+        {92, 70},
+        {92, 77},
+        {94, 67},
+        {94, 80},
+        {96, 41},
+        {96, 53},
+        {96, 75},
+        {98, 56},
+        {98, 77},
+        {100, 41},
+        {100, 60},
+        {100, 80},
+        {102, 56},
+        {102, 77},
+        {104, 49},
+        {104, 61},
+        {104, 75},
+        {106, 65},
+        {106, 73},
+        {108, 49},
+        {108, 68},
+        {108, 72},
+        {110, 65},
+        {110, 70},
+        {112, 44},
+        {112, 56},
+        {112, 68},
+        {114, 60},
+        {114, 72},
+        {116, 44},
+        {116, 63},
+        {116, 75},
+        {118, 60},
+        {118, 77},
+        {120, 51},
+        {120, 63},
+        {120, 75},
+        {122, 67},
+        {122, 73},
+        {124, 51},
+        {124, 70},
+        {124, 70},
+        {126, 67},
+        {126, 68}
+        },
+        ticksPerEighth = 20 * 60 / (80 * 2),
+        lengthEighths = 128,
+        clock = 0,
+        eventIndex = 1
+    }
+}
+
 local lastBellBeat = -1
 local idleStillTicks = 0
 local idleTapSide = 0
@@ -841,6 +1194,10 @@ local function resetMusicPlayback()
     lavenderTownEventIndex = 1
     eldritchHorrorClock = 0
     eldritchHorrorEventIndex = 1
+    epicMusicTracks.openArms.clock = 0
+    epicMusicTracks.openArms.eventIndex = 1
+    epicMusicTracks.keepFriendsClose.clock = 0
+    epicMusicTracks.keepFriendsClose.eventIndex = 1
     state.rabbitSqueakNext = state.ticks + 320
 end
 
@@ -851,7 +1208,7 @@ function pings.setBellSounds(state)
 end
 
 function pings.setMusicTrack(track)
-    state.musicTrack = math.max(1, math.min(6, math.floor(track)))
+    state.musicTrack = math.max(1, math.min(8, math.floor(track)))
     resetMusicPlayback()
 end
 
@@ -1321,6 +1678,40 @@ events.TICK:register(function()
             if eldritchHorrorClock >= eldritchHorrorLength then
                 eldritchHorrorClock = 0
                 eldritchHorrorEventIndex = 1
+            end
+
+        elseif state.musicTrack == 7 then
+            epicMusicTracks.openArms.clock = epicMusicTracks.openArms.clock + 1
+            while epicMusicTracks.openArms.eventIndex <= #epicMusicTracks.openArms.events do
+                if epicMusicTracks.openArms.events[epicMusicTracks.openArms.eventIndex][1]
+                    * epicMusicTracks.openArms.ticksPerEighth > epicMusicTracks.openArms.clock then break end
+                playMusicBell(
+                    2 ^ ((epicMusicTracks.openArms.events[epicMusicTracks.openArms.eventIndex][2] - 66) / 12),
+                    epicMusicTracks.openArms.eventIndex
+                )
+                epicMusicTracks.openArms.eventIndex = epicMusicTracks.openArms.eventIndex + 1
+            end
+            if epicMusicTracks.openArms.clock >= epicMusicTracks.openArms.lengthEighths
+                * epicMusicTracks.openArms.ticksPerEighth then
+                epicMusicTracks.openArms.clock = 0
+                epicMusicTracks.openArms.eventIndex = 1
+            end
+
+        elseif state.musicTrack == 8 then
+            epicMusicTracks.keepFriendsClose.clock = epicMusicTracks.keepFriendsClose.clock + 1
+            while epicMusicTracks.keepFriendsClose.eventIndex <= #epicMusicTracks.keepFriendsClose.events do
+                if epicMusicTracks.keepFriendsClose.events[epicMusicTracks.keepFriendsClose.eventIndex][1]
+                    * epicMusicTracks.keepFriendsClose.ticksPerEighth > epicMusicTracks.keepFriendsClose.clock then break end
+                playMusicBell(
+                    2 ^ ((epicMusicTracks.keepFriendsClose.events[epicMusicTracks.keepFriendsClose.eventIndex][2] - 66) / 12),
+                    epicMusicTracks.keepFriendsClose.eventIndex
+                )
+                epicMusicTracks.keepFriendsClose.eventIndex = epicMusicTracks.keepFriendsClose.eventIndex + 1
+            end
+            if epicMusicTracks.keepFriendsClose.clock >= epicMusicTracks.keepFriendsClose.lengthEighths
+                * epicMusicTracks.keepFriendsClose.ticksPerEighth then
+                epicMusicTracks.keepFriendsClose.clock = 0
+                epicMusicTracks.keepFriendsClose.eventIndex = 1
             end
         end
 
@@ -2460,6 +2851,8 @@ addMusicChoice("Amazing Digital Circus (melody)", "minecraft:firework_rocket", 3
 addMusicChoice("Entry of the Gladiators", "minecraft:music_disc_13", 4)
 addMusicChoice("Lavender Town", "minecraft:amethyst_shard", 5)
 addMusicChoice("ELDRITCH HORROR", "minecraft:sculk_catalyst", 6)
+addMusicChoice("Open Arms (Music Box)", "minecraft:amethyst_shard", 7)
+addMusicChoice("Keep Your Friends Close", "minecraft:nautilus_shell", 8)
 
 settingsPage:newAction()
     :title("Back to Emotes")
