@@ -99,8 +99,8 @@ bunnyGaze.config.turnStrength = 28
 bunnyGaze.config.faceDirection = false
 bunnyGaze.config.faceBlocks = false
 bunnyGaze.config.faceEntities = false
-bunnyGaze:newEye(EyePupilL, 0.55, 0.55, 0.198, 0.198)
-bunnyGaze:newEye(EyePupilR, 0.55, 0.55, 0.198, 0.198)
+bunnyGaze:newEye(EyePupilL, 0.38, 0.38, 0.55, 0.55)
+bunnyGaze:newEye(EyePupilR, 0.38, 0.38, 0.55, 0.55)
 
 local eyeHaloWidth, eyeHaloHeight = 2.65, 3.10
 local eyeHaloOffsetX = (eyeHaloWidth - eyePupilWidth) * 0.5
@@ -1128,8 +1128,8 @@ events.TICK:register(function()
     local eyeGazeTarget = vec(0, 0)
     if state.eyeLookStillTicks < 60 then
         eyeGazeTarget = vec(
-            clamp(trackedHeadLook.y / 35, -1, 1),
-            clamp(-trackedHeadLook.x / 20, -1, 1)
+            clamp(-trackedHeadLook.y / 35, -1, 1),
+            clamp(trackedHeadLook.x / 20, -1, 1)
         )
     end
     bunnyGaze:setTargetOverride(eyeGazeTarget)
