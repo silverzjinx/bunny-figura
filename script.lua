@@ -9,11 +9,128 @@ local squapi = require("SquAPI")
 local squassets = require("SquAssets")
 
 local Root = models.model.Morrowbells
+
+-- Reset every Blockbench model part to its native 1:1 scale before applying
+-- the few intentional prop/item scales later in this script.
+local function resetMorrowbellsPartScales(part)
+    part:setScale(1, 1, 1)
+    for _, child in ipairs(part:getChildren()) do
+        resetMorrowbellsPartScales(child)
+    end
+end
+resetMorrowbellsPartScales(Root)
 local Body = Root.Body
 local Pelvis = Body.Pelvis
 local Torso = Pelvis.Torso
 local Head = Torso.Head
 local Tail = Pelvis.Tail
+
+-- Eye pupils are small red overlays centered on the face's existing eye shapes.
+-- The base eye area is dark crimson in the embedded face texture; these are
+-- brighter red centers, with a soft emissive halo during Eldritch Form.
+-- Eye overlays: restore the black pixel outline, then use larger red pupils.
+-- Each pupil lives in a ModelPart pivot so FOX's Gaze API can move it smoothly.
+local eyePupilTexture = textures:newTexture("MorrowbellsEyePupil", 16, 16)
+local eyeHaloTexture = textures:newTexture("MorrowbellsEyeHalo", 16, 16)
+for y = 0, 15 do
+    for x = 0, 15 do
+        -- Squared pixel-art pupil with only the four outer corner pixels clipped.
+        -- This keeps the silhouette rectangular instead of the previous oval.
+        local pupilX = math.abs(x - 7.5)
+        local pupilY = math.abs(y - 7.5)
+        local insidePupil = pupilX <= 5 and pupilY <= 6
+            and not (pupilX > 3.5 and pupilY > 4.5)
+        local pupilDistance = (pupilX / 5) ^ 2 + (pupilY / 6) ^ 2
+
+        if insidePupil then
+            if pupilDistance < 0.18 then
+                eyePupilTexture:setPixel(x, y, 1.0, 0.20, 0.30, 1)
+            else
+                eyePupilTexture:setPixel(x, y, 0.98, 0.025, 0.085, 1)
+            end
+        else
+            eyePupilTexture:setPixel(x, y, 0, 0, 0, 0)
+        end
+
+        local haloX = (x - 7.5) / 7.5
+        local haloY = (y - 7.5) / 7.5
+        local haloDistance = math.sqrt(haloX * haloX + haloY * haloY)
+        local haloAlpha = (math.max(0, 1 - haloDistance) ^ 2) * 0.30
+        eyeHaloTexture:setPixel(x, y, 1.0, 0.015, 0.075, haloAlpha)
+    end
+end
+
+-- The red eye centers are mapped from bunnybun.png's Rabbit head north UV
+-- [80,0]-[100,18] into Head-local model coordinates.
+-- Neutral pupil centers are shifted slightly up and to screen-right together.
+-- Centers: left (-2.68, 4.2375), right (2.38, 4.2375), front z=-3.82.
+-- SpriteTask geometry starts at (0,0), then Figura flips X/Y at render time;
+-- therefore setPos is the TOP-RIGHT anchor. Offset the part pivot by half-size
+-- so the visible sprite center lands exactly on the red center pixel block.
+local eyePupilWidth, eyePupilHeight = 1.35, 1.72
+local eyeCenterLeftX, eyeCenterRightX = -2.68, 2.38
+local eyeCenterY, eyeFrontZ = 4.2375, -3.82
+
+local EyePivotL = Head:newPart("MorrowbellsEyePivotL")
+EyePivotL:setPos(eyeCenterLeftX + eyePupilWidth * 0.5,
+    eyeCenterY + eyePupilHeight * 0.5, eyeFrontZ)
+local EyePivotR = Head:newPart("MorrowbellsEyePivotR")
+EyePivotR:setPos(eyeCenterRightX + eyePupilWidth * 0.5,
+    eyeCenterY + eyePupilHeight * 0.5, eyeFrontZ)
+
+local EyePupilL = EyePivotL:newPart("MorrowbellsEyePupilL")
+local EyePupilR = EyePivotR:newPart("MorrowbellsEyePupilR")
+
+local EyePupilSpriteL = EyePupilL:newSprite("MorrowbellsEyePupilSpriteL")
+EyePupilSpriteL:setTexture(eyePupilTexture, 16, 16)
+EyePupilSpriteL:setDimensions(16, 16)
+EyePupilSpriteL:setRegion(16, 16)
+EyePupilSpriteL:setSize(eyePupilWidth, eyePupilHeight)
+EyePupilSpriteL:setRenderType("CUTOUT")
+EyePupilSpriteL:setPos(0, 0, 0)
+
+local EyePupilSpriteR = EyePupilR:newSprite("MorrowbellsEyePupilSpriteR")
+EyePupilSpriteR:setTexture(eyePupilTexture, 16, 16)
+EyePupilSpriteR:setDimensions(16, 16)
+EyePupilSpriteR:setRegion(16, 16)
+EyePupilSpriteR:setSize(eyePupilWidth, eyePupilHeight)
+EyePupilSpriteR:setRenderType("CUTOUT")
+EyePupilSpriteR:setPos(0, 0, 0)
+
+-- FOX Gaze moves the pupil child part around this centered resting position.
+local Gaze = require("Gaze")
+local bunnyGaze = Gaze:newGaze()
+bunnyGaze.config.doRandomGaze = false
+bunnyGaze.config.turnStrength = 28
+bunnyGaze.config.faceDirection = false
+bunnyGaze.config.faceBlocks = false
+bunnyGaze.config.faceEntities = false
+bunnyGaze:newEye(EyePupilL, 0.38, 0.38, 0.52, 0.46)
+bunnyGaze:newEye(EyePupilR, 0.38, 0.38, 0.52, 0.46)
+
+local eyeHaloWidth, eyeHaloHeight = 2.65, 3.10
+local eyeHaloOffsetX = (eyeHaloWidth - eyePupilWidth) * 0.5
+local eyeHaloOffsetY = (eyeHaloHeight - eyePupilHeight) * 0.5
+
+local EyeHaloL = EyePupilL:newSprite("MorrowbellsEyeHaloL")
+EyeHaloL:setTexture(eyeHaloTexture, 16, 16)
+EyeHaloL:setDimensions(16, 16)
+EyeHaloL:setRegion(16, 16)
+EyeHaloL:setSize(eyeHaloWidth, eyeHaloHeight)
+EyeHaloL:setRenderType("TRANSLUCENT")
+EyeHaloL:setLight(15, 15)
+EyeHaloL:setVisible(false)
+EyeHaloL:setPos(eyeHaloOffsetX, eyeHaloOffsetY, 0.02)
+
+local EyeHaloR = EyePupilR:newSprite("MorrowbellsEyeHaloR")
+EyeHaloR:setTexture(eyeHaloTexture, 16, 16)
+EyeHaloR:setDimensions(16, 16)
+EyeHaloR:setRegion(16, 16)
+EyeHaloR:setSize(eyeHaloWidth, eyeHaloHeight)
+EyeHaloR:setRenderType("TRANSLUCENT")
+EyeHaloR:setLight(15, 15)
+EyeHaloR:setVisible(false)
+EyeHaloR:setPos(eyeHaloOffsetX, eyeHaloOffsetY, 0.02)
 -- Two matching sets of cubes: one crosses left-to-right, the other right-to-left.
 local juggleCubeA = Torso:newItem("JuggleCubeA"):setItem("minecraft:red_concrete"):setDisplayMode("GROUND")
 local juggleCubeB = Torso:newItem("JuggleCubeB"):setItem("minecraft:yellow_concrete"):setDisplayMode("GROUND")
@@ -109,18 +226,62 @@ jesterBall:setScale(1.1, 1.1, 1.1)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
 
--- A real Blockbench music box, hidden except during its emergence performance.
-local EldritchMusicBox = Root.EldritchMusicBox
-local MusicBoxLid = EldritchMusicBox.MusicBoxLid
-local MusicBoxCrank = EldritchMusicBox.Crank
-EldritchMusicBox:setVisible(false)
+-- Cartoon burrow hole, drawn as a transparent oval with a dirt rim.
+local burrowHoleTexture = textures:newTexture("MorrowbellsBurrowHole", 32, 24)
+for y = 0, 23 do
+    for x = 0, 31 do
+        burrowHoleTexture:setPixel(x, y, 0, 0, 0, 0)
+    end
+end
+for y = 0, 23 do
+    for x = 0, 31 do
+        local nx = (x - 15.5) / 15.2
+        local ny = (y - 11.5) / 11.2
+        local distance = nx * nx + ny * ny
+        if distance <= 1 then
+            if distance > 0.78 then
+                burrowHoleTexture:setPixel(x, y, 0.30, 0.20, 0.12, 1)
+            elseif distance > 0.57 then
+                burrowHoleTexture:setPixel(x, y, 0.12, 0.085, 0.06, 1)
+            else
+                burrowHoleTexture:setPixel(x, y, 0.008, 0.006, 0.012, 1)
+            end
+        end
+    end
+end
+
+local burrowHole = models.model:newSprite("MorrowbellsBurrowHole")
+burrowHole:setTexture(burrowHoleTexture, 32, 24)
+burrowHole:setDimensions(32, 24)
+burrowHole:setRegion(32, 24)
+burrowHole:setSize(32, 24)
+burrowHole:setRenderType("TRANSLUCENT")
+burrowHole:setLight(15, 15)
+burrowHole:setRot(90, 0, 0)
+burrowHole:setPos(19, 0.02, 14)
+burrowHole:setVisible(false)
+burrowHole:setScale(0, 0, 1)
+
+-- The stool is real Blockbench geometry under Root.SitStool; no item/block props.
+local SitStool = Root.SitStool
+SitStool:setVisible(false)
+
+-- The Music Box is a separate prop sibling to the rabbit body and legs.
+local MusicBox = {part = Root.EldritchMusicBox, lastCue = 0, scarePlayed = false}
+MusicBox.part:setVisible(false)
 
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
-local LeftFoot = LeftLeg.Foot_L
-local RightFoot = RightLeg.Foot_R
+local LeftKnee = LeftLeg.Knee_L
+local RightKnee = RightLeg.Knee_R
+local LeftFoot = LeftKnee.Foot_L
+local RightFoot = RightKnee.Foot_R
 local LeftArm = Pelvis.LeftArm
 local RightArm = Pelvis.RightArm
+local LeftElbow = LeftArm.Elbow_L
+local RightElbow = RightArm.Elbow_R
+local LeftHand = LeftElbow.Hand_L
+local RightHand = RightElbow.Hand_R
 local armsInFirstPerson = false
 
 --------------------------------------------------
@@ -139,21 +300,19 @@ Root.LeftLeg:setParentType("Model")
 LeftArm:setParentType("Model")
 RightArm:setParentType("Model")
 
--- Preserve the normal leg anchors; only the music-box escape offsets them.
-local boxLegHome = {left = LeftLeg:getPos(), right = RightLeg:getPos()}
-
 -- Keep item pivots attached to their matching hands.
-RightArm.Hand_R.RightItemPivot:setParentType("RightItemPivot")
-RightArm.Hand_R.RightItemPivot:setScale(0.8, 0.8, 0.8)
-LeftArm.Hand_L.LeftItemPivot:setParentType("LeftItemPivot")
-LeftArm.Hand_L.LeftItemPivot:setScale(0.8, 0.8, 0.8)
+RightHand.RightItemPivot:setParentType("RightItemPivot")
+RightHand.RightItemPivot:setScale(0.8, 0.8, 0.8)
+LeftHand.LeftItemPivot:setParentType("LeftItemPivot")
+LeftHand.LeftItemPivot:setScale(0.8, 0.8, 0.8)
 
 --------------------------------------------------
 -- HEAD
 -- No separate neck group: the head is attached directly to the torso.
 --------------------------------------------------
 
-squapi.smoothHead:new({Head}, 1, 0.1, 1, false)
+local smoothHeadTracker = squapi.smoothHead:new({Head}, 1, 0.1, 1, false)
+smoothHeadTracker:disable()
 
 --------------------------------------------------
 -- FLOPPY EARS
@@ -179,53 +338,61 @@ local rightFlex = {
 }
 
 local strength = {0.39, 0.61, 0.83, 1.05, 1.27}
-local ticks = 0
-local moveX = 0
-local moveZ = 0
-local earX = {0, 0, 0, 0, 0}
-local earZ = {0, 0, 0, 0, 0}
-local earXVelocity = {0, 0, 0, 0, 0}
-local earZVelocity = {0, 0, 0, 0, 0}
-local previousForward = 0
-local previousVertical = 0
-local previousSideways = 0
-
+local state = {
+    eyeLookLast = nil,
+    eyeLookStillTicks = 0,
+    ticks = 0,
+    moveX = 0,
+    moveZ = 0,
+    leftEarX = {0, 0, 0, 0, 0},
+    leftEarZ = {0, 0, 0, 0, 0},
+    rightEarX = {0, 0, 0, 0, 0},
+    rightEarZ = {0, 0, 0, 0, 0},
+    leftEarXVelocity = {0, 0, 0, 0, 0},
+    leftEarZVelocity = {0, 0, 0, 0, 0},
+    rightEarXVelocity = {0, 0, 0, 0, 0},
+    rightEarZVelocity = {0, 0, 0, 0, 0},
+    previousForward = 0,
+    previousVertical = 0,
+    previousSideways = 0,
+    tailAccelForward = 0,
+    tailAccelVertical = 0,
+    tailAccelSide = 0,
+    tailPitch = 0,
+    tailYaw = 0,
+    tailPitchVelocity = 0,
+    tailYawVelocity = 0,
+    wasOnGround = false,
+    landingAge = -1,
+    leftShieldBlend = 0,
+    rightShieldBlend = 0,
+    gestureType = 0,
+    gestureTimer = 0,
+    gestureDuration = 1,
+    lastCardSoundCue = -1,
+    cardFaceOrder = {3, 1, 2},
+    cardFinalSlots = {1, 2, 3},
+    ballTrickBlend = 0,
+    ballJumpAge = -1,
+    ballJumpPower = 0,
+    ballJumpDuration = 36,
+    ballJumpLocked = false,
+    ballWasAscending = false,
+    ballRollAngle = 0,
+    ballMomentum = 0,
+    bellSoundsEnabled = false,
+    musicTrack = 1,
+    bellSoundCooldown = 0,
+    rabbitSqueakNext = 320,
+}
+-- Keep the tail reaction inputs outside the event callback's local scope.
+-- This makes the later tail pose independent of local-variable scope changes.
 -- Tail follow-through and soft idle personality.
-local tailPitch = 0
-local tailYaw = 0
-local tailPitchVelocity = 0
-local tailYawVelocity = 0
-local wasOnGround = false
-local landingAge = -1
-local leftShieldBlend = 0
-local rightShieldBlend = 0
-
 -- Action-wheel emotes. These only play when selected by the player.
 -- 1 = bow, 2 = juggle, 3 = bunny hop, 4 = tumble.
-local gestureType = 0
-local gestureTimer = 0
-local gestureDuration = 1
-local lastCardSoundCue = -1
-local lastBoxCue = 0
-local musicBoxExitBlend = 0
-
 -- These are generated once by the performer and shared to every viewer by ping.
 -- Face IDs: 1 = Fool, 2 = Moon, 3 = Hare. Exactly one Hare is always present.
-local cardFaceOrder = {3, 1, 2}
 -- Each card's index points to its final left/center/right destination.
-local cardFinalSlots = {1, 2, 3}
-local ballTrickBlend = 0
-local ballJumpAge = -1
-local ballJumpPower = 0
-local ballJumpDuration = 36
-local ballJumpLocked = false
-local ballWasAscending = false
-local ballRollAngle = 0
-local ballMomentum = 0
-local bellSoundsEnabled = false
-local musicTrack = 4
-local bellSoundCooldown = 0
-local rabbitSqueakNext = 320
 -- Gravity Falls melody transcribed from the public NBS arrangement.
 -- NBS layer 1 supplies the 88-note melody with event timing.
 local gravityFallsEvents = {
@@ -386,19 +553,6 @@ local popGoesClock = 0
 local popGoesEventIndex = 1
 local popGoesEighthTicks = 20 * 60 / (popGoesTempo * 2)
 
--- Lavender Town: the supplied four-page piano score is marked 4/4 at 120 BPM.
--- The opening melody is played in quarter notes with a soft piano-like timbre.
--- Four bars are kept as a phrase and looped cleanly while the track is selected.
-local lavenderTownEvents = {
-    {0, 72}, {10, 79}, {20, 83}, {30, 78},
-    {40, 72}, {50, 79}, {60, 83}, {70, 78},
-    {80, 72}, {90, 79}, {100, 83}, {110, 78},
-    {120, 72}, {130, 79}, {140, 83}, {150, 78}
-}
-local lavenderTownLength = 160
-local lavenderTownClock = 0
-local lavenderTownEventIndex = 1
-
 -- Amazing Digital Circus: pitches follow the user's E-flat letter-note list.
 -- Intro/transition/main-section timing is a practical reconstruction because
 -- the supplied letter notes do not include note values or rests.
@@ -478,10 +632,158 @@ local digitalCircusTempo = 115
 local digitalCircusClock = 0
 local digitalCircusEventIndex = 1
 
--- Original Eldritch Horror score: heavy layered pulses, clashing low intervals,
--- scraping impacts, and occasional piercing upper notes.
--- Original Eldritch Horror score: a slow, irregular descent with dissonant
--- upper stabs, long gaps, and a pulse that never settles into a comfortable beat.
+-- Entry of the Gladiators: melody-only circus march, in a bright bell register.
+-- One note slot is three game state.ticks; dots in the transcription are rests.
+local gladiatorsEvents = {
+    {0, 72},
+    {3, 71},
+    {6, 70},
+    {9, 71},
+    {12, 70},
+    {15, 69},
+    {18, 68},
+    {21, 67},
+    {24, 66},
+    {30, 67},
+    {33, 69},
+    {36, 68},
+    {39, 67},
+    {42, 68},
+    {45, 67},
+    {48, 66},
+    {51, 65},
+    {54, 64},
+    {57, 63},
+    {60, 64},
+    {63, 67},
+    {66, 65},
+    {69, 65},
+    {72, 61},
+    {81, 62},
+    {90, 67},
+    {93, 65},
+    {96, 65},
+    {99, 61},
+    {108, 62},
+    {117, 71},
+    {120, 60},
+    {123, 61},
+    {126, 62},
+    {129, 63},
+    {132, 64},
+    {135, 65},
+    {138, 66},
+    {141, 67},
+    {144, 68},
+    {147, 69},
+    {150, 70},
+    {153, 71},
+    {156, 69},
+    {165, 67},
+    {174, 72},
+    {177, 71},
+    {180, 70},
+    {183, 71},
+    {186, 70},
+    {189, 69},
+    {192, 68},
+    {195, 67},
+    {198, 66},
+    {204, 67},
+    {207, 69},
+    {210, 68},
+    {213, 67},
+    {216, 68},
+    {219, 67},
+    {222, 66},
+    {225, 65},
+    {228, 64},
+    {231, 63},
+    {234, 64},
+    {237, 63},
+    {246, 63},
+    {249, 63},
+    {252, 66},
+    {255, 67},
+    {258, 69},
+    {261, 67},
+    {264, 66},
+    {267, 64},
+    {270, 71},
+    {273, 71},
+    {282, 71},
+    {285, 71},
+    {288, 71},
+    {297, 71},
+    {306, 71},
+    {309, 71},
+    {312, 71},
+    {315, 71},
+    {318, 71},
+    {321, 71},
+    {324, 71},
+    {327, 72},
+    {330, 71},
+    {333, 70},
+    {336, 71},
+    {339, 70},
+    {342, 69},
+    {345, 68},
+    {348, 67},
+    {351, 66},
+    {357, 67},
+    {360, 69},
+    {363, 68},
+    {366, 67},
+    {369, 68},
+    {372, 67},
+    {375, 66},
+    {378, 65},
+    {381, 64},
+    {384, 63},
+    {387, 64},
+    {390, 67},
+    {393, 65},
+    {396, 65},
+    {399, 61},
+    {408, 62},
+    {417, 67},
+    {420, 65},
+    {423, 65},
+    {426, 61},
+    {435, 62},
+    {444, 71},
+    {447, 60},
+    {450, 61},
+    {453, 62},
+    {456, 63},
+    {459, 64},
+    {462, 65},
+    {465, 66},
+    {468, 67},
+    {471, 68},
+    {474, 69},
+    {477, 70},
+    {480, 71},
+    {483, 69},
+    {492, 67}
+}
+local gladiatorsLength = 501
+local gladiatorsClock = 0
+local gladiatorsEventIndex = 1
+
+-- Lavender Town, from the current avatar score transcription.
+local lavenderTownEvents = {
+    {0, 72}, {10, 79}, {20, 83}, {30, 78},
+    {40, 72}, {50, 79}, {60, 83}, {70, 78},
+    {80, 72}, {90, 79}, {100, 83}, {110, 78},
+    {120, 72}, {130, 79}, {140, 83}, {150, 78}
+}
+local lavenderTownLength = 160
+local lavenderTownClock = 0
+local lavenderTownEventIndex = 1
+
+-- Low-register, irregular Eldritch Horror motif.
 local eldritchHorrorEvents = {
     {0, 31}, {12, 43}, {23, 32}, {37, 61},
     {52, 34}, {64, 46}, {79, 33}, {93, 59},
@@ -493,6 +795,8 @@ local eldritchHorrorEvents = {
     {418, 27}, {434, 55}, {450, 25}, {468, 63}
 }
 local eldritchHorrorLength = 500
+local eldritchHorrorClock = 0
+local eldritchHorrorEventIndex = 1
 
 local lastBellBeat = -1
 local idleStillTicks = 0
@@ -501,14 +805,22 @@ local idleTapNext = 900
 local idleTapAge = -1
 local idleTapStrength = 1
 local idlePawTapsEnabled = true
-local rootBasePos = Root:getPos()
-local eldritchMode = false
+local eldritchEnabled = false
+local eldritchAge = 0
 local eldritchBlend = 0
-local eldritchUnmakingMode = false
-local eldritchUnmakingBlend = 0
+local trackedHeadLook = vec(0, 0, 0)
+local trackedHeadLookOld = vec(0, 0, 0)
+local burrowEnabled = false
+local burrowStage = 0
+local burrowAge = 0
+local burrowBlend = 0
+local sitEnabled = false
+local sitAction = nil
+local sitBlend = 0
+local floatingCardsEnabled = false
+local rootBasePos = Root:getPos()
 
 local Face = Head["Face sculpt"]
-local Jacket = Torso["Jacket_and_ruff"]
 local Muzzle = Face["Rabbit muzzle"]
 local NoseBridge = Face["Nose bridge"]
 
@@ -519,28 +831,23 @@ local function resetMusicPlayback()
     popGoesEventIndex = 1
     digitalCircusClock = 0
     digitalCircusEventIndex = 1
+    gladiatorsClock = 0
+    gladiatorsEventIndex = 1
     lavenderTownClock = 0
     lavenderTownEventIndex = 1
-    rabbitSqueakNext = ticks + 320
-    lastBellBeat = -1
-end
-
-function pings.setEldritchMode(state)
-    eldritchMode = state
-end
-
-function pings.setEldritchUnmakingMode(state)
-    eldritchUnmakingMode = state
+    eldritchHorrorClock = 0
+    eldritchHorrorEventIndex = 1
+    state.rabbitSqueakNext = state.ticks + 320
 end
 
 function pings.setBellSounds(state)
-    bellSoundsEnabled = state
-    bellSoundCooldown = 0
+    state.bellSoundsEnabled = state
+    state.bellSoundCooldown = 0
     resetMusicPlayback()
 end
 
 function pings.setMusicTrack(track)
-    musicTrack = math.max(1, math.min(5, math.floor(track)))
+    state.musicTrack = math.max(1, math.min(6, math.floor(track)))
     resetMusicPlayback()
 end
 
@@ -550,6 +857,31 @@ function pings.setIdlePawTaps(state)
     if not state then
         idleStillTicks = 0
     end
+end
+
+function pings.setBurrow(state)
+    burrowEnabled = state
+    if state then
+        if burrowStage == 0 or burrowStage == 4 then
+            burrowStage = 1
+            burrowAge = 0
+        end
+    elseif burrowStage ~= 0 then
+        burrowStage = 4
+        burrowAge = 0
+    end
+end
+
+function pings.setSit(state)
+    sitEnabled = state
+end
+
+function pings.setEldritch(state)
+    eldritchEnabled = state
+end
+
+function pings.setFloatingCards(state)
+    floatingCardsEnabled = state
 end
 
 local function makeCardTrickArrangement(seed)
@@ -577,52 +909,55 @@ local function makeCardTrickArrangement(seed)
         slots[i], slots[j] = slots[j], slots[i]
     end
 
-    cardFaceOrder = faces
-    cardFinalSlots = slots
+    state.cardFaceOrder = faces
+    state.cardFinalSlots = slots
 end
 
 local function applyJesterEmote(emote, enabled, cardSeed)
     if emote == "hop" then
         -- Explicit state prevents the owner's local action and ping from
         -- toggling the ball trick straight back off.
-        gestureType = enabled and 3 or (gestureType == 3 and 0 or gestureType)
-        gestureTimer = 0
+        state.gestureType = enabled and 3 or (state.gestureType == 3 and 0 or state.gestureType)
+        state.gestureTimer = 0
         return
     end
 
     if emote == "juggle" then
         -- Explicit state makes this toggle safe on both the owner and viewers.
-        gestureType = enabled and 2 or (gestureType == 2 and 0 or gestureType)
-        gestureTimer = 0
+        state.gestureType = enabled and 2 or (state.gestureType == 2 and 0 or state.gestureType)
+        state.gestureTimer = 0
         return
     end
 
-    local durations = {
-        bow = 48, tumble = 78, cards = 420,
-        music_box = 480
-    }
-    local types = {
-        bow = 1, tumble = 4, cards = 5,
-        music_box = 10
-    }
+    local durations = {bow = 48, tumble = 78, cards = 420, music_box = 480}
+    local types = {bow = 1, tumble = 4, cards = 5, music_box = 10}
     if emote == "stop" then
-        gestureType = 0
-        gestureTimer = 0
-        musicBoxExitBlend = 0
-        lastBoxCue = 0
+        state.gestureType = 0
+        state.gestureTimer = 0
+        MusicBox.lastCue = 0
+        MusicBox.scarePlayed = false
         return
     end
-    gestureType = types[emote] or 0
-    gestureDuration = durations[emote] or 1
-    gestureTimer = gestureDuration
-    lastCardSoundCue = -1
+    state.gestureType = types[emote] or 0
+    state.gestureDuration = durations[emote] or 1
+    state.gestureTimer = state.gestureDuration
+    state.lastCardSoundCue = -1
     if emote == "cards" then
         makeCardTrickArrangement(cardSeed)
     elseif emote == "music_box" then
-        musicTrack = 1
-        musicBoxExitBlend = 0
-        lastBoxCue = 0
+        -- Clear conflicting poses so the Music Box is the only active performance.
+        burrowEnabled = false
+        burrowStage = 0
+        burrowAge = 0
+        sitEnabled = false
+        if sitAction then sitAction:setToggled(false) end
+        state.ballTrickBlend = 0
+        state.ballJumpAge = -1
+        state.ballJumpLocked = false
+        state.musicTrack = 5 -- Lavender Town plays from the box by default.
         resetMusicPlayback()
+        MusicBox.lastCue = 0
+        MusicBox.scarePlayed = false
     end
 end
 
@@ -633,9 +968,9 @@ end
 local function sendJesterEmote(emote)
     local enabled = true
     if emote == "hop" then
-        enabled = gestureType ~= 3
+        enabled = state.gestureType ~= 3
     elseif emote == "juggle" then
-        enabled = gestureType ~= 2
+        enabled = state.gestureType ~= 2
     end
 
     -- The performer creates one seed and shares it, so all viewers see
@@ -645,36 +980,6 @@ local function sendJesterEmote(emote)
     pings.setJesterEmote(emote, enabled, cardSeed)
 end
 
-local function setEldritchMode(state)
-    eldritchMode = state
-    pings.setEldritchMode(state)
-    if not state then
-        eldritchUnmakingMode = false
-        pings.setEldritchUnmakingMode(false)
-    end
-    if not state and gestureType >= 6 then
-        sendJesterEmote("stop")
-    end
-end
-
-local function sendEldritchEmote(emote)
-    if not eldritchMode then
-        setEldritchMode(true)
-    end
-    sendJesterEmote(emote)
-end
-
-local function applyUnmakingToggle(state)
-    if state and not eldritchMode then
-        setEldritchMode(true)
-    end
-    eldritchUnmakingMode = state
-    pings.setEldritchUnmakingMode(state)
-    if state then
-        sounds:playSound("entity.warden.emerge", player:getPos(), 0.62, 0.62, false)
-    end
-end
-
 -- Procedural walking cycle for the legs and feet.
 local gaitPhase = 0
 local gaitPhaseOld = 0
@@ -682,6 +987,10 @@ local gaitAmount = 0
 local gaitAmountOld = 0
 local gaitSide = 0
 local gaitSideOld = 0
+local gaitRate = 0
+local gaitRateOld = 0
+local verticalSpeedSmooth = 0
+local verticalSpeedSmoothOld = 0
 local jumpBlend = 0
 local jumpBlendOld = 0
 local airPhase = 0
@@ -697,20 +1006,18 @@ local function easeBox(value)
 end
 
 events.TICK:register(function()
-    ticks = ticks + 1
-    eldritchBlend = math.lerp(eldritchBlend, eldritchMode and 1 or 0, 0.10)
-    eldritchUnmakingBlend = math.lerp(eldritchUnmakingBlend,
-        eldritchUnmakingMode and eldritchBlend or 0, 0.10)
+    state.ticks = state.ticks + 1
 
-    if gestureType == 10 then
-        local boxProgress = 1 - gestureTimer / gestureDuration
+    -- Chest audio and the one-shot jumpscare are synchronized to the lid.
+    if state.gestureType == 10 then
+        local boxProgress = clamp(1 - state.gestureTimer / state.gestureDuration, 0, 1)
         local boxCue = 0
         if boxProgress >= 0.06 then boxCue = 1 end
         if boxProgress >= 0.32 then boxCue = 2 end
         if boxProgress >= 0.56 then boxCue = 3 end
         if boxProgress >= 0.80 then boxCue = 4 end
         if boxProgress >= 0.95 then boxCue = 5 end
-        if boxCue > lastBoxCue then
+        if boxCue > MusicBox.lastCue then
             if boxCue == 1 then
                 sounds:playSound("block.chest.open", player:getPos(), 0.78, 0.72, false)
             elseif boxCue == 2 then
@@ -722,100 +1029,143 @@ events.TICK:register(function()
             elseif boxCue == 5 then
                 sounds:playSound("block.chest.close", player:getPos(), 0.72, 0.82, false)
             end
-            lastBoxCue = boxCue
+            MusicBox.lastCue = boxCue
+        end
+        if boxProgress >= 0.19 and not MusicBox.scarePlayed then
+            sounds:playSound("entity.warden.roar", player:getPos() + vec(0, 1, 0), 1.10, 0.62, false)
+            sounds:playSound("entity.warden.sonic_boom", player:getPos(), 0.72, 0.72, false)
+            MusicBox.scarePlayed = true
         end
     else
-        if gestureType == 0 and musicBoxExitBlend == 0 and lastBoxCue > 0 then
-            musicBoxExitBlend = 1
-        end
-        if musicBoxExitBlend > 0.001 then
-            musicBoxExitBlend = math.lerp(musicBoxExitBlend, 0, 0.045)
-        else
-            musicBoxExitBlend = 0
-            lastBoxCue = 0
-        end
+        MusicBox.lastCue = 0
+        MusicBox.scarePlayed = false
     end
 
-    if eldritchMode and ticks % 28 == 0 then
-        particles:newParticle(
-            "dust 0.025 0.03 0.035 0.75",
-            player:getPos() + vec(0, 1.25, 0),
-            vec(0, 0.025, 0)
-        )
+    -- Cartoon timing: hop up, dive into the opening, stay underground,
+    -- then pop back out when the toggle is switched off.
+    if burrowStage == 1 then
+        burrowAge = burrowAge + 1
+        if burrowAge >= 8 then
+            burrowStage = 2
+            burrowAge = 0
+        end
+    elseif burrowStage == 2 then
+        burrowAge = burrowAge + 1
+        if burrowAge >= 10 then
+            burrowStage = 3
+            burrowAge = 0
+        end
+    elseif burrowStage == 4 then
+        burrowAge = burrowAge + 1
+        if burrowAge >= 10 then
+            burrowStage = 0
+            burrowAge = 0
+            burrowEnabled = false
+        end
     end
 
     local forward = clamp(squassets.forwardVel(), -1.0, 1.0)
     local vertical = clamp(squassets.verticalVel(), -1.0, 1.0)
     local sideways = clamp(squassets.sideVel(), -1.0, 1.0)
 
-    moveX = clamp(-forward * 27 - vertical * 11, -33, 33)
-    moveZ = clamp(sideways * 27, -27, 27)
+    state.moveX = clamp(-forward * 27 - vertical * 11, -33, 33)
+    state.moveZ = clamp(sideways * 27, -27, 27)
 
     -- Acceleration catches starts, stops, jumps, landings, and turns.
     -- Follow-through increases gradually toward the bell ends.
-    local forwardAccel = clamp(forward - previousForward, -0.45, 0.45)
-    local verticalAccel = clamp(vertical - previousVertical, -0.65, 0.65)
-    local sideAccel = clamp(sideways - previousSideways, -0.45, 0.45)
-    previousForward = forward
-    previousVertical = vertical
-    previousSideways = sideways
+    local forwardAccel = clamp(forward - state.previousForward, -0.45, 0.45)
+    local verticalAccel = clamp(vertical - state.previousVertical, -0.65, 0.65)
+    local sideAccel = clamp(sideways - state.previousSideways, -0.45, 0.45)
+    state.tailAccelForward = forwardAccel
+    state.tailAccelVertical = verticalAccel
+    state.tailAccelSide = sideAccel
+    state.previousForward = forward
+    state.previousVertical = vertical
+    state.previousSideways = sideways
 
     for i = 1, 5 do
         local weight = 0.45 + i * 0.18
-        local targetX = clamp(-forwardAccel * 24 - verticalAccel * 9, -9, 9) * weight
-        local targetZ = clamp(sideAccel * 22, -8, 8) * weight
-        earXVelocity[i] = (earXVelocity[i] + (targetX - earX[i]) * 0.34) * 0.72
-        earZVelocity[i] = (earZVelocity[i] + (targetZ - earZ[i]) * 0.34) * 0.72
-        earX[i] = clamp(earX[i] + earXVelocity[i], -10, 10)
-        earZ[i] = clamp(earZ[i] + earZVelocity[i], -9, 9)
+        local leftTargetX = clamp(-forwardAccel * 24 - verticalAccel * 9, -9, 9) * weight
+        local rightTargetX = clamp(-forwardAccel * 22 - verticalAccel * 10, -9, 9) * (weight * 0.96)
+        local leftTargetZ = clamp(sideAccel * 22, -8, 8) * weight
+        local rightTargetZ = clamp(-sideAccel * 24, -8, 8) * (weight * 0.94)
+
+        state.leftEarXVelocity[i] = (state.leftEarXVelocity[i] + (leftTargetX - state.leftEarX[i]) * 0.34) * 0.72
+        state.leftEarZVelocity[i] = (state.leftEarZVelocity[i] + (leftTargetZ - state.leftEarZ[i]) * 0.34) * 0.72
+        state.rightEarXVelocity[i] = (state.rightEarXVelocity[i] + (rightTargetX - state.rightEarX[i]) * 0.31) * 0.74
+        state.rightEarZVelocity[i] = (state.rightEarZVelocity[i] + (rightTargetZ - state.rightEarZ[i]) * 0.31) * 0.74
+
+        state.leftEarX[i] = clamp(state.leftEarX[i] + state.leftEarXVelocity[i], -10, 10)
+        state.leftEarZ[i] = clamp(state.leftEarZ[i] + state.leftEarZVelocity[i], -9, 9)
+        state.rightEarX[i] = clamp(state.rightEarX[i] + state.rightEarXVelocity[i], -10, 10)
+        state.rightEarZ[i] = clamp(state.rightEarZ[i] + state.rightEarZVelocity[i], -9, 9)
     end
 
-    local speed = math.sqrt(forward * forward + sideways * sideways)
+    local moveVelocity = player:getVelocity()
+    local speed = math.sqrt(moveVelocity.x * moveVelocity.x + moveVelocity.z * moveVelocity.z)
     local onGround = player:isOnGround()
+
+    trackedHeadLookOld = trackedHeadLook
+    local rawHeadLook = squassets.getHeadRot():add(vanilla_model.HEAD:getOffsetRot())
+    local targetHeadLook = vec(
+        clamp(rawHeadLook.x, -20, 20),
+        clamp(rawHeadLook.y, -35, 35),
+        clamp(rawHeadLook.z, -8, 8)
+    )
+    trackedHeadLook = math.lerp(trackedHeadLook, targetHeadLook, 0.42)
+
+    -- Feed FOX Gaze face-relative coordinates, not a world-space point.
+    -- The avatar's custom head already follows targetHeadLook, so tracking a
+    -- world point would be almost straight ahead in the head's local frame.
+    -- Reset gaze after three seconds without meaningful head-look movement.
+    -- A small threshold filters out sub-pixel mouse/controller noise.
+    if state.eyeLookLast == nil
+        or math.abs(targetHeadLook.x - state.eyeLookLast.x) > 0.25
+        or math.abs(targetHeadLook.y - state.eyeLookLast.y) > 0.25
+        or math.abs(targetHeadLook.z - state.eyeLookLast.z) > 0.25 then
+        state.eyeLookStillTicks = 0
+        state.eyeLookLast = targetHeadLook
+    else
+        state.eyeLookStillTicks = math.min(state.eyeLookStillTicks + 1, 60)
+    end
+
+    -- Feed FOX Gaze face-relative coordinates, not a world-space point.
+    -- After 60 still ticks (3 seconds), ease the pupils back to dead center.
+    local eyeGazeTarget = vec(0, 0)
+    if state.eyeLookStillTicks < 60 then
+        eyeGazeTarget = vec(
+            clamp(-trackedHeadLook.y / 35, -1, 1),
+            clamp(trackedHeadLook.x / 20, -1, 1)
+        )
+    end
+    bunnyGaze:setTargetOverride(eyeGazeTarget)
+
+    if eldritchEnabled then
+        eldritchAge = math.min(eldritchAge + 1, 240)
+    else
+        eldritchAge = math.max(eldritchAge - 2, 0)
+    end
+    eldritchBlend = math.lerp(eldritchBlend, eldritchEnabled and 1 or 0,
+        eldritchEnabled and 0.025 or 0.08)
+
+    -- Automatically stand up as soon as the player moves, crouches, or leaves the ground.
+    -- This also resets the action-wheel toggle so Sit does not remain visually enabled.
+    if sitEnabled and (speed > 0.025 or not onGround or player:getPose() == "CROUCHING") then
+        sitEnabled = false
+        if sitAction then
+            sitAction:setToggled(false)
+        end
+    end
 
     -- Bell notes get a soft plucked-harp backing and an occasional high chime.
     -- This keeps the rabbit's little music-box sound full without overpowering it.
     local function playMusicBell(pitch, noteIndex)
         local soundPos = player:getPos() + vec(0, 1.65, 0)
-        if musicTrack == 5 then
-            -- Lavender Town piano: soft harp notes with a faint pling overtone.
-            sounds:playSound("block.note_block.harp", soundPos, 0.58, pitch, false)
-            if noteIndex % 4 == 0 then
-                sounds:playSound("block.note_block.pling", soundPos, 0.16,
-                    math.min(pitch * 1.55, 2.0), false)
-            end
-        elseif musicTrack == 4 then
-            -- Unstable low drone, heartbeat thumps, and rare distant warden-like groans.
-            sounds:playSound("block.note_block.didgeridoo", soundPos, 0.36,
-                math.max(0.50, math.min(1.15, pitch * 2.4)), false)
-            sounds:playSound("block.note_block.bass", soundPos, 0.24,
-                math.max(0.50, math.min(0.95, pitch * 1.7)), false)
-            if noteIndex % 2 == 0 then
-                sounds:playSound("block.note_block.basedrum", soundPos, 0.22, 0.52, false)
-            end
-            if noteIndex % 3 == 0 then
-                sounds:playSound("block.note_block.pling", soundPos, 0.15,
-                    math.max(1.55, math.min(2.0, pitch * 5.5)), false)
-            end
-            if noteIndex % 4 == 0 then
-                sounds:playSound("entity.warden.heartbeat", soundPos, 0.20, 0.58, false)
-            end
-            if noteIndex % 7 == 0 then
-                sounds:playSound("entity.warden.ambient", soundPos, 0.14, 0.52, false)
-            end
-            if noteIndex % 9 == 0 then
-                sounds:playSound("entity.warden.roar", soundPos, 0.12, 0.58, false)
-            end
-            if noteIndex % 5 == 0 then
-                sounds:playSound("block.sculk_sensor.clicking", soundPos, 0.10, 0.52, false)
-            end
-        else
-            sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
-            if noteIndex % 8 == 0 then
-                sounds:playSound("block.note_block.chime", soundPos, 0.26, math.min(pitch * 2, 2.0), false)
-            elseif noteIndex % 4 == 0 then
-                sounds:playSound("block.note_block.harp", soundPos, 0.30, pitch * 0.5, false)
-            end
+        sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
+        if noteIndex % 8 == 0 then
+            sounds:playSound("block.note_block.chime", soundPos, 0.26, math.min(pitch * 2, 2.0), false)
+        elseif noteIndex % 4 == 0 then
+            sounds:playSound("block.note_block.harp", soundPos, 0.30, pitch * 0.5, false)
         end
     end
 
@@ -839,11 +1189,9 @@ events.TICK:register(function()
 
     -- Songs advance during ordinary walking, sprinting, and jumps.
     -- They pause when the player is standing still, then resume at the same spot.
-    local musicMoving = speed > 0.025 or not onGround or gestureType == 10
-    if (bellSoundsEnabled or gestureType == 10) and musicMoving
-        and gestureType ~= 5 and lastBellBeat ~= ticks then
-        lastBellBeat = ticks
-        if musicTrack == 2 then
+    local musicMoving = speed > 0.025 or not onGround or state.gestureType == 10
+    if (state.bellSoundsEnabled or state.gestureType == 10) and musicMoving and state.gestureType ~= 5 then
+        if state.musicTrack == 2 then
             -- Gravity Falls: exact event positions from the public NBS arrangement.
             gravityFallsClock = gravityFallsClock + gravityFallsTempo / 20
             while gravityFallsEventIndex <= #gravityFallsEvents do
@@ -857,7 +1205,7 @@ events.TICK:register(function()
                 gravityFallsEventIndex = 1
             end
 
-        elseif musicTrack == 1 then
+        elseif state.musicTrack == 1 then
             -- Pop Goes the Weasel: eighth-note rhythm in 6/8, approximately 157 BPM.
             popGoesClock = popGoesClock + 1
             while popGoesEventIndex <= #popGoesEvents do
@@ -872,7 +1220,7 @@ events.TICK:register(function()
                 popGoesEventIndex = 1
             end
 
-        elseif musicTrack == 3 then
+        elseif state.musicTrack == 3 then
             -- Amazing Digital Circus: note order from the supplied score.
             -- Timing uses a slower intro and a brighter, quicker main section.
             digitalCircusClock = digitalCircusClock + 1
@@ -890,21 +1238,21 @@ events.TICK:register(function()
                 digitalCircusEventIndex = 1
             end
 
-        elseif musicTrack == 4 then
-            -- Slow, irregular descent; use a low register so the drone has real weight.
-            digitalCircusClock = digitalCircusClock + 1
-            while digitalCircusEventIndex <= #eldritchHorrorEvents do
-                local event = eldritchHorrorEvents[digitalCircusEventIndex]
-                if event[1] > digitalCircusClock then break end
-                playMusicBell(2 ^ ((event[2] - 45) / 12), digitalCircusEventIndex)
-                digitalCircusEventIndex = digitalCircusEventIndex + 1
+        elseif state.musicTrack == 4 then
+            -- Entry of the Gladiators: fast chromatic circus-march melody.
+            gladiatorsClock = gladiatorsClock + 1
+            while gladiatorsEventIndex <= #gladiatorsEvents do
+                local event = gladiatorsEvents[gladiatorsEventIndex]
+                if event[1] > gladiatorsClock then break end
+                playMusicBell(2 ^ ((event[2] - 66) / 12), gladiatorsEventIndex)
+                gladiatorsEventIndex = gladiatorsEventIndex + 1
             end
-            if digitalCircusClock >= eldritchHorrorLength then
-                digitalCircusClock = 0
-                digitalCircusEventIndex = 1
+            if gladiatorsClock >= gladiatorsLength then
+                gladiatorsClock = 0
+                gladiatorsEventIndex = 1
             end
 
-        elseif musicTrack == 5 then
+        elseif state.musicTrack == 5 then
             lavenderTownClock = lavenderTownClock + 1
             while lavenderTownEventIndex <= #lavenderTownEvents do
                 local event = lavenderTownEvents[lavenderTownEventIndex]
@@ -917,25 +1265,37 @@ events.TICK:register(function()
                 lavenderTownEventIndex = 1
             end
 
+        elseif state.musicTrack == 6 then
+            eldritchHorrorClock = eldritchHorrorClock + 1
+            while eldritchHorrorEventIndex <= #eldritchHorrorEvents do
+                local event = eldritchHorrorEvents[eldritchHorrorEventIndex]
+                if event[1] > eldritchHorrorClock then break end
+                playMusicBell(2 ^ ((event[2] - 45) / 12), eldritchHorrorEventIndex)
+                eldritchHorrorEventIndex = eldritchHorrorEventIndex + 1
+            end
+            if eldritchHorrorClock >= eldritchHorrorLength then
+                eldritchHorrorClock = 0
+                eldritchHorrorEventIndex = 1
+            end
         end
 
         -- Tiny rabbit footfalls: soft wooden taps, less frequent than real footsteps.
-        if onGround and speed > 0.10 and ticks % 18 == 0 then
+        if onGround and speed > 0.10 and state.ticks % 18 == 0 then
             local tapPitch = player:isSprinting() and 1.18 or 1.04
             sounds:playSound("block.wood.step", player:getPos(), 0.42, tapPitch, false)
         end
 
         -- A gentle rabbit squeak now and then, like the little musician between phrases.
-        if ticks >= rabbitSqueakNext then
+        if state.ticks >= state.rabbitSqueakNext then
             sounds:playSound("entity.rabbit.ambient", player:getPos() + vec(0, 1.1, 0),
-                1.0, 0.92 + (ticks % 7) * 0.035, false)
-            rabbitSqueakNext = ticks + 260 + (ticks % 180)
+                1.0, 0.92 + (state.ticks % 7) * 0.035, false)
+            state.rabbitSqueakNext = state.ticks + 260 + (state.ticks % 180)
         end
     end
 
     -- Very occasional alternating paw thump while standing completely still.
     -- The visual lift and sound are triggered together, and can be disabled.
-    if onGround and speed < 0.025 and gestureType == 0 then
+    if onGround and speed < 0.025 and state.gestureType == 0 then
         idleStillTicks = idleStillTicks + 1
     else
         idleStillTicks = 0
@@ -946,13 +1306,13 @@ events.TICK:register(function()
     end
     if idlePawTapsEnabled and idleStillTicks >= idleTapNext then
         idleTapSide = 1 - idleTapSide
-        idleTapStrength = 0.9 + (ticks % 5) * 0.12
+        idleTapStrength = 0.9 + (state.ticks % 5) * 0.12
         idleTapAge = 0
         -- Wait another 45–90 seconds of uninterrupted idling before the next tap.
-        idleTapNext = idleStillTicks + 900 + (ticks % 900)
+        idleTapNext = idleStillTicks + 900 + (state.ticks % 900)
         sounds:playSound("block.wooden_pressure_plate.click_on",
             player:getPos() + vec(0, 0.08, 0),
-            0.10 + (ticks % 3) * 0.015, 0.82 + (ticks % 5) * 0.045, false)
+            0.10 + (state.ticks % 3) * 0.015, 0.82 + (state.ticks % 5) * 0.045, false)
     end
 
     -- Detect jumps only while the rolling-ball trick is active.
@@ -965,38 +1325,38 @@ events.TICK:register(function()
     local bodyYawRad = math.rad(player:getBodyYaw())
     local forwardSpeed = -playerVelocity.x * math.sin(bodyYawRad)
         + playerVelocity.z * math.cos(bodyYawRad)
-    if gestureType == 3 then
-        ballRollAngle = ballRollAngle
+    if state.gestureType == 3 then
+        state.ballRollAngle = state.ballRollAngle
             - forwardSpeed * (16 / 5.5) * (180 / math.pi) * 0.9
     end
-    local targetBallMomentum = gestureType == 3 and clamp(forwardSpeed / 0.18, -1, 1) or 0
-    ballMomentum = math.lerp(ballMomentum, targetBallMomentum, 0.22)
+    local targetBallMomentum = state.gestureType == 3 and clamp(forwardSpeed / 0.18, -1, 1) or 0
+    state.ballMomentum = math.lerp(state.ballMomentum, targetBallMomentum, 0.22)
 
     local ascending = not onGround and playerVelocity.y > 0.12
 
     -- A quiet vanilla rabbit hop sound when the music-enabled bunny takes off.
-    if bellSoundsEnabled and musicMoving and gestureType ~= 5 and ascending and wasOnGround then
+    if state.bellSoundsEnabled and musicMoving and state.gestureType ~= 5 and ascending and state.wasOnGround then
         sounds:playSound("entity.rabbit.jump", player:getPos(), 1.5, 1.12, false)
     end
 
     -- Keep one jump animation active until it has completed AND the player
     -- has physically landed. This stops repeated sprint-jumps from restarting
     -- the flip halfway through its previous landing.
-    if ballJumpLocked and ballJumpAge >= ballJumpDuration and onGround then
-        ballJumpAge = -1
-        ballJumpLocked = false
+    if state.ballJumpLocked and state.ballJumpAge >= state.ballJumpDuration and onGround then
+        state.ballJumpAge = -1
+        state.ballJumpLocked = false
     end
 
-    if gestureType == 3 and ascending and not ballJumpLocked then
-        ballJumpAge = 0
-        ballJumpLocked = true
+    if state.gestureType == 3 and ascending and not state.ballJumpLocked then
+        state.ballJumpAge = 0
+        state.ballJumpLocked = true
         -- A very high hop for the one-block avatar, with an even taller sprint jump.
-        ballJumpPower = player:isSprinting() and 94 or 78
-        ballJumpDuration = player:isSprinting() and 44 or 40
+        state.ballJumpPower = player:isSprinting() and 94 or 78
+        state.ballJumpDuration = player:isSprinting() and 44 or 40
     end
-    ballWasAscending = ascending
-    if ballJumpAge >= 0 then
-        ballJumpAge = math.min(ballJumpAge + 1, ballJumpDuration)
+    state.ballWasAscending = ascending
+    if state.ballJumpAge >= 0 then
+        state.ballJumpAge = math.min(state.ballJumpAge + 1, state.ballJumpDuration)
     end
 
     -- Detect shields in either physical hand, accounting for the player's
@@ -1008,75 +1368,161 @@ events.TICK:register(function()
     local leftHanded = player:isLeftHanded()
     local leftHasShield = (mainHasShield and leftHanded) or (offHasShield and not leftHanded)
     local rightHasShield = (mainHasShield and not leftHanded) or (offHasShield and leftHanded)
-    leftShieldBlend = math.lerp(leftShieldBlend, leftHasShield and 1 or 0, leftHasShield and 0.28 or 0.22)
-    rightShieldBlend = math.lerp(rightShieldBlend, rightHasShield and 1 or 0, rightHasShield and 0.28 or 0.22)
+    state.leftShieldBlend = math.lerp(state.leftShieldBlend, leftHasShield and 1 or 0, leftHasShield and 0.28 or 0.22)
+    state.rightShieldBlend = math.lerp(state.rightShieldBlend, rightHasShield and 1 or 0, rightHasShield and 0.28 or 0.22)
 
     -- Tail reacts to starts, stops, jumps, and changes of direction.
-    local tailTargetPitch = clamp(-forwardAccel * 28 - verticalAccel * 13, -11, 11)
-    local tailTargetYaw = clamp(sideAccel * 24, -9, 9)
-    tailPitchVelocity = (tailPitchVelocity + (tailTargetPitch - tailPitch) * 0.30) * 0.73
-    tailYawVelocity = (tailYawVelocity + (tailTargetYaw - tailYaw) * 0.30) * 0.73
-    tailPitch = clamp(tailPitch + tailPitchVelocity, -12, 12)
-    tailYaw = clamp(tailYaw + tailYawVelocity, -10, 10)
+    local tailTargetPitch = clamp(-(tonumber(state.tailAccelForward) or 0) * 28
+        - (tonumber(state.tailAccelVertical) or 0) * 13, -11, 11)
+    local tailTargetYaw = clamp((tonumber(state.tailAccelSide) or 0) * 24, -9, 9)
+    state.tailPitchVelocity = (state.tailPitchVelocity + (tailTargetPitch - state.tailPitch) * 0.30) * 0.73
+    state.tailYawVelocity = (state.tailYawVelocity + (tailTargetYaw - state.tailYaw) * 0.30) * 0.73
+    state.tailPitch = clamp(state.tailPitch + state.tailPitchVelocity, -12, 12)
+    state.tailYaw = clamp(state.tailYaw + state.tailYawVelocity, -10, 10)
 
     -- A short, soft recoil when the feet touch down.
-    if onGround and not wasOnGround then
-        landingAge = 0
+    if onGround and not state.wasOnGround then
+        state.landingAge = 0
     end
-    wasOnGround = onGround
-    if landingAge >= 0 then
-        landingAge = landingAge + 1
-        if landingAge > 12 then landingAge = -1 end
+    state.wasOnGround = onGround
+    if state.landingAge >= 0 then
+        state.landingAge = state.landingAge + 1
+        if state.landingAge > 12 then state.landingAge = -1 end
     end
 
     -- The card trick stops with the cards face-down. Crouching is the
     -- magician's cue to continue and reveal the shuffled faces.
-    if gestureType == 5 and gestureTimer <= 126 and gestureTimer > 0
+    if state.gestureType == 5 and state.gestureTimer <= 126 and state.gestureTimer > 0
         and player:getPose() ~= "CROUCHING" then
         -- Hold the suspense pose until the performer crouches.
-    elseif gestureTimer > 0 then
-        gestureTimer = gestureTimer - 1
-        if gestureTimer <= 0 then
-            gestureType = 0
+    elseif state.gestureTimer > 0 then
+        state.gestureTimer = state.gestureTimer - 1
+        if state.gestureTimer <= 0 then
+            state.gestureType = 0
         end
     end
 
     -- Smoothly blend the ball trick on and off instead of snapping the pose.
-    local ballTrickTarget = gestureType == 3 and 1 or 0
-    ballTrickBlend = math.lerp(ballTrickBlend, ballTrickTarget, 0.18)
-    if ballTrickTarget == 1 and ballTrickBlend > 0.995 then
-        ballTrickBlend = 1
-    elseif ballTrickTarget == 0 and ballTrickBlend < 0.005 then
-        ballTrickBlend = 0
+    local ballTrickTarget = state.gestureType == 3 and 1 or 0
+    state.ballTrickBlend = math.lerp(state.ballTrickBlend, ballTrickTarget, 0.18)
+    if ballTrickTarget == 1 and state.ballTrickBlend > 0.995 then
+        state.ballTrickBlend = 1
+    elseif ballTrickTarget == 0 and state.ballTrickBlend < 0.005 then
+        state.ballTrickBlend = 0
     end
 
     -- Keep the previous tick's values so RENDER can interpolate between them.
     gaitPhaseOld = gaitPhase
     gaitAmountOld = gaitAmount
     gaitSideOld = gaitSide
+    gaitRateOld = gaitRate
+    verticalSpeedSmoothOld = verticalSpeedSmooth
     jumpBlendOld = jumpBlend
     airPhaseOld = airPhase
 
-    local targetAmount = onGround and clamp(speed / 0.13, 0, 1) or 0
-    gaitAmount = math.lerp(gaitAmount, targetAmount, onGround and 0.42 or 0.18)
-    jumpBlend = math.lerp(jumpBlend, onGround and 0 or 1, onGround and 0.30 or 0.24)
-    gaitSide = sideways
+    local targetAmount = onGround and clamp(speed / 0.16, 0, 1) or 0
+    gaitAmount = math.lerp(gaitAmount, targetAmount, onGround and 0.24 or 0.12)
+    jumpBlend = math.lerp(jumpBlend, onGround and 0 or 1, onGround and 0.18 or 0.13)
+    gaitSide = math.lerp(gaitSide, sideways, 0.22)
+    gaitRate = math.lerp(gaitRate, speed * (onGround and (player:isSprinting() and 5.6 or 4.8) or 3.6), 0.14)
+    verticalSpeedSmooth = math.lerp(verticalSpeedSmooth, vertical, 0.22)
 
-    -- The stride keeps moving in the air instead of freezing until landing.
-    if speed > 0.001 then
-        gaitPhase = gaitPhase + speed * (onGround and 4.8 or 3.6)
+    -- Smooth cadence through starts/stops and keep the same phase for both legs.
+    if gaitRate > 0.001 then
+        gaitPhase = gaitPhase + gaitRate
     end
-    airPhase = airPhase + 0.34 + math.abs(vertical) * 0.18
+    airPhase = airPhase + 0.24 + math.abs(verticalSpeedSmooth) * 0.12
 end)
 
+local renderCache = {}
+
+-- Keep the sit arm blend numeric even if a pose value is missing or malformed.
+local function blendNumeric(fromValue, targetValue, amountValue)
+    local from = tonumber(fromValue) or 0
+    local target = tonumber(targetValue) or 0
+    local amount = tonumber(amountValue) or 0
+    if amount < 0 then
+        amount = 0
+    elseif amount > 1 then
+        amount = 1
+    end
+    return from + (target - from) * amount
+end
+
+local function renderFloatingCard(card, i)
+    local floatPhase = state.ticks * 0.055 + i * 1.55
+    local floatScale = 0.30
+    local floatRoll = (i - 2) * 6 + math.sin(floatPhase * 0.7) * 2.0
+    local floatX = (i - 2) * 11.0 + math.sin(floatPhase) * 0.45
+    local floatY = 40.5 + math.sin(floatPhase * 1.1) * 0.48
+    local halfWidth = 8 * floatScale
+    local halfHeight = 12 * floatScale
+    local rollRad = math.rad(floatRoll)
+    local anchorX = floatX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
+    local anchorY = floatY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
+
+    card.front:setUVPixels((state.cardFaceOrder[i] - 1) * 16, 0)
+    card.front:setVisible(true)
+    card.front:setPos(anchorX, anchorY, -7.25 + (i - 2) * 0.05)
+    card.front:setRot(0, 0, floatRoll)
+    card.front:setScale(floatScale, floatScale, 1)
+    card.back:setVisible(false)
+end
+
+-- Keep all ear spring and expression locals out of the high-local-count RENDER callback.
+local function updateBunnyEars(idleBlend, ballSitBlend, juggle, bow, tumble, flip, gestureProgress, sitPose)
+    local idleEarFidget = (math.sin(state.ticks * 0.038) * 0.65
+        + math.sin(state.ticks * 0.015 + 1.7) * 0.35) * idleBlend
+        + math.sin(state.ticks * 0.24) * 1.15 * burrowBlend
+
+    for i = 1, 5 do
+        local phase = state.ticks * 0.085 - i * 0.55
+        local idle = math.sin(phase) * 0.35 + idleEarFidget * (1 - i * 0.08)
+        local idle2 = math.sin(phase + 0.75) * 0.35 + idleEarFidget * (0.75 - i * 0.06)
+        leftFlex[i]:setOffsetRot(vec(state.leftEarX[i] + idle, 0, state.leftEarZ[i]))
+        rightFlex[i]:setOffsetRot(vec(state.rightEarX[i] + idle2, 0, state.rightEarZ[i]))
+    end
+
+    -- All extra ear expression stays on the flex chain. Ear_R and EarHat_R
+    -- remain fixed as the head-connected attachment.
+    local leftSitTwitch = math.sin(state.ticks * 0.17) * 2.2 * ballSitBlend
+    local rightSitTwitch = math.sin(state.ticks * 0.17 + 1.15) * 2.6 * ballSitBlend
+    local leftEarPhase = state.ticks * 0.085 - 0.55
+    local rightEarPhase = leftEarPhase + 0.75
+    local leftEarIdle = math.sin(leftEarPhase) * 0.35 + idleEarFidget * 0.92
+    local rightEarIdle = math.sin(rightEarPhase) * 0.35 + idleEarFidget * 0.69
+
+    leftFlex[1]:setOffsetRot(vec(
+        state.leftEarX[1] + leftEarIdle + juggle * 2 - bow * 1.5 + tumble * 2
+            + flip * math.sin(gestureProgress * math.pi * 4) * 13 + leftSitTwitch + sitPose * 4,
+        0,
+        state.leftEarZ[1] - juggle * 3 - flip * 10 - leftSitTwitch * 0.55 - sitPose * 2
+    ))
+    rightFlex[1]:setOffsetRot(vec(
+        state.rightEarX[1] + rightEarIdle + juggle * 2 - bow * 1.5 + tumble * 2
+            - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13 + rightSitTwitch + sitPose * 4,
+        0,
+        state.rightEarZ[1] + juggle * 3 + flip * 10 + rightSitTwitch * 0.55 + sitPose * 2
+    ))
+end
+
 events.RENDER:register(function(delta, context)
+    renderCache.time = state.ticks - 1 + delta
+    -- Cache interpolation values before any render logic uses them.
+    -- This avoids nil reads and keeps torso/idle motion in sync with the gait.
+    renderCache.gaitPhase = math.lerp(gaitPhaseOld, gaitPhase, delta)
+    renderCache.amount = math.lerp(gaitAmountOld, gaitAmount, delta)
+    renderCache.side = math.lerp(gaitSideOld, gaitSide, delta)
+    renderCache.airborne = math.lerp(jumpBlendOld, jumpBlend, delta)
+    renderCache.airMotion = math.lerp(airPhaseOld, airPhase, delta)
     -- The custom arms normally stay in the model's manually animated rig.
     -- In first person, temporarily attach them to Figura's vanilla arm pivots,
     -- cancelling their Blockbench world-space pivot so the first-person arm
     -- transform places them in front of the camera.
-    local firstPerson = context == "FIRST_PERSON"
-    if firstPerson ~= armsInFirstPerson then
-        if firstPerson then
+renderCache.firstPerson = context == "FIRST_PERSON"
+Head:setVisible(not renderCache.firstPerson)
+    if renderCache.firstPerson ~= armsInFirstPerson then
+        if renderCache.firstPerson then
             LeftArm:setParentType("LeftArm")
             LeftArm:setPos(4.03, -21.36, 0)
             RightArm:setParentType("RightArm")
@@ -1087,285 +1533,289 @@ events.RENDER:register(function(delta, context)
             RightArm:setParentType("Model")
             RightArm:setPos(0, 0, 0)
         end
-        armsInFirstPerson = firstPerson
+        armsInFirstPerson = renderCache.firstPerson
     end
 
-    local isCrouching = player:getPose() == "CROUCHING"
+    renderCache.isCrouching = player:getPose() == "CROUCHING"
+    -- Stage-specific vertical movement keeps the entrance on the floor while
+    -- the avatar itself jumps and then disappears into it.
+    renderCache.burrowOffset = 0
+    renderCache.burrowHoleScale = 0
+    renderCache.burrowStretch = 0
+    renderCache.burrowTilt = 0
+    if burrowStage == 1 then
+        renderCache.burrowProgress = clamp(burrowAge / 8, 0, 1)
+        renderCache.burrowOffset = math.sin(renderCache.burrowProgress * math.pi * 0.5) * 26
+            + math.sin(renderCache.burrowProgress * math.pi) * 3
+        renderCache.burrowStretch = math.sin(renderCache.burrowProgress * math.pi) * 0.10
+        renderCache.burrowTilt = -math.sin(renderCache.burrowProgress * math.pi) * 6
+        renderCache.burrowHoleScale = renderCache.burrowProgress * 0.20
+        burrowBlend = 0
+    elseif burrowStage == 2 then
+        renderCache.burrowProgress = clamp(burrowAge / 10, 0, 1)
+        renderCache.burrowOffset = math.lerp(26, -42, renderCache.burrowProgress * renderCache.burrowProgress)
+        renderCache.burrowStretch = -math.sin(renderCache.burrowProgress * math.pi) * 0.065
+        renderCache.burrowTilt = -6 - renderCache.burrowProgress * 18
+        renderCache.burrowHoleScale = 0.20 + renderCache.burrowProgress * 0.80
+        burrowBlend = renderCache.burrowProgress
+    elseif burrowStage == 3 then
+        renderCache.burrowOffset = -42
+        renderCache.burrowStretch = 0
+        renderCache.burrowTilt = 0
+        renderCache.burrowHoleScale = 1
+        burrowBlend = 1
+    elseif burrowStage == 4 then
+        renderCache.burrowProgress = clamp(burrowAge / 10, 0, 1)
+        renderCache.burrowOffset = -42 * (1 - renderCache.burrowProgress)
+            + math.sin(renderCache.burrowProgress * math.pi) * 8
+        renderCache.burrowStretch = math.sin(renderCache.burrowProgress * math.pi) * 0.07
+        renderCache.burrowTilt = -math.sin(renderCache.burrowProgress * math.pi) * 4
+        renderCache.burrowHoleScale = 1 - renderCache.burrowProgress
+        burrowBlend = 1 - renderCache.burrowProgress
+    else
+        burrowBlend = 0
+    end
+    burrowHole:setVisible(renderCache.burrowHoleScale > 0.01)
+    burrowHole:setScale(renderCache.burrowHoleScale * 1.18, renderCache.burrowHoleScale * 1.18, 1)
+    burrowHole:setPos(19, 0.02, 14)
 
-    -- Near-black charcoal and cold ash: no bright purple or red accents.
-    -- Colour returns smoothly to the original jester palette when switched off.
-    -- Tint only the character rig, never the music box sitting beside it.
-    Body:setColor(math.lerp(1, 0.055, eldritchBlend),
-        math.lerp(1, 0.075, eldritchBlend), math.lerp(1, 0.115, eldritchBlend))
-    LeftLeg:setColor(math.lerp(1, 0.055, eldritchBlend),
-        math.lerp(1, 0.075, eldritchBlend), math.lerp(1, 0.115, eldritchBlend))
-    RightLeg:setColor(math.lerp(1, 0.055, eldritchBlend),
-        math.lerp(1, 0.075, eldritchBlend), math.lerp(1, 0.115, eldritchBlend))
-    Jacket:setColor(math.lerp(1, 0.045, eldritchBlend),
-        math.lerp(1, 0.025, eldritchBlend), math.lerp(1, 0.075, eldritchBlend))
-    Face:setColor(math.lerp(1, 0.23, eldritchBlend),
-        math.lerp(1, 0.26, eldritchBlend), math.lerp(1, 0.31, eldritchBlend))
-    Muzzle:setColor(math.lerp(1, 0.44, eldritchBlend),
-        math.lerp(1, 0.48, eldritchBlend), math.lerp(1, 0.39, eldritchBlend))
+    -- Hide the entire rabbit model while it is below the ground; show it again as it emerges.
+    Root:setVisible(renderCache.burrowOffset > -16 or state.gestureType == 10)
+
+    sitBlend = math.lerp(sitBlend, sitEnabled and 1 or 0, 0.16)
 
     -- General idle fidgets only run while grounded, still, and outside other emotes.
-    local idleBlend = clamp(1 - gaitAmount * 2.5, 0, 1)
-    if not player:isOnGround() or isCrouching or gestureType ~= 0
-        or gestureTimer > 0 or ballTrickBlend > 0.01 or eldritchBlend > 0.01 then
-        idleBlend = 0
+    renderCache.idleBlend = clamp(1 - renderCache.amount * 2.5, 0, 1)
+    if not player:isOnGround() or renderCache.isCrouching or state.gestureType ~= 0
+        or state.gestureTimer > 0 or state.ballTrickBlend > 0.01 then
+        renderCache.idleBlend = 0
+    end
+    if sitEnabled then renderCache.idleBlend = renderCache.idleBlend * (1 - sitBlend) end
+
+    -- Softer, less metronomic idle: overlapping breath and weight-shift cycles.
+    renderCache.breath = math.sin(renderCache.time * 0.055) * 0.45
+    renderCache.idleSway = (math.sin(renderCache.time * 0.035) * 0.24
+        + math.sin(renderCache.time * 0.019 + 1.1) * 0.11) * (renderCache.idleBlend > 0 and 1 or 0)
+    renderCache.idleHeadPitch = (math.sin(renderCache.time * 0.027 + 0.8) * 1.25
+        + math.sin(renderCache.time * 0.013) * 0.55) * renderCache.idleBlend
+    renderCache.idleHeadRoll = math.sin(renderCache.time * 0.021 + 1.7) * 1.35 * renderCache.idleBlend
+    renderCache.lookRot = math.lerp(trackedHeadLookOld, trackedHeadLook, delta)
+    renderCache.headLookPitch = clamp(renderCache.lookRot.x, -20, 20)
+    renderCache.headLookYaw = clamp(renderCache.lookRot.y, -35, 35)
+    renderCache.headLookRoll = clamp(renderCache.lookRot.z, -8, 8)
+    renderCache.eldritchProgress = clamp(eldritchAge / 240, 0, 1) * eldritchBlend
+    renderCache.eldritchPulse = 0.78 + 0.22 * math.sin(renderCache.time * 0.12)
+    renderCache.eldritchJitter = 0
+    Head:setOffsetRot(vec(
+        renderCache.headLookPitch + renderCache.idleHeadPitch + renderCache.eldritchJitter,
+        renderCache.headLookYaw,
+        renderCache.headLookRoll + renderCache.idleHeadRoll
+    ))
+
+    -- FOX Gaze updates the pupil ModelParts from the real look direction.
+    if renderCache.eldritchProgress > 0.03 then
+        -- Full-bright is applied directly to the red pupils and their aura.
+        -- This avoids the weak partial-light fade that made the eyes look unlit.
+        EyePupilSpriteL:setLight(15, 15)
+        EyePupilSpriteR:setLight(15, 15)
+        EyeHaloL:setVisible(true)
+        EyeHaloR:setVisible(true)
+        local haloScale = (0.52 + renderCache.eldritchProgress * 0.48) * renderCache.eldritchPulse
+        EyeHaloL:setScale(haloScale, haloScale, 1)
+        EyeHaloR:setScale(haloScale, haloScale, 1)
+        EyeHaloL:setLight(15, 15)
+        EyeHaloR:setLight(15, 15)
+        EyeHaloL:setPos(0, 0, 0.02)
+        EyeHaloR:setPos(0, 0, 0.02)
+    else
+        EyePupilSpriteL:setLight(nil, nil)
+        EyePupilSpriteR:setLight(nil, nil)
+        EyeHaloL:setVisible(false)
+        EyeHaloR:setVisible(false)
+        EyeHaloL:setScale(0, 0, 1)
+        EyeHaloR:setScale(0, 0, 1)
+    end
+    local formShade = 1 - renderCache.eldritchProgress * 0.34
+    Body:setColor(formShade, formShade * (1 - renderCache.eldritchProgress * 0.16), formShade * (1 - renderCache.eldritchProgress * 0.08))
+    LeftLeg:setColor(formShade, formShade * (1 - renderCache.eldritchProgress * 0.16), formShade * (1 - renderCache.eldritchProgress * 0.08))
+    RightLeg:setColor(formShade, formShade * (1 - renderCache.eldritchProgress * 0.16), formShade * (1 - renderCache.eldritchProgress * 0.08))
+    renderCache.landingPulse = 0
+    if state.landingAge >= 0 then
+        renderCache.landingPulse = math.sin(state.landingAge * 0.85) * math.exp(-state.landingAge * 0.22)
     end
 
-    local idleEarFidget = (math.sin(ticks * 0.038) * 0.65
-        + math.sin(ticks * 0.015 + 1.7) * 0.35) * idleBlend
-    for i = 1, 5 do
-        -- Small staggered ear movement layered under the existing spring physics.
-        local phase = ticks * 0.085 - i * 0.55
-        local idle = math.sin(phase) * 0.35 + idleEarFidget * (1 - i * 0.08)
-        local idle2 = math.sin(phase + 0.75) * 0.35 + idleEarFidget * (0.75 - i * 0.06)
-        leftFlex[i]:setRot(
-            earX[i] + idle + eldritchUnmakingBlend * math.sin(ticks * 0.13 + i * 0.8) * (7 + i * 2),
-            0,
-            earZ[i] + eldritchUnmakingBlend * math.sin(ticks * 0.16 + i) * (5 + i)
-        )
-        rightFlex[i]:setRot(
-            earX[i] + idle2 + eldritchUnmakingBlend * math.sin(ticks * 0.15 + i * 1.1 + 1) * (8 + i * 2),
-            0,
-            -earZ[i] + eldritchUnmakingBlend * math.sin(ticks * 0.12 + i * 0.7) * (6 + i)
-        )
-    end
-
-    -- Gentle breathing, idle sway, and a little landing bounce.
-    local breath = math.sin(ticks * 0.055) * 0.45
-    local idleSway = math.sin(ticks * 0.035) * 0.35
-    local landingPulse = 0
-    if landingAge >= 0 then
-        landingPulse = math.sin(landingAge * 0.85) * math.exp(-landingAge * 0.22)
-    end
-
-    -- Tiny breathing bob and a rare nose twitch; no full-head movement is added.
-    local muzzleBreath = math.sin(ticks * 0.055 + 0.6) * 0.22
-    local noseTwitch = math.max(0, math.sin(ticks * 0.019 - 1.4)) ^ 18 * idleBlend
-    Muzzle:setOffsetRot(vec(muzzleBreath + noseTwitch * 1.8, 0, 0))
-    NoseBridge:setOffsetRot(vec(-noseTwitch * 2.2, 0, 0))
+    -- Tiny breathing bob, a rare nose twitch, and a barely-there idle head settle.
+    renderCache.muzzleBreath = math.sin(renderCache.time * 0.055 + 0.6) * 0.22
+    renderCache.noseTwitch = math.max(0, math.sin(renderCache.time * 0.019 - 1.4)) ^ 18 * renderCache.idleBlend
+    Muzzle:setOffsetRot(vec(renderCache.muzzleBreath + renderCache.noseTwitch * 1.8, 0, 0))
+    NoseBridge:setOffsetRot(vec(-renderCache.noseTwitch * 2.2, 0, 0))
 
     -- A visible paw lift synced to the rare idle-thump sound.
-    local tapPulse = 0
-    if idleBlend > 0.8 and idleTapAge >= 0 then
-        tapPulse = math.sin((idleTapAge / 18) * math.pi)
+    renderCache.tapPulse = 0
+    if renderCache.idleBlend > 0.8 and idleTapAge >= 0 then
+        renderCache.tapPulse = math.sin((idleTapAge / 18) * math.pi)
             * (idleTapSide == 0 and 1 or -1) * idleTapStrength
     end
 
-    local gestureProgress = 1 - gestureTimer / gestureDuration
-    local gestureEnvelope = 0
-    if gestureTimer > 0 then
-        gestureEnvelope = math.sin(gestureProgress * math.pi)
+    renderCache.gestureProgress = 1 - state.gestureTimer / state.gestureDuration
+    renderCache.boxPlaying = state.gestureType == 10
+    renderCache.boxProgress = renderCache.boxPlaying and clamp(renderCache.gestureProgress, 0, 1) or 0
+    renderCache.boxTuck = renderCache.boxPlaying and easeBox((renderCache.boxProgress - 0.01) / 0.13)
+        * (1 - easeBox((renderCache.boxProgress - 0.29) / 0.13)) or 0
+    renderCache.boxOpen = renderCache.boxPlaying and easeBox((renderCache.boxProgress - 0.035) / 0.15)
+        * (1 - easeBox((renderCache.boxProgress - 0.92) / 0.07)) or 0
+    renderCache.boxPeek = renderCache.boxPlaying and easeBox((renderCache.boxProgress - 0.21) / 0.14) or 0
+    renderCache.boxReachL = renderCache.boxPlaying and easeBox((renderCache.boxProgress - 0.31) / 0.15) or 0
+    renderCache.boxReachR = renderCache.boxPlaying and easeBox((renderCache.boxProgress - 0.36) / 0.15) or 0
+    renderCache.boxRise = renderCache.boxPlaying and easeBox((renderCache.boxProgress - 0.43) / 0.34) or 0
+    renderCache.boxLegs = renderCache.boxPlaying and easeBox((renderCache.boxProgress - 0.60) / 0.27) or 0
+    renderCache.boxExit = renderCache.boxPlaying and easeBox((renderCache.boxProgress - 0.76) / 0.17) or 0
+    renderCache.boxSettle = renderCache.boxPlaying and easeBox((renderCache.boxProgress - 0.89) / 0.10) or 0
+    renderCache.boxUncoil = renderCache.boxPlaying and easeBox((renderCache.boxProgress - 0.39) / 0.46) or 0
+    renderCache.boxScare = renderCache.boxPlaying and easeBox((renderCache.boxProgress - 0.19) / 0.018)
+        * (1 - easeBox((renderCache.boxProgress - 0.24) / 0.06)) or 0
+    renderCache.boxLift = -9 * renderCache.boxTuck + 20 * renderCache.boxScare
+        + 22 * renderCache.boxRise * (1 - renderCache.boxSettle)
+    renderCache.boxLegLift = -7 * renderCache.boxTuck + 17 * renderCache.boxLegs * (1 - renderCache.boxSettle)
+    renderCache.boxForward = 7 * renderCache.boxTuck + 18 * renderCache.boxExit
+    renderCache.hideRabbitInBox = renderCache.boxPlaying and renderCache.boxProgress < 0.19
+    MusicBox.part:setVisible(renderCache.boxPlaying)
+    MusicBox.part:setPos(0, 2, -8)
+    MusicBox.part.MusicBoxLid:setOffsetRot(vec(108 * renderCache.boxOpen, 0, 0))
+    MusicBox.part.Crank:setOffsetRot(vec(0, 0, renderCache.time * 1.7 * (renderCache.boxPlaying and 1 or 0)))
+    Body:setVisible(not renderCache.hideRabbitInBox)
+    LeftLeg:setVisible(not renderCache.hideRabbitInBox)
+    RightLeg:setVisible(not renderCache.hideRabbitInBox)
+    renderCache.gestureEnvelope = 0
+    if state.gestureTimer > 0 then
+        renderCache.gestureEnvelope = math.sin(renderCache.gestureProgress * math.pi)
     end
-    local bow = gestureType == 1 and gestureEnvelope or 0
-    local juggle = gestureType == 2 and 1 or 0
-    local eldritchPose = {
-        stare = 0,
-        unhinge = 0,
-        crawl = 0,
-        reach = 0,
-        unmaking = eldritchUnmakingBlend,
-        box = gestureType == 10 and gestureProgress or 0
-    }
-    eldritchPose.boxTuck = gestureType == 10
-        and easeBox((gestureProgress - 0.01) / 0.13)
-            * (1 - easeBox((gestureProgress - 0.29) / 0.13)) or 0
-    eldritchPose.boxOpen = gestureType == 10
-        and easeBox((gestureProgress - 0.035) / 0.15)
-            * (1 - easeBox((gestureProgress - 0.92) / 0.07)) or 0
-    eldritchPose.boxPeek = gestureType == 10 and easeBox((gestureProgress - 0.21) / 0.14) or 0
-    eldritchPose.boxReachL = gestureType == 10 and easeBox((gestureProgress - 0.31) / 0.15) or 0
-    eldritchPose.boxReachR = gestureType == 10 and easeBox((gestureProgress - 0.36) / 0.15) or 0
-    eldritchPose.boxRise = gestureType == 10 and easeBox((gestureProgress - 0.43) / 0.34) or 0
-    eldritchPose.boxLegs = gestureType == 10 and easeBox((gestureProgress - 0.60) / 0.27) or 0
-    eldritchPose.boxExit = gestureType == 10 and easeBox((gestureProgress - 0.76) / 0.17) or 0
-    eldritchPose.boxSettle = gestureType == 10 and easeBox((gestureProgress - 0.89) / 0.10) or 0
-    eldritchPose.boxUncoil = gestureType == 10
-        and easeBox((gestureProgress - 0.39) / 0.46) or 0
-    eldritchPose.boxLift = -9 * eldritchPose.boxTuck
-        + 22 * eldritchPose.boxRise * (1 - eldritchPose.boxSettle)
-    eldritchPose.boxLegLift = -7 * eldritchPose.boxTuck
-        + 17 * eldritchPose.boxLegs * (1 - eldritchPose.boxSettle)
-    eldritchPose.boxForward = 7 * eldritchPose.boxTuck + 14 * eldritchPose.boxExit
-    eldritchPose.boxKick = eldritchPose.boxLegs * (1 - eldritchPose.boxExit)
-        * math.sin(ticks * 0.39) * 22
-    eldritchPose.lean = eldritchBlend * (-20 + math.sin(ticks * 0.026) * 4)
-        + eldritchPose.unmaking * (58 + math.sin(ticks * 0.035) * 13)
-        + eldritchPose.boxTuck * 52 - eldritchPose.boxRise * 34
-        + eldritchPose.boxExit * 18 + eldritchPose.boxPeek * 14
-    eldritchPose.roll = eldritchBlend * (5 + math.sin(ticks * 0.021) * 2.5)
-        + eldritchPose.unmaking * (18 + math.sin(ticks * 0.061) * 9)
-        + eldritchPose.boxTuck * 13
-        + eldritchPose.boxUncoil * math.sin(ticks * 0.08) * 7
-    -- Add horror offsets on top of SquAPI's live head tracking. When the
-    -- mode is off, do not touch these parts at all: normal head tracking wins.
-    if eldritchBlend > 0.001 then
-        Muzzle:setOffsetRot(Muzzle:getOffsetRot() + vec(
-            eldritchBlend * (2 + math.sin(ticks * 0.019) * 1.5)
-                + eldritchPose.unhinge * 32 - eldritchPose.stare * 4
-                + eldritchPose.boxPeek * 10 + eldritchPose.boxReachL * 20 + eldritchPose.boxReachR * 20
-                - eldritchPose.boxTuck * 17 + eldritchPose.boxRise * 8
-                + eldritchPose.unmaking * (18 + math.sin(ticks * 0.041) * 9),
-            0,
-            eldritchBlend * math.sin(ticks * 0.014) * 1.5
-                + eldritchPose.unmaking * math.sin(ticks * 0.027) * 4
-        ))
-        NoseBridge:setOffsetRot(NoseBridge:getOffsetRot() + vec(
-            -eldritchBlend * (2 + math.sin(ticks * 0.027) * 1.5)
-                - eldritchPose.unmaking * 9,
-            0,
-            eldritchBlend * math.sin(ticks * 0.021 + 1) * 2
-                + eldritchPose.unmaking * math.sin(ticks * 0.033) * 7
-        ))
-        Head:setOffsetRot(Head:getOffsetRot() + vec(
-            eldritchBlend * (20 + math.sin(ticks * 0.018) * 3)
-                - eldritchPose.stare * 14 - eldritchPose.unhinge * 30
-                + eldritchPose.crawl * 22 - eldritchPose.reach * 18
-                + eldritchPose.unmaking * (42 + math.sin(ticks * 0.027) * 17)
-                - eldritchPose.boxTuck * 28 + eldritchPose.boxPeek * 18 - eldritchPose.boxExit * 10
-                - eldritchPose.boxUncoil * 16,
-            eldritchBlend * (4 + math.sin(ticks * 0.013) * 3)
-                + eldritchPose.unmaking * (math.sin(ticks * 0.023) * 32
-                    + math.max(0, math.sin(ticks * 0.091)) ^ 8 * 24),
-            eldritchBlend * (12 + math.sin(ticks * 0.024) * 2)
-                + eldritchPose.stare * 8 - eldritchPose.unhinge * 18
-                + eldritchPose.unmaking * (math.sin(ticks * 0.019 + 1) * 22 + 10)
-        ))
-    end
-    EldritchMusicBox:setVisible(gestureType == 10)
-    EldritchMusicBox:setPos(0, 2, -8)
-    MusicBoxLid:setOffsetRot(vec(
-        108 * eldritchPose.boxOpen
-            + math.sin(ticks * 0.31) * 1.5 * eldritchPose.boxOpen
-                * (1 - eldritchPose.boxSettle),
-        0, 0
-    ))
-    MusicBoxCrank:setOffsetRot(vec(0, 0, ticks * 1.7 * eldritchPose.box))
-
-    local cardTrick = gestureType == 5 and (0.88 + 0.12 * math.sin(gestureProgress * math.pi * 2)) or 0
-    local cardWave = math.sin(gestureProgress * math.pi * 4)
-    local flip = ballTrickBlend
-    local ballMoveBlend = clamp(gaitAmount / 0.12, 0, 1)
-    local ballJumpProgress = ballJumpAge >= 0 and clamp(ballJumpAge / ballJumpDuration, 0, 1) or 0
-    local ballJumpAir = ballJumpAge >= 0 and math.sin(ballJumpProgress * math.pi) or 0
-    local ballSitBlend = flip * (1 - ballMoveBlend) * (1 - ballJumpAir)
+    renderCache.bow = state.gestureType == 1 and renderCache.gestureEnvelope or 0
+    renderCache.juggle = state.gestureType == 2 and 1 or 0
+    renderCache.cardTrick = state.gestureType == 5 and (0.88 + 0.12 * math.sin(renderCache.gestureProgress * math.pi * 2)) or 0
+    renderCache.cardWave = math.sin(renderCache.gestureProgress * math.pi * 4)
+    renderCache.flip = state.ballTrickBlend
+    renderCache.ballMoveBlend = clamp(renderCache.amount / 0.12, 0, 1)
+    renderCache.ballJumpProgress = state.ballJumpAge >= 0 and clamp(state.ballJumpAge / state.ballJumpDuration, 0, 1) or 0
+    renderCache.ballJumpAir = state.ballJumpAge >= 0 and math.sin(renderCache.ballJumpProgress * math.pi) or 0
+    renderCache.ballSitBlend = renderCache.flip * (1 - renderCache.ballMoveBlend) * (1 - renderCache.ballJumpAir)
     -- A soft hop at both ends of the blend: mount and dismount.
-    local ballMountHop = math.sin(flip * math.pi) * 2.4
+    renderCache.ballMountHop = math.sin(renderCache.flip * math.pi) * 2.4
     -- Flop down quickly, then stay sprawled until the timed emote ends.
-    local tumble = gestureType == 4 and math.min(1, gestureProgress * 4) or 0
+    renderCache.tumble = state.gestureType == 4 and math.min(1, renderCache.gestureProgress * 4) or 0
+    renderCache.sitPose = sitBlend * (1 - burrowBlend)
+        * (1 - clamp(renderCache.amount / 0.12, 0, 1)) * (1 - renderCache.airborne)
+        * (burrowStage == 0 and not renderCache.isCrouching and state.gestureType == 0
+            and state.gestureTimer <= 0 and state.ballTrickBlend <= 0.01 and player:isOnGround() and 1 or 0)
+    local showSitStool = sitEnabled and burrowStage == 0 and not renderCache.boxPlaying
+        and not renderCache.isCrouching and player:isOnGround()
+    SitStool:setVisible(showSitStool)
+    -- Keep the stool planted while the seated bunny is lifted slightly.
+    SitStool:setPos(0, -renderCache.sitPose * 0.5, 0)
+    -- Counter the slight forward pitch applied to the seated avatar root.
+    SitStool:setOffsetRot(vec(renderCache.sitPose * 2.5, 0, 0))
+    -- Reassert visibility every render frame so it cannot remain hidden after reload.
+    updateBunnyEars(renderCache.idleBlend, renderCache.ballSitBlend, renderCache.juggle, renderCache.bow, renderCache.tumble, renderCache.flip, renderCache.gestureProgress, renderCache.sitPose)
 
     -- Ball Trick stays active until its action-wheel toggle is clicked again.
     -- The avatar eases onto the ball and smoothly returns to the ground when disabled.
     -- Tumble keeps its separate two-roll, extra-bouncy routine.
-    local spinProgress = gestureProgress * gestureProgress * (3 - 2 * gestureProgress)
-    jesterBall:setVisible(flip > 0.01)
-    if flip > 0.01 then
+    renderCache.spinProgress = renderCache.gestureProgress * renderCache.gestureProgress * (3 - 2 * renderCache.gestureProgress)
+    jesterBall:setVisible(not renderCache.boxPlaying and renderCache.flip > 0.01)
+    if renderCache.flip > 0.01 then
+        Root:setScale(1, 1, 1)
         -- The ball follows the player's model origin; only the avatar's
         -- animated root rises above it during the jump.
-        local walkBob = 0
-        local sprintingOnBall = player:isSprinting()
-        local jumpProgress = ballJumpProgress
-        local jumpAir = ballJumpAir
-        local jumpBounce = jumpAir * ballJumpPower
-        local jumpFlip = jumpProgress * 360
+        renderCache.walkBob = 0
+        renderCache.sprintingOnBall = player:isSprinting()
+        renderCache.jumpProgress = renderCache.ballJumpProgress
+        renderCache.jumpAir = renderCache.ballJumpAir
+        renderCache.jumpBounce = renderCache.jumpAir * state.ballJumpPower
+        renderCache.jumpFlip = renderCache.jumpProgress * 360
 
         -- Only a little sprint instability now; regular walking stays steady.
-        local sprintBlend = (sprintingOnBall and 1 or 0) * (1 - jumpAir)
-        local sprintWobblePitch = math.sin(ticks * 0.72) * 1.5 * sprintBlend
-        local sprintWobbleYaw = math.sin(ticks * 0.53 + 0.8) * 0.9 * sprintBlend
-        local sprintWobbleRoll = (math.sin(ticks * 0.91) * 2.2
-            + math.sin(ticks * 1.27) * 0.9) * sprintBlend
+        renderCache.sprintBlend = (renderCache.sprintingOnBall and 1 or 0) * (1 - renderCache.jumpAir)
+        renderCache.sprintWobblePitch = math.sin(renderCache.time * 0.72) * 1.5 * renderCache.sprintBlend
+        renderCache.sprintWobbleYaw = math.sin(renderCache.time * 0.53 + 0.8) * 0.9 * renderCache.sprintBlend
+        renderCache.sprintWobbleRoll = (math.sin(renderCache.time * 0.91) * 2.2
+            + math.sin(renderCache.time * 1.27) * 0.9) * renderCache.sprintBlend
 
         -- Lift the one-block-tall avatar up from the ball, then land back at
         -- the exact standing height. The ball's anchored position is untouched.
-        local postureBlend = math.max(ballMoveBlend, jumpAir)
-        local standingHeight = math.lerp(12.5, 20, postureBlend) * flip
-        local rootLift = standingHeight + walkBob + jumpBounce * flip + ballMountHop
+        renderCache.postureBlend = math.max(renderCache.ballMoveBlend, renderCache.jumpAir)
+        renderCache.standingHeight = math.lerp(12.5, 20, renderCache.postureBlend) * renderCache.flip
+        renderCache.rootLift = renderCache.standingHeight + renderCache.walkBob + renderCache.jumpBounce * renderCache.flip + renderCache.ballMountHop
         Root:setOffsetPivot(0, 0, 0)
-        Root:setPos(rootBasePos[1], rootBasePos[2] + rootLift, rootBasePos[3])
+        Root:setPos(rootBasePos[1], rootBasePos[2] + renderCache.rootLift, rootBasePos[3])
         Root:setOffsetRot(vec(
-            (sprintWobblePitch + jumpFlip) * flip,
-            sprintWobbleYaw * flip,
-            sprintWobbleRoll * flip
+            (renderCache.sprintWobblePitch + renderCache.jumpFlip) * renderCache.flip,
+            renderCache.sprintWobbleYaw * renderCache.flip,
+            renderCache.sprintWobbleRoll * renderCache.flip
         ))
         -- Roll backward beneath the player's forward-facing stance.
         -- X rotation rolls the ball backward; yaw aligns that roll axis with
         -- the player's body direction so it stays opposite the way they're facing.
-        jesterBall:setRot(ballRollAngle, -player:getBodyYaw(delta) + 180, 0)
-    elseif tumble > 0 then
+        jesterBall:setRot(state.ballRollAngle, -player:getBodyYaw(delta) + 180, 0)
+    elseif renderCache.tumble > 0 then
+        Root:setScale(1, 1, 1)
         Root:setOffsetPivot(0, 12, 0)
-        local lift = math.sin(gestureProgress * math.pi) * 10
-            + math.abs(math.sin(gestureProgress * math.pi * 4)) * 2.5
-        local wobble = math.sin(gestureProgress * math.pi * 4) * 18
-        Root:setPos(rootBasePos[1], rootBasePos[2] + lift, rootBasePos[3])
-        Root:setOffsetRot(vec(spinProgress * 720, wobble, wobble * 0.55))
-    elseif gestureType == 10 then
-        -- Keep the actual box planted at the player's feet. The torso, head,
-        -- arms and legs perform the fold/unfurl; the prop does not levitate.
-        Root:setOffsetPivot(0, 0, 0)
-        Root:setPos(rootBasePos)
-        Root:setOffsetRot(vec(0, 0, 0))
+        renderCache.lift = math.sin(renderCache.gestureProgress * math.pi) * 10
+            + math.abs(math.sin(renderCache.gestureProgress * math.pi * 4)) * 2.5
+        renderCache.wobble = math.sin(renderCache.gestureProgress * math.pi * 4) * 18
+        Root:setPos(rootBasePos[1], rootBasePos[2] + renderCache.lift, rootBasePos[3])
+        Root:setOffsetRot(vec(renderCache.spinProgress * 720, renderCache.wobble, renderCache.wobble * 0.55))
     else
         Root:setOffsetPivot(0, 0, 0)
-        Root:setPos(rootBasePos)
+        -- Only the visual avatar dives; the Minecraft hitbox stays unchanged.
+        renderCache.walkPhase = math.lerp(gaitPhaseOld, gaitPhase, delta)
+        renderCache.walkAmount = math.lerp(gaitAmountOld, gaitAmount, delta)
+        renderCache.walkBob = (math.abs(math.sin(renderCache.walkPhase * 2)) ^ 1.35)
+            * 0.15 * renderCache.walkAmount * (1 - renderCache.sitPose)
+        Root:setPos(
+            rootBasePos[1],
+            rootBasePos[2] + renderCache.burrowOffset - renderCache.sitPose * 5.5 + renderCache.walkBob,
+            rootBasePos[3]
+        )
         Root:setOffsetRot(vec(
-            eldritchBlend * math.sin(ticks * 0.041) * 1.2,
-            0,
-            eldritchBlend * math.sin(ticks * 0.026) * 1.8
+            renderCache.burrowTilt + math.sin(renderCache.time * 0.16) * 1.2 * burrowBlend - renderCache.sitPose * 2.5,
+            math.sin(renderCache.time * 0.12) * 1.1 * burrowBlend + math.sin(renderCache.time * 0.045) * 0.9 * renderCache.sitPose,
+            math.sin(renderCache.time * 0.13) * 1.8 * burrowBlend + math.sin(renderCache.time * 0.075) * 2.0 * renderCache.sitPose
         ))
+        Root:setScale(1 - renderCache.burrowStretch * 0.25, 1 + renderCache.burrowStretch - renderCache.sitPose * 0.04, 1 - renderCache.burrowStretch * 0.25)
     end
 
     -- Rotate the pelvis so its child torso AND shoulder/arm anchors move together.
     -- Crouching bends forward at the waist without lowering the model into the floor.
-    if isCrouching then
-        Body:setPos(
-            eldritchPose.unmaking * math.sin(ticks * 0.037) * 1.7,
-            eldritchPose.boxLift,
-            -eldritchPose.boxForward - musicBoxExitBlend * 12
-                + eldritchPose.unmaking * math.sin(ticks * 0.023) * 1.5
-        )
-        Pelvis:setOffsetRot(vec(
-            -12 + breath * 0.25 + eldritchPose.lean,
-            eldritchPose.unmaking * (math.sin(ticks * 0.029) * 22 + 8)
-                + eldritchPose.boxPeek * math.sin(ticks * 0.08) * 8,
-            idleSway * 0.2 + eldritchPose.roll
-        ))
+    if renderCache.isCrouching then
+        Body:setPos(0, 0, 0)
+        Pelvis:setOffsetRot(vec(-12 + renderCache.breath * 0.25, 0, renderCache.idleSway * 0.2))
     else
-        Body:setPos(
-            eldritchPose.unmaking * math.sin(ticks * 0.037) * 1.7,
-            eldritchPose.boxLift,
-            -eldritchPose.boxForward - musicBoxExitBlend * 12
-                + eldritchPose.unmaking * math.sin(ticks * 0.023) * 1.5
-        )
-        local ballMomentumLean = -ballMomentum * 8 * flip
-        local ballSitShift = math.sin(ticks * 0.075) * 1.1 * ballSitBlend
-        local idleWeightShift = (math.sin(ticks * 0.028) * 0.85
-            + math.sin(ticks * 0.013 + 1.2) * 0.4) * idleBlend
-        local idleShoulderSway = math.sin(ticks * 0.021 + 0.8) * 0.65 * idleBlend
+        Body:setPos(0, 0, 0)
+        renderCache.ballMomentumLean = -state.ballMomentum * 8 * renderCache.flip
+        renderCache.ballSitShift = math.sin(renderCache.time * 0.075) * 1.1 * renderCache.ballSitBlend
+        renderCache.idleWeightShift = (math.sin(renderCache.time * 0.028) * 0.85
+            + math.sin(renderCache.time * 0.013 + 1.2) * 0.4) * renderCache.idleBlend
+        renderCache.idleShoulderSway = math.sin(renderCache.time * 0.021 + 0.8) * 0.65 * renderCache.idleBlend
         Pelvis:setOffsetRot(vec(
-            breath + landingPulse * 7 - bow * 68 + ballMomentumLean + idleWeightShift
-                + eldritchPose.lean + eldritchPose.boxPeek * 18
-                - eldritchPose.boxUncoil * 18,
-            eldritchPose.unmaking * (math.sin(ticks * 0.029) * 22 + 8)
-                + eldritchPose.boxPeek * math.sin(ticks * 0.08) * 8,
-            idleSway + juggle * math.sin(ticks * 0.42) * 2 + ballSitShift + idleShoulderSway + eldritchPose.roll
+            renderCache.breath + renderCache.landingPulse * 7 - renderCache.bow * 68 + renderCache.ballMomentumLean + renderCache.idleWeightShift - renderCache.sitPose * 6
+                + math.sin(renderCache.gaitPhase * 2) * 0.35 * renderCache.amount + renderCache.eldritchProgress * 0.5,
+            math.sin(renderCache.gaitPhase) * 0.25 * renderCache.amount,
+            renderCache.idleSway + renderCache.juggle * math.sin(renderCache.time * 0.42) * 2 + renderCache.ballSitShift + renderCache.idleShoulderSway
+                + math.sin(renderCache.gaitPhase) * 0.35 * renderCache.amount
         ))
     end
 
-        -- Restore the original higher, hand-to-hand throw pattern.
+    -- Restore the original higher, hand-to-hand throw pattern.
     -- The second trio follows the same cascade in reverse order and direction.
-    local jugglingNow = juggle > 0.01
+    renderCache.jugglingNow = renderCache.juggle > 0.01
     for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggleCubeE, juggleCubeF}) do
-        item:setVisible(jugglingNow)
+        item:setVisible(renderCache.jugglingNow)
     end
     local function tossBall(item, offset, direction, arcHeight)
-        local phase = (ticks * 0.045 + offset) % 1
-        local x = direction > 0 and (-5 + phase * 10) or (5 - phase * 10)
-        local y = 1.5 + math.sin(phase * math.pi) * arcHeight
-        item:setPos(x, y, -8)
+        renderCache.phase = (renderCache.time * 0.045 + offset) % 1
+        renderCache.x = direction > 0 and (-5 + renderCache.phase * 10) or (5 - renderCache.phase * 10)
+        renderCache.y = 1.5 + math.sin(renderCache.phase * math.pi) * arcHeight
+        item:setPos(renderCache.x, renderCache.y, -8)
     end
     -- Main throws: left hand to right hand, with the higher arc.
     tossBall(juggleCubeA, 0, 1, 8)
@@ -1383,387 +1833,432 @@ events.RENDER:register(function(delta, context)
     -- Full hare-jester routine: produce the cards one at a time, orbit them,
     -- turn every back toward the audience for the switcheroo, then reveal a
     -- deliberately scrambled order in a wide, readable fan.
-    local cardProgress = gestureType == 5 and clamp(gestureProgress, 0, 1) or 0
+    renderCache.cardProgress = state.gestureType == 5 and clamp(renderCache.gestureProgress, 0, 1) or 0
     local function smooth01(t)
         t = clamp(t, 0, 1)
         return t * t * (3 - 2 * t)
     end
 
     -- A few quiet music-box cues punctuate the three productions and the swap.
-    if gestureType == 5 then
-        local cue = 0
-        if cardProgress >= 0.02 then cue = 1 end
-        if cardProgress >= 0.12 then cue = 2 end
-        if cardProgress >= 0.22 then cue = 3 end
-        if cardProgress >= 0.46 then cue = 4 end
-        if cardProgress >= 0.70 then cue = 5 end
-        if cardProgress >= 0.84 then cue = 6 end
-        if cue ~= lastCardSoundCue then
-            local pitches = {[1] = 1.22, [2] = 1.48, [3] = 1.70, [4] = 0.78, [5] = 1.92, [6] = 1.28}
-            local sound = cue == 4 and "block.note_block.chime" or "block.note_block.pling"
-            if cue > 0 then
-                sounds:playSound(sound, player:getPos() + vec(0, 1.2, 0), 0.48, pitches[cue], false)
+    if state.gestureType == 5 then
+        renderCache.cue = 0
+        if renderCache.cardProgress >= 0.02 then renderCache.cue = 1 end
+        if renderCache.cardProgress >= 0.12 then renderCache.cue = 2 end
+        if renderCache.cardProgress >= 0.22 then renderCache.cue = 3 end
+        if renderCache.cardProgress >= 0.46 then renderCache.cue = 4 end
+        if renderCache.cardProgress >= 0.70 then renderCache.cue = 5 end
+        if renderCache.cardProgress >= 0.84 then renderCache.cue = 6 end
+        if renderCache.cue ~= state.lastCardSoundCue then
+            renderCache.pitches = {[1] = 1.22, [2] = 1.48, [3] = 1.70, [4] = 0.78, [5] = 1.92, [6] = 1.28}
+            renderCache.sound = renderCache.cue == 4 and "block.note_block.chime" or "block.note_block.pling"
+            if renderCache.cue > 0 then
+                sounds:playSound(renderCache.sound, player:getPos() + vec(0, 1.2, 0), 0.48, renderCache.pitches[renderCache.cue], false)
             end
-            lastCardSoundCue = cue
+            state.lastCardSoundCue = renderCache.cue
         end
     else
-        lastCardSoundCue = -1
+        state.lastCardSoundCue = -1
     end
 
     -- The cards turn face-down BEFORE they stack. The backs stay toward
     -- the audience during the secret switch, then the faces turn back up.
-    local flipDown = smooth01((cardProgress - 0.28) / 0.14)
-    local flipUp = smooth01((cardProgress - 0.84) / 0.10)
-    local flipAngle = 180 * flipDown * (1 - flipUp)
-    local stackT = smooth01((cardProgress - 0.42) / 0.13)
-    local spreadT = smooth01((cardProgress - 0.70) / 0.14)
+    renderCache.flipDown = smooth01((renderCache.cardProgress - 0.28) / 0.14)
+    renderCache.flipUp = smooth01((renderCache.cardProgress - 0.84) / 0.10)
+    renderCache.flipAngle = 180 * renderCache.flipDown * (1 - renderCache.flipUp)
+    renderCache.stackT = smooth01((renderCache.cardProgress - 0.42) / 0.13)
+    renderCache.spreadT = smooth01((renderCache.cardProgress - 0.70) / 0.14)
 
     for i, card in ipairs(trickCards) do
-        local side = i - 2
-        -- Each card is dealt from the hand into its own opening position.
-        local spawnStart = (i - 1) * 0.08
-        local spawnT = smooth01((cardProgress - spawnStart) / 0.13)
-        local handX, handY = 5.0, 14.0
-        local openingX = side * 9.0
-        local openingY = 18.25 + (i == 2 and 0.45 or 0)
-        local spawnX = math.lerp(handX, openingX, spawnT)
-        local spawnY = math.lerp(handY, openingY, spawnT)
-            + math.sin(spawnT * math.pi) * 1.0
+        if state.gestureType ~= 5 and state.gestureType ~= 10 and floatingCardsEnabled then
+            renderFloatingCard(card, i)
+        else
+            renderCache.side = i - 2
+            renderCache.spawnStart = (i - 1) * 0.08
+            renderCache.spawnT = smooth01((renderCache.cardProgress - renderCache.spawnStart) / 0.13)
+            renderCache.handX,renderCache.handY = 5.0, 14.0
+            renderCache.openingX = renderCache.side * 11.0
+            renderCache.openingY = 40.5 + (i == 2 and 0.45 or 0)
+            renderCache.spawnX = math.lerp(renderCache.handX, renderCache.openingX, renderCache.spawnT)
+            renderCache.spawnY = math.lerp(renderCache.handY, renderCache.openingY, renderCache.spawnT)
+                + math.sin(renderCache.spawnT * math.pi) * 1.0
 
-        -- Exactly one Hare and a random final permutation are chosen once
-        -- per performance and shared to everyone watching.
-        local destinationSlot = cardFinalSlots[i]
-        local destinationX = (destinationSlot - 2) * 9.0
-        local destinationY = 18.25 + (destinationSlot == 2 and 0.45 or 0)
+            renderCache.destinationSlot = state.cardFinalSlots[i]
+            renderCache.destinationX = (renderCache.destinationSlot - 2) * 11.0
+            renderCache.destinationY = 40.5 + (renderCache.destinationSlot == 2 and 0.45 or 0)
 
-        local baseX = math.lerp(spawnX, 0, stackT)
-        local baseY = math.lerp(spawnY, 18.25, stackT)
-        if cardProgress >= 0.70 then
-            baseX = math.lerp(0, destinationX, spreadT)
-            baseY = math.lerp(18.25, destinationY, spreadT)
+            renderCache.baseX = math.lerp(renderCache.spawnX, 0, renderCache.stackT)
+            renderCache.baseY = math.lerp(renderCache.spawnY, 40.5, renderCache.stackT)
+            if renderCache.cardProgress >= 0.70 then
+                renderCache.baseX = math.lerp(0, renderCache.destinationX, renderCache.spreadT)
+                renderCache.baseY = math.lerp(40.5, renderCache.destinationY, renderCache.spreadT)
+            end
+
+            renderCache.stackAmount = renderCache.stackT * (1 - renderCache.spreadT)
+            renderCache.layerDepth = (i - 2) * 0.035 * renderCache.stackAmount
+            renderCache.roll = (renderCache.side * 10) * (1 - renderCache.stackT) + renderCache.side * 5 * renderCache.spreadT
+            renderCache.scale = 0.30 * renderCache.spawnT
+            if renderCache.cardProgress >= 0.30 then renderCache.scale = 0.30 end
+
+            if renderCache.cardProgress >= 0.55 and renderCache.cardProgress <= 0.70 then
+                renderCache.baseX = 0
+                renderCache.baseY = 40.5
+            end
+            if renderCache.cardProgress >= 0.84 then
+                renderCache.baseX = renderCache.destinationX
+                renderCache.baseY = renderCache.destinationY + math.sin(renderCache.time * 0.08 + i) * 0.035
+            end
+
+            renderCache.returnStart = 0.92 + (i - 1) * 0.02
+            renderCache.individualReturn = smooth01((renderCache.cardProgress - renderCache.returnStart) / 0.07)
+            renderCache.finalX = renderCache.baseX
+            renderCache.finalY = renderCache.baseY
+            if renderCache.cardProgress >= 0.92 then
+                renderCache.finalX = math.lerp(renderCache.destinationX, renderCache.handX, renderCache.individualReturn)
+                renderCache.finalY = math.lerp(renderCache.destinationY, renderCache.handY, renderCache.individualReturn)
+                    + math.sin(renderCache.individualReturn * math.pi) * 1.0
+                renderCache.scale = 0.30 * (1 - renderCache.individualReturn)
+                renderCache.roll = renderCache.roll + renderCache.individualReturn * renderCache.side * 30
+            end
+
+            renderCache.halfWidth = 8 * renderCache.scale
+            renderCache.halfHeight = 12 * renderCache.scale
+            renderCache.rollRad = math.rad(renderCache.roll)
+            renderCache.anchorX = renderCache.finalX + renderCache.halfWidth * math.cos(renderCache.rollRad) - renderCache.halfHeight * math.sin(renderCache.rollRad)
+            renderCache.anchorY = renderCache.finalY + renderCache.halfWidth * math.sin(renderCache.rollRad) + renderCache.halfHeight * math.cos(renderCache.rollRad)
+            renderCache.visible = state.gestureType == 5 and renderCache.scale > 0.006
+            renderCache.frontFacing = renderCache.flipAngle < 90
+            renderCache.backFacing = not renderCache.frontFacing
+            renderCache.flipY = renderCache.flipAngle
+
+            card.front:setUVPixels((state.cardFaceOrder[i] - 1) * 16, 0)
+            card.front:setVisible(renderCache.visible and renderCache.frontFacing)
+            card.front:setPos(renderCache.anchorX, renderCache.anchorY, -7.25 + renderCache.layerDepth)
+            card.front:setRot(0, renderCache.flipY, renderCache.roll)
+            card.front:setScale(renderCache.scale, renderCache.scale, 1)
+
+            card.back:setVisible(renderCache.visible and renderCache.backFacing)
+            card.back:setPos(renderCache.anchorX, renderCache.anchorY + 0.015, -7.30 + renderCache.layerDepth)
+            card.back:setRot(0, renderCache.flipY + 180, renderCache.roll)
+            card.back:setScale(renderCache.scale, renderCache.scale, 1)
         end
-
-        -- Keep the three card faces layered while stacked, then fan them out.
-        local stackAmount = stackT * (1 - spreadT)
-        local layerDepth = (i - 2) * 0.035 * stackAmount
-        local roll = (side * 10) * (1 - stackT)
-            + side * 5 * spreadT
-        local scale = 0.20 * spawnT
-        if cardProgress >= 0.30 then scale = 0.20 end
-
-        -- Hold the completed stack for roughly three seconds before the reveal.
-        if cardProgress >= 0.55 and cardProgress <= 0.70 then
-            baseX = 0
-            baseY = 18.25
-        end
-        if cardProgress >= 0.84 then
-            baseX = destinationX
-            baseY = destinationY + math.sin(ticks * 0.08 + i) * 0.035
-        end
-
-        -- Return the revealed cards to the hand one at a time.
-        local returnStart = 0.92 + (i - 1) * 0.02
-        local individualReturn = smooth01((cardProgress - returnStart) / 0.07)
-        local finalX = baseX
-        local finalY = baseY
-        if cardProgress >= 0.92 then
-            finalX = math.lerp(destinationX, handX, individualReturn)
-            finalY = math.lerp(destinationY, handY, individualReturn)
-                + math.sin(individualReturn * math.pi) * 1.0
-            scale = 0.20 * (1 - individualReturn)
-            roll = roll + individualReturn * side * 30
-        end
-
-        -- Rotate around the card's visual center so the cards stay aligned.
-        local halfWidth = 8 * scale
-        local halfHeight = 12 * scale
-        local rollRad = math.rad(roll)
-        local anchorX = finalX + halfWidth * math.cos(rollRad) - halfHeight * math.sin(rollRad)
-        local anchorY = finalY + halfWidth * math.sin(rollRad) + halfHeight * math.cos(rollRad)
-        local visible = gestureType == 5 and scale > 0.006
-        local frontFacing = flipAngle < 90
-        local backFacing = not frontFacing
-        local flipY = flipAngle
-
-        card.front:setUVPixels((cardFaceOrder[i] - 1) * 16, 0)
-        card.front:setVisible(visible and frontFacing)
-        card.front:setPos(anchorX, anchorY, -7.25 + layerDepth)
-        card.front:setRot(0, flipY, roll)
-        card.front:setScale(scale, scale, 1)
-
-        -- The reverse-side sprite carries the card back while the card turns.
-        card.back:setVisible(visible and backFacing)
-        card.back:setPos(anchorX, anchorY + 0.015, -7.30 + layerDepth)
-        card.back:setRot(0, flipY + 180, roll)
-        card.back:setScale(scale, scale, 1)
     end
 
     -- Stage magic: a shimmer as the cards turn down, a bright burst for
     -- the hidden switch, and a second flourish as the winning card is shown.
-    local turnSpark = smooth01((cardProgress - 0.30) / 0.035)
-        * (1 - smooth01((cardProgress - 0.46) / 0.05))
-    local swapSpark = smooth01((cardProgress - 0.48) / 0.035)
-        * (1 - smooth01((cardProgress - 0.68) / 0.05))
-    local revealSpark = smooth01((cardProgress - 0.84) / 0.035)
-        * (1 - smooth01((cardProgress - 0.98) / 0.04))
-    local sparkleWindow = math.max(turnSpark, swapSpark, revealSpark)
+    renderCache.turnSpark = smooth01((renderCache.cardProgress - 0.30) / 0.035)
+        * (1 - smooth01((renderCache.cardProgress - 0.46) / 0.05))
+    renderCache.swapSpark = smooth01((renderCache.cardProgress - 0.48) / 0.035)
+        * (1 - smooth01((renderCache.cardProgress - 0.68) / 0.05))
+    renderCache.revealSpark = smooth01((renderCache.cardProgress - 0.84) / 0.035)
+        * (1 - smooth01((renderCache.cardProgress - 0.98) / 0.04))
+    renderCache.floatingGlint = floatingCardsEnabled and state.gestureType ~= 5 and state.gestureType ~= 10 and 0.48 or 0
+    renderCache.sparkleWindow = math.max(renderCache.turnSpark, renderCache.swapSpark, renderCache.revealSpark, renderCache.floatingGlint)
     for i, glint in ipairs(cardGlints) do
-        local phase = ticks * 0.17 + i * (math.pi * 2 / #cardGlints)
-        local pulse = 0.55 + 0.45 * math.sin(ticks * 0.43 + i * 1.9)
-        local radius = 6.4 + math.sin(phase * 1.7) * 1.2
-        local gx = math.cos(phase) * radius
-        local gy = 18.5 + math.sin(phase) * 3.4
-        local size = (0.045 + pulse * 0.085) * sparkleWindow
-        glint:setVisible(gestureType == 5 and size > 0.004)
-        glint:setPos(gx + 4 * size, gy + 4 * size, -7.65)
-        glint:setRot(0, 0, ticks * (i % 2 == 0 and 3.2 or -3.2))
-        glint:setScale(size, size, 1)
+        renderCache.phase = renderCache.time * 0.17 + i * (math.pi * 2 / #cardGlints)
+        renderCache.pulse = 0.55 + 0.45 * math.sin(renderCache.time * 0.43 + i * 1.9)
+        renderCache.radius = 8.6 + math.sin(renderCache.phase * 1.7) * 1.4
+        renderCache.gx = math.cos(renderCache.phase) * renderCache.radius
+        renderCache.gy = 40.5 + math.sin(renderCache.phase) * 3.8
+        renderCache.size = (0.045 + renderCache.pulse * 0.085) * renderCache.sparkleWindow
+        glint:setVisible((state.gestureType == 5 or floatingCardsEnabled) and renderCache.size > 0.004)
+        glint:setPos(renderCache.gx + 4 * renderCache.size, renderCache.gy + 4 * renderCache.size, -7.65)
+        glint:setRot(0, 0, renderCache.time * (i % 2 == 0 and 3.2 or -3.2))
+        glint:setScale(renderCache.size, renderCache.size, 1)
     end
 
     end -- card trick local scope
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
-    local tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
-    local tailIdle = math.sin(ticks * 0.12) * (1 - gaitAmount) * 7
-    local tailFlick = math.sin(ticks * 0.11) * (1 - gaitAmount) * 4
-    local ballTailSway = math.sin(ticks * 0.09) * 5 * ballSitBlend
-    local ballTailFlick = math.sin(ticks * 0.18 + 0.7) * 3 * ballSitBlend
-    eldritchPose.tailSway = eldritchBlend * math.sin(ticks * 0.019) * 2
-    Tail:setOffsetRot(vec(
-        tailPitch + tailWalk * (1 - eldritchBlend * 0.75)
-            + landingPulse * 9 + eldritchPose.unhinge * 10,
-        tailYaw + tailIdle * (1 - eldritchBlend) + ballTailSway + eldritchPose.tailSway,
-        tailYaw * 0.45 + tailFlick * (1 - eldritchBlend)
-            + ballTailFlick - eldritchBlend * 18 + eldritchPose.crawl * 18
-    ))
-
-    -- Tiny ear asymmetry helps the occasional gesture read as an expression.
-    local leftSitTwitch = math.sin(ticks * 0.17) * 2.2 * ballSitBlend
-    local rightSitTwitch = math.sin(ticks * 0.17 + 1.15) * 2.6 * ballSitBlend
-    eldritchPose.earPulse = eldritchBlend * (3 + math.sin(ticks * 0.043) * 2.2)
-    -- Keep both ear/hat anchor groups rigid against the head. Only the
-    -- separate flexible chain segments below receive spring and horror motion.
-    Head.Ear_L:setOffsetRot(vec(0, 0, 0))
-    Head.Ear_R:setOffsetRot(vec(0, 0, 0))
+    renderCache.tailWalk = math.sin(renderCache.gaitPhase * 0.5) * renderCache.amount * 12
+    renderCache.tailIdle = math.sin(renderCache.time * 0.12) * (1 - renderCache.amount) * 7
+    renderCache.tailFlick = math.sin(renderCache.time * 0.11) * (1 - renderCache.amount) * 4
+    renderCache.ballTailSway = math.sin(renderCache.time * 0.09) * 5 * renderCache.ballSitBlend
+    renderCache.ballTailFlick = math.sin(renderCache.time * 0.18 + 0.7) * 3 * renderCache.ballSitBlend
+    Tail:setOffsetRot(vec(state.tailPitch + renderCache.tailWalk + renderCache.landingPulse * 9 + renderCache.sitPose * 1.5,
+        state.tailYaw + renderCache.tailIdle + renderCache.ballTailSway, state.tailYaw * 0.45 + renderCache.tailFlick + renderCache.ballTailFlick))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
     -- they are gliding. The feet pivot at the ankle; each sole stays parented
     -- to its foot and moves with it as one paw.
-    local crouchScale = 1
+    renderCache.crouchScale = 1
     -- Arm shoulder anchors handle the vanilla crouch pose; no extra crouch
     -- rotation is applied here.
-    local phase = math.lerp(gaitPhaseOld, gaitPhase, delta)
-    local amount = math.lerp(gaitAmountOld, gaitAmount, delta)
-    local side = math.lerp(gaitSideOld, gaitSide, delta)
-    local airborne = math.lerp(jumpBlendOld, jumpBlend, delta)
-    local airMotion = math.lerp(airPhaseOld, airPhase, delta)
+    renderCache.phase = renderCache.gaitPhase
+    renderCache.amount = math.lerp(gaitAmountOld, gaitAmount, delta)
+    renderCache.side = math.lerp(gaitSideOld, gaitSide, delta)
+    renderCache.airborne = math.lerp(jumpBlendOld, jumpBlend, delta)
+    renderCache.airMotion = math.lerp(airPhaseOld, airPhase, delta)
 
-    local leftStep = math.sin(phase)
-    local rightStep = math.sin(phase + math.pi)
-    local airStep = math.sin(airMotion)
-    local ballWalk = 0.85 * flip * ballMoveBlend * (1 - ballJumpAir)
-    local seatedFootSwing = math.sin(ticks * 0.13) * 3.5 * ballSitBlend
-    local leftSwing = math.lerp(
-        (leftStep * 31 * amount + airStep * 13 * airborne
-            + math.sin(ticks * 0.55) * 34 * ballWalk) * crouchScale,
-        math.sin(phase * 0.62 + 0.8) * 15 - 12 + math.sin(ticks * 0.071) * 8,
-        eldritchUnmakingBlend
-    )
-    local rightSwing = math.lerp(
-        (rightStep * 31 * amount - airStep * 13 * airborne
-            + math.sin(ticks * 0.55 + math.pi) * 34 * ballWalk) * crouchScale,
-        math.sin(phase * 1.12 - 1.6) * 33 + 8 + math.sin(ticks * 0.053 + 1) * 11,
-        eldritchUnmakingBlend
-    )
-    local verticalSpeed = squassets.verticalVel()
-    local airBend = airborne * clamp(-verticalSpeed * 20, -12, 16)
-    local tuck = airborne * (8 + math.sin(airMotion + 0.5) * 3)
-    local airArmLift = airborne * (13 + math.sin(airMotion) * 2)
+    renderCache.leftStep = math.sin(renderCache.phase)
+    renderCache.rightStep = math.sin(renderCache.phase + math.pi)
+    renderCache.airStep = math.sin(renderCache.airMotion)
+    -- Ease between walk and run instead of snapping the stride when sprint toggles.
+    renderCache.runBlend = math.lerp(renderCache.runBlend or 0, player:isSprinting() and 1 or 0, 0.16)
+    renderCache.strideScale = math.lerp(18, 24, renderCache.runBlend)
+    -- Use Minecraft's animated limb rotations as the gait source.
+    -- The avatar is hidden, but vanilla model transforms still track the exact
+    -- walk/run cadence, including speed changes and sprinting.
+    renderCache.nativeLeftLegRot = vanilla_model.LEFT_LEG:getOriginRot()
+    renderCache.nativeRightLegRot = vanilla_model.RIGHT_LEG:getOriginRot()
+    renderCache.nativeLeftArmRot = vanilla_model.LEFT_ARM:getOriginRot()
+    renderCache.nativeRightArmRot = vanilla_model.RIGHT_ARM:getOriginRot()
+    renderCache.nativeGaitStrength = math.abs(renderCache.nativeLeftLegRot.x)
+        + math.abs(renderCache.nativeRightLegRot.x)
+    renderCache.useNativeGait = false
+    renderCache.ballWalk = 0.85 * renderCache.flip * renderCache.ballMoveBlend * (1 - renderCache.ballJumpAir)
+    renderCache.seatedFootSwing = math.sin(renderCache.time * 0.13) * 3.5 * renderCache.ballSitBlend
+    -- Smooth, rounded stride: the legs ease through the back swing and lift
+    -- more decisively on the forward half, with a shorter, quicker run cycle.
+    renderCache.stepLiftL = math.max(0, math.cos(renderCache.phase)) ^ 1.15
+    renderCache.stepLiftR = math.max(0, -math.cos(renderCache.phase)) ^ 1.15
+    renderCache.proceduralLeftSwing = renderCache.leftStep * renderCache.strideScale * renderCache.amount
+    renderCache.proceduralRightSwing = renderCache.rightStep * renderCache.strideScale * renderCache.amount
+    renderCache.nativeLeftSwing = renderCache.proceduralLeftSwing
+    renderCache.nativeRightSwing = renderCache.proceduralRightSwing
+    renderCache.leftSwing = (renderCache.nativeLeftSwing + renderCache.airStep * 13 * renderCache.airborne
+        + math.sin(renderCache.time * 0.55) * 34 * renderCache.ballWalk) * renderCache.crouchScale
+    renderCache.rightSwing = (renderCache.nativeRightSwing - renderCache.airStep * 13 * renderCache.airborne
+        + math.sin(renderCache.time * 0.55 + math.pi) * 34 * renderCache.ballWalk) * renderCache.crouchScale
+    renderCache.verticalSpeed = math.lerp(verticalSpeedSmoothOld, verticalSpeedSmooth, delta)
+    renderCache.airBend = renderCache.airborne * clamp(-renderCache.verticalSpeed * 8, -5, 6)
+    renderCache.tuck = renderCache.airborne * (2.8 + math.sin(renderCache.airMotion + 0.5) * 0.6)
+    renderCache.airArmLift = renderCache.airborne * (4.5 + math.sin(renderCache.airMotion) * 0.6)
 
-    LeftLeg:setPos(boxLegHome.left + vec(
-        eldritchPose.unmaking * math.sin(ticks * 0.047) * 0.8,
-        eldritchPose.boxLegLift,
-        -eldritchPose.boxForward - musicBoxExitBlend * 11
-    ))
-    RightLeg:setPos(boxLegHome.right + vec(
-        -eldritchPose.unmaking * math.sin(ticks * 0.039 + 1.4) * 0.8,
-        eldritchPose.boxLegLift,
-        -eldritchPose.boxForward - musicBoxExitBlend * 11
-    ))
-    LeftLeg:setOffsetRot(vec(
-        leftSwing + airBend + tuck * 0.45 + eldritchPose.boxTuck * 30
-            + eldritchPose.boxKick + eldritchPose.boxExit * 10,
-        0, eldritchPose.boxTuck * -12 - eldritchPose.boxExit * 8
-    ))
-    RightLeg:setOffsetRot(vec(
-        rightSwing + airBend + tuck * 0.45 + eldritchPose.boxTuck * 30
-            - eldritchPose.boxKick - eldritchPose.boxExit * 7,
-        0, eldritchPose.boxTuck * 12 + eldritchPose.boxExit * 8
-    ))
+    LeftLeg:setOffsetRot(vec(renderCache.leftSwing + renderCache.airBend + renderCache.tuck * 0.45, 0, 0))
+    RightLeg:setOffsetRot(vec(renderCache.rightSwing + renderCache.airBend + renderCache.tuck * 0.45, 0, 0))
 
-    -- Scope the temporary arm variables so Figura releases them before foot locals.
-    do
-    -- Keep the arm pose in one table to stay below Figura's 200-local limit.
-    local armPose = {
-        attacking = player:isSwingingArm(),
-        attackPulse = 0, attackRoll = 0, attackYaw = 0, attackLeft = false,
-        swimLeft = 0, swimRight = 0,
-        motion = 1
-    }
-    if armPose.attacking then
-        armPose.duration = math.max(player:getSwingDuration(), 1)
-        armPose.swingProgress = clamp(player:getSwingTime() / armPose.duration, 0, 1)
-        armPose.attackPulse = math.sin(armPose.swingProgress * math.pi)
-        armPose.attackRoll = math.sin(armPose.swingProgress * math.pi * 2) * 8 * armPose.attackPulse
-        armPose.attackYaw = math.sin(armPose.swingProgress * math.pi * 2) * 5 * armPose.attackPulse
-        armPose.swingArm = player:getSwingArm()
-        armPose.mainIsLeft = player:isLeftHanded()
-        armPose.attackLeft = (armPose.swingArm == "MAIN_HAND" and armPose.mainIsLeft)
-            or (armPose.swingArm == "OFF_HAND" and not armPose.mainIsLeft)
+    -- Arms use one shared animation layer for walking, attacks, swimming, and emotes.
+    -- Figura exposes the active swing arm and swing timer through the Player API.
+    renderCache.attacking = player:isSwingingArm()
+    renderCache.attackPulse = 0
+    renderCache.attackRoll = 0
+    renderCache.attackYaw = 0
+    renderCache.attackLeft = false
+    if renderCache.attacking then
+        renderCache.duration = math.max(player:getSwingDuration(), 1)
+        renderCache.swingProgress = clamp(player:getSwingTime() / renderCache.duration, 0, 1)
+        -- A soft, rounded swing arc. Positive X brings the arm forward on this rig.
+        renderCache.attackPulse = math.sin(renderCache.swingProgress * math.pi)
+        renderCache.attackRoll = math.sin(renderCache.swingProgress * math.pi * 2) * 8 * renderCache.attackPulse
+        renderCache.attackYaw = math.sin(renderCache.swingProgress * math.pi * 2) * 5 * renderCache.attackPulse
+        renderCache.swingArm = player:getSwingArm()
+        renderCache.mainIsLeft = player:isLeftHanded()
+        renderCache.attackLeft = (renderCache.swingArm == "MAIN_HAND" and renderCache.mainIsLeft)
+            or (renderCache.swingArm == "OFF_HAND" and not renderCache.mainIsLeft)
     end
 
-    armPose.swimming = player:isVisuallySwimming() or player:getPose() == "SPIN_ATTACK"
-    if armPose.swimming then
-        armPose.swimPhase = ticks * 0.28
-        armPose.swimLeft = math.sin(armPose.swimPhase) * 38
-        armPose.swimRight = math.sin(armPose.swimPhase + math.pi) * 38
+    renderCache.swimming = player:isVisuallySwimming() or player:getPose() == "SPIN_ATTACK"
+    renderCache.swimLeft = 0
+    renderCache.swimRight = 0
+    if renderCache.swimming then
+        renderCache.swimPhase = renderCache.time * 0.28
+        renderCache.swimLeft = math.sin(renderCache.swimPhase) * 38
+        renderCache.swimRight = math.sin(renderCache.swimPhase + math.pi) * 38
     end
 
-    armPose.swing = 15 * amount * crouchScale * armPose.motion
-    armPose.roll = 4.5 * amount * crouchScale * armPose.motion
-    armPose.sway = math.sin(phase * 0.5) * 1.2 * armPose.motion
-    armPose.lift = airArmLift * 0.55 * armPose.motion
-    armPose.leftAttack = armPose.attacking and (armPose.attackLeft and 70 * armPose.attackPulse or -9 * armPose.attackPulse) or 0
-    armPose.rightAttack = armPose.attacking and (not armPose.attackLeft and 70 * armPose.attackPulse or -9 * armPose.attackPulse) or 0
-    armPose.leftAttackRoll = armPose.attacking and (armPose.attackLeft and armPose.attackRoll or -armPose.attackRoll * 0.35) or 0
-    armPose.rightAttackRoll = armPose.attacking and (not armPose.attackLeft and armPose.attackRoll or -armPose.attackRoll * 0.35) or 0
-    armPose.leftAttackYaw = armPose.attacking and (armPose.attackLeft and armPose.attackYaw or -armPose.attackYaw * 0.35) or 0
-    armPose.rightAttackYaw = armPose.attacking and (not armPose.attackLeft and armPose.attackYaw or -armPose.attackYaw * 0.35) or 0
+    renderCache.armMotion = 1
+    renderCache.armSwing = math.lerp(9, 12, renderCache.runBlend) * renderCache.amount * renderCache.crouchScale * renderCache.armMotion
+    renderCache.armRoll = math.lerp(2, 3, renderCache.runBlend) * renderCache.amount * renderCache.crouchScale * renderCache.armMotion
+    renderCache.armSway = math.sin(renderCache.phase * 0.5) * 1.2 * renderCache.armMotion
+    renderCache.armLift = renderCache.airArmLift * 0.55 * renderCache.armMotion
+    -- The active arm swings forward; the other arm gives a small counter-motion.
+    renderCache.leftAttack = renderCache.attacking and (renderCache.attackLeft and 70 * renderCache.attackPulse or -9 * renderCache.attackPulse) or 0
+    renderCache.rightAttack = renderCache.attacking and (not renderCache.attackLeft and 70 * renderCache.attackPulse or -9 * renderCache.attackPulse) or 0
+    renderCache.leftAttackRoll = renderCache.attacking and (renderCache.attackLeft and renderCache.attackRoll or -renderCache.attackRoll * 0.35) or 0
+    renderCache.rightAttackRoll = renderCache.attacking and (not renderCache.attackLeft and renderCache.attackRoll or -renderCache.attackRoll * 0.35) or 0
+    renderCache.leftAttackYaw = renderCache.attacking and (renderCache.attackLeft and renderCache.attackYaw or -renderCache.attackYaw * 0.35) or 0
+    renderCache.rightAttackYaw = renderCache.attacking and (not renderCache.attackLeft and renderCache.attackYaw or -renderCache.attackYaw * 0.35) or 0
 
-    armPose.leftX = -rightStep * armPose.swing - armPose.lift + armPose.leftAttack + armPose.swimLeft
-        + juggle * (44 + math.sin(ticks * 0.42) * 5) - tumble * 12
-        + flip * (18 + math.sin(gestureProgress * math.pi * 4) * 12)
-        + cardTrick * (24 + cardWave * 8)
-    armPose.leftY = armPose.sway + armPose.leftAttackYaw + cardTrick * (6 + cardWave * 4)
-    armPose.leftZ = leftStep * armPose.roll + armPose.leftAttackRoll - tumble * 72 - flip * 48
-        - cardTrick * (22 - cardWave * 5)
-    armPose.leftShield = leftShieldBlend * (1 - juggle) * (1 - tumble) * (1 - flip)
-    armPose.leftX = math.lerp(armPose.leftX, 42, armPose.leftShield)
-    armPose.leftY = math.lerp(armPose.leftY, -5, armPose.leftShield)
-    armPose.leftZ = math.lerp(armPose.leftZ, -9, armPose.leftShield)
-    armPose.leftX = math.lerp(armPose.leftX, 5, ballSitBlend)
-    armPose.leftZ = math.lerp(armPose.leftZ, -14, ballSitBlend)
-    armPose.idleDrift = math.sin(ticks * 0.034) * 1.5 * idleBlend
-    armPose.idleRelax = math.sin(ticks * 0.023 + 1.1) * 0.9 * idleBlend
-    armPose.leftX = armPose.leftX + armPose.idleDrift * (1 - leftShieldBlend)
-    armPose.leftY = armPose.leftY + armPose.idleRelax * (1 - leftShieldBlend)
-    armPose.leftZ = armPose.leftZ + armPose.idleRelax * 0.7 * (1 - leftShieldBlend)
-    armPose.leftX = armPose.leftX + eldritchBlend * (18 + math.sin(phase * 0.5) * 4)
-        + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
-        + eldritchPose.crawl * 54 + eldritchPose.reach * 68
-        + eldritchPose.unmaking * (82 + math.sin(phase * 2) * 36 * amount)
-        + eldritchPose.boxTuck * 22 + eldritchPose.boxReachL * 92
-        - eldritchPose.boxRise * 24 + eldritchPose.boxExit * 12
-        + eldritchPose.boxUncoil * (22 + math.sin(ticks * 0.34) * 12)
-        + eldritchPose.unmaking * (92 + math.sin(ticks * 0.031) * 28)
-    armPose.leftZ = armPose.leftZ - eldritchBlend * 18 - eldritchPose.unhinge * 58
-        - eldritchPose.crawl * 24 - eldritchPose.reach * 12
-        - eldritchPose.unmaking * 48 - eldritchPose.boxReachL * 20 + eldritchPose.boxReachR * 20
-        - eldritchPose.boxUncoil * 28
-    LeftArm:setOffsetRot(vec(armPose.leftX, armPose.leftY, armPose.leftZ))
-
-    armPose.rightX = -leftStep * armPose.swing - armPose.lift + armPose.rightAttack + armPose.swimRight
-        + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12
-        + flip * (18 + math.sin(gestureProgress * math.pi * 4 + 1.1) * 12)
-        + cardTrick * (24 - cardWave * 6)
-    armPose.rightY = -armPose.sway + armPose.rightAttackYaw - cardTrick * (6 + cardWave * 4)
-    armPose.rightZ = -rightStep * armPose.roll + armPose.rightAttackRoll + tumble * 72 + flip * 48
-        + cardTrick * (22 + cardWave * 5)
-    armPose.rightShield = rightShieldBlend * (1 - juggle) * (1 - tumble) * (1 - flip)
-    armPose.rightX = math.lerp(armPose.rightX, 42, armPose.rightShield)
-    armPose.rightY = math.lerp(armPose.rightY, 5, armPose.rightShield)
-    armPose.rightZ = math.lerp(armPose.rightZ, 9, armPose.rightShield)
-    armPose.rightX = math.lerp(armPose.rightX, 5, ballSitBlend)
-    armPose.rightZ = math.lerp(armPose.rightZ, 14, ballSitBlend)
-    armPose.rightX = armPose.rightX - armPose.idleDrift * 0.8 * (1 - rightShieldBlend)
-    armPose.rightY = armPose.rightY - armPose.idleRelax * 0.55 * (1 - rightShieldBlend)
-    armPose.rightZ = armPose.rightZ - armPose.idleRelax * 0.65 * (1 - rightShieldBlend)
-    armPose.rightX = armPose.rightX + eldritchBlend * (18 + math.sin(phase * 0.5 + 1.2) * 4)
-        + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
-        + eldritchPose.crawl * 54 + eldritchPose.reach * 68
-        + eldritchPose.unmaking * (82 + math.sin(phase * 2 + math.pi) * 36 * amount)
-        + eldritchPose.boxTuck * 22 + eldritchPose.boxReachR * 92
-        - eldritchPose.boxRise * 24 + eldritchPose.boxExit * 12
-        + eldritchPose.boxUncoil * (22 + math.sin(ticks * 0.34 + math.pi) * 12)
-        + eldritchPose.unmaking * (34 + math.sin(ticks * 0.057 + 1.3) * 68)
-    armPose.rightZ = armPose.rightZ + eldritchBlend * 18 + eldritchPose.unhinge * 58
-        + eldritchPose.crawl * 24 + eldritchPose.reach * 12
-        + eldritchPose.unmaking * 52 + eldritchPose.boxReachL * 20 + eldritchPose.boxReachR * 20
-        + eldritchPose.boxUncoil * 28
-    RightArm:setOffsetRot(vec(armPose.rightX, armPose.rightY, armPose.rightZ))
-    LeftArm.Hand_L:setOffsetRot(vec(
-        cardTrick * (16 + cardWave * 7) + eldritchBlend * 24 + eldritchPose.reach * 24
-            + eldritchPose.unmaking * 32 + eldritchPose.boxReachL * 24 + eldritchPose.boxReachR * 24
-            + eldritchPose.boxUncoil * 34,
-        juggle * 90 + eldritchPose.reach * 12 + eldritchPose.unmaking * 22,
-        -cardTrick * 10 - eldritchBlend * 16 - eldritchPose.reach * 8
-            - eldritchPose.unmaking * 42 - eldritchPose.boxUncoil * 34
-    ))
-    RightArm.Hand_R:setOffsetRot(vec(
-        cardTrick * (16 - cardWave * 6) + eldritchBlend * 24 + eldritchPose.reach * 24
-            + eldritchPose.unmaking * 32 + eldritchPose.boxReachL * 24 + eldritchPose.boxReachR * 24
-            + eldritchPose.boxUncoil * 34,
-        juggle * -90 - eldritchPose.reach * 12 - eldritchPose.unmaking * 22,
-        cardTrick * 10 + eldritchBlend * 16 + eldritchPose.reach * 8
-            + eldritchPose.unmaking * 42 + eldritchPose.boxUncoil * 34
-    ))
-    end -- arm pose scope uses one local table
+    renderCache.leftArmX = (renderCache.useNativeGait and not renderCache.attacking
+        and renderCache.nativeLeftArmRot.x * 0.84 or -renderCache.rightStep * renderCache.armSwing)
+        - renderCache.armLift + renderCache.leftAttack + renderCache.swimLeft
+        + renderCache.juggle * (44 + math.sin(renderCache.time * 0.42) * 5) - renderCache.tumble * 12
+        + renderCache.flip * (18 + math.sin(renderCache.gestureProgress * math.pi * 4) * 12)
+        + renderCache.cardTrick * (24 + renderCache.cardWave * 8)
+    renderCache.leftArmY = (renderCache.useNativeGait and not renderCache.attacking
+        and renderCache.nativeLeftArmRot.y * 0.84 or renderCache.armSway)
+        + renderCache.leftAttackYaw + renderCache.cardTrick * (6 + renderCache.cardWave * 4)
+    renderCache.leftArmZ = (renderCache.useNativeGait and not renderCache.attacking
+        and renderCache.nativeLeftArmRot.z * 0.84 or renderCache.leftStep * renderCache.armRoll)
+        + renderCache.leftAttackRoll - renderCache.tumble * 72 - renderCache.flip * 48
+        - renderCache.cardTrick * (22 - renderCache.cardWave * 5)
+    -- Raise the shield slightly forward and inward; blend back to normal movement
+    -- when it leaves the offhand. Existing emotes still take priority.
+    renderCache.leftShieldPose = state.leftShieldBlend * (1 - renderCache.juggle) * (1 - renderCache.tumble) * (1 - renderCache.flip)
+    renderCache.leftArmX = math.lerp(renderCache.leftArmX, 42, renderCache.leftShieldPose)
+    renderCache.leftArmY = math.lerp(renderCache.leftArmY, -5, renderCache.leftShieldPose)
+    renderCache.leftArmZ = math.lerp(renderCache.leftArmZ, -9, renderCache.leftShieldPose)
+    renderCache.leftArmX = math.lerp(renderCache.leftArmX, 5, renderCache.ballSitBlend)
+    renderCache.leftArmZ = math.lerp(renderCache.leftArmZ, -14, renderCache.ballSitBlend)
+    renderCache.idleArmDrift = math.sin(renderCache.time * 0.034) * 1.5 * renderCache.idleBlend
+    renderCache.idleArmRelax = math.sin(renderCache.time * 0.023 + 1.1) * 0.9 * renderCache.idleBlend
+    renderCache.leftArmX = renderCache.leftArmX + renderCache.idleArmDrift * (1 - state.leftShieldBlend)
+    renderCache.leftArmY = renderCache.leftArmY + renderCache.idleArmRelax * (1 - state.leftShieldBlend)
+    renderCache.leftArmZ = renderCache.leftArmZ + renderCache.idleArmRelax * 0.7 * (1 - state.leftShieldBlend)
+    renderCache.leftArmX = blendNumeric(renderCache.leftArmX, 16, renderCache.sitPose)
+    renderCache.leftArmZ = blendNumeric(renderCache.leftArmZ, -2, renderCache.sitPose)
+    LeftArm:setOffsetRot(vec(renderCache.leftArmX, renderCache.leftArmY, renderCache.leftArmZ))
+    renderCache.leftElbowFlex = clamp(3 + math.max(0, renderCache.leftArmX) * 0.22
+        + renderCache.runBlend * 4 + renderCache.juggle * 5 + renderCache.cardTrick * 3
+        + math.sin(renderCache.time * 0.041 + 0.4) * 1.6 * renderCache.idleBlend, 0, 44)
+    LeftElbow:setOffsetRot(vec(renderCache.leftElbowFlex, 0,
+        math.sin(renderCache.time * 0.033 + 0.7) * 1.2 * renderCache.idleBlend))
+    renderCache.rightArmX = (renderCache.useNativeGait and not renderCache.attacking
+        and renderCache.nativeRightArmRot.x * 0.84 or -renderCache.leftStep * renderCache.armSwing)
+        - renderCache.armLift + renderCache.rightAttack + renderCache.swimRight
+        + renderCache.juggle * (44 + math.sin(renderCache.time * 0.42 + 1.2) * 5) - renderCache.tumble * 12
+        + renderCache.flip * (18 + math.sin(renderCache.gestureProgress * math.pi * 4 + 1.1) * 12)
+        + renderCache.cardTrick * (24 - renderCache.cardWave * 6)
+    renderCache.rightArmY = (renderCache.useNativeGait and not renderCache.attacking
+        and renderCache.nativeRightArmRot.y * 0.84 or -renderCache.armSway)
+        + renderCache.rightAttackYaw - renderCache.cardTrick * (6 + renderCache.cardWave * 4)
+    renderCache.rightArmZ = (renderCache.useNativeGait and not renderCache.attacking
+        and renderCache.nativeRightArmRot.z * 0.84 or -renderCache.rightStep * renderCache.armRoll)
+        + renderCache.rightAttackRoll + renderCache.tumble * 72 + renderCache.flip * 48
+        + renderCache.cardTrick * (22 + renderCache.cardWave * 5)
+    renderCache.rightShieldPose = state.rightShieldBlend * (1 - renderCache.juggle) * (1 - renderCache.tumble) * (1 - renderCache.flip)
+    renderCache.rightArmX = math.lerp(renderCache.rightArmX, 42, renderCache.rightShieldPose)
+    renderCache.rightArmY = math.lerp(renderCache.rightArmY, 5, renderCache.rightShieldPose)
+    renderCache.rightArmZ = math.lerp(renderCache.rightArmZ, 9, renderCache.rightShieldPose)
+    renderCache.rightArmX = math.lerp(renderCache.rightArmX, 5, renderCache.ballSitBlend)
+    renderCache.rightArmZ = math.lerp(renderCache.rightArmZ, 14, renderCache.ballSitBlend)
+    renderCache.rightArmX = renderCache.rightArmX - renderCache.idleArmDrift * 0.8 * (1 - state.rightShieldBlend)
+    renderCache.rightArmY = renderCache.rightArmY - renderCache.idleArmRelax * 0.55 * (1 - state.rightShieldBlend)
+    renderCache.rightArmZ = renderCache.rightArmZ - renderCache.idleArmRelax * 0.65 * (1 - state.rightShieldBlend)
+    renderCache.rightArmX = blendNumeric(renderCache.rightArmX, 16, renderCache.sitPose)
+    renderCache.rightArmZ = blendNumeric(renderCache.rightArmZ, 2, renderCache.sitPose)
+    RightArm:setOffsetRot(vec(renderCache.rightArmX, renderCache.rightArmY, renderCache.rightArmZ))
+    renderCache.rightElbowFlex = clamp(3 + math.max(0, renderCache.rightArmX) * 0.22
+        + renderCache.runBlend * 4 + renderCache.juggle * 5 + renderCache.cardTrick * 3
+        + math.sin(renderCache.time * 0.041 + 1.8) * 1.6 * renderCache.idleBlend, 0, 44)
+    RightElbow:setOffsetRot(vec(renderCache.rightElbowFlex, 0,
+        math.sin(renderCache.time * 0.033 + 2.1) * 1.2 * renderCache.idleBlend))
+    renderCache.leftWristIdle = math.sin(renderCache.time * 0.038 + 0.8) * 2.0 * renderCache.idleBlend
+    renderCache.rightWristIdle = math.sin(renderCache.time * 0.038 + 2.0) * 2.0 * renderCache.idleBlend
+    renderCache.leftWristWalk = math.sin(renderCache.phase + 0.35) * 1.4 * renderCache.amount
+    renderCache.rightWristWalk = math.sin(renderCache.phase + math.pi + 0.35) * 1.4 * renderCache.amount
+    LeftHand:setOffsetRot(vec(renderCache.cardTrick * (16 + renderCache.cardWave * 7) + renderCache.leftWristIdle + renderCache.leftWristWalk, renderCache.juggle * 90, -renderCache.cardTrick * 10 + renderCache.leftWristIdle * 0.45 + renderCache.leftWristWalk * 0.45))
+    RightHand:setOffsetRot(vec(renderCache.cardTrick * (16 - renderCache.cardWave * 7) + renderCache.rightWristIdle + renderCache.rightWristWalk, renderCache.juggle * -90, renderCache.cardTrick * 10 - renderCache.rightWristIdle * 0.45 - renderCache.rightWristWalk * 0.45))
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
     -- Legs also fan outward while the root lies over.
+    LeftLeg:setPos(vec(0, renderCache.sitPose * 0.6, 0))
+    RightLeg:setPos(vec(0, renderCache.sitPose * 0.6, 0))
     LeftLeg:setOffsetRot(vec(
-        leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 + seatedFootSwing
-            + eldritchBlend * 9 + eldritchPose.crawl * 42
-            + eldritchPose.unmaking * (70 + math.sin(ticks * 0.043) * 35)
-            + eldritchPose.boxTuck * 38 + eldritchPose.boxKick + eldritchPose.boxLegs * 12,
+        blendNumeric(renderCache.leftSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 + renderCache.seatedFootSwing, 75, renderCache.sitPose),
         0,
-        -tumble * 22 - ballSitBlend * 5 - eldritchBlend * 7
-            - eldritchPose.crawl * 28 - eldritchPose.unhinge * 14
-            - eldritchPose.unmaking * 30
+        -renderCache.tumble * 22 - renderCache.ballSitBlend * 5 - renderCache.sitPose * 1.5
     ))
     RightLeg:setOffsetRot(vec(
-        rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 - seatedFootSwing
-            + eldritchBlend * 9 + eldritchPose.crawl * 42
-            + eldritchPose.unmaking * (-24 + math.sin(ticks * 0.051 + 2) * 28)
-            + eldritchPose.boxTuck * 38 - eldritchPose.boxKick + eldritchPose.boxLegs * 12,
+        blendNumeric(renderCache.rightSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 - renderCache.seatedFootSwing, 75, renderCache.sitPose),
         0,
-        tumble * 22 + ballSitBlend * 5 + eldritchBlend * 7
-            + eldritchPose.crawl * 28 + eldritchPose.unhinge * 14
-            + eldritchPose.unmaking * 38
+        renderCache.tumble * 22 + renderCache.ballSitBlend * 5 + renderCache.sitPose * 1.5
     ))
+    -- The new knee pivots flex only when the leg lifts; at idle they hold a
+    -- tiny, uneven bend so the legs look relaxed rather than locked straight.
+    renderCache.idleKneeFlex = (2.2 + math.sin(renderCache.time * 0.061 + 0.6) * 1.35) * renderCache.idleBlend
+    -- Counter-rotate the segmented lower leg against the thigh swing, like the
+    -- vanilla MC gait: the knee folds on lift, then opens as the paw plants.
+    renderCache.leftKneeFlex = renderCache.idleKneeFlex
+        + renderCache.stepLiftL * math.lerp(6, 9, renderCache.runBlend) * renderCache.amount
+        + (renderCache.useNativeGait and math.max(0, -renderCache.nativeLeftSwing) * 0.035
+            or math.max(0, -renderCache.leftStep) * 5 * renderCache.amount)
+        + renderCache.tuck * 0.72 + renderCache.sitPose * 13
+        + renderCache.ballSitBlend * 10 + renderCache.tumble * 6
+    renderCache.rightKneeFlex = (2.2 + math.sin(renderCache.time * 0.061 + 1.8) * 1.35) * renderCache.idleBlend
+        + renderCache.stepLiftR * math.lerp(6, 9, renderCache.runBlend) * renderCache.amount
+        + (renderCache.useNativeGait and math.max(0, -renderCache.nativeRightSwing) * 0.035
+            or math.max(0, -renderCache.rightStep) * 5 * renderCache.amount)
+        + renderCache.tuck * 0.72 + renderCache.sitPose * 13
+        + renderCache.ballSitBlend * 10 + renderCache.tumble * 6
+    LeftKnee:setOffsetRot(vec(renderCache.leftKneeFlex, 0,
+        math.sin(renderCache.time * 0.034 + 0.2) * 0.8 * renderCache.idleBlend))
+    RightKnee:setOffsetRot(vec(renderCache.rightKneeFlex, 0,
+        math.sin(renderCache.time * 0.034 + 1.4) * 0.8 * renderCache.idleBlend))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
     -- and plant instead of a continuous skating motion.
-    local leftToe = -math.max(0, leftSwing) * 0.62 + math.max(0, -leftSwing) * 0.16 - tuck
-    local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16 - tuck
-    local idleFootFidget = math.sin(ticks * 0.041) * 1.15 * idleBlend
-    leftToe = leftToe + idleFootFidget + tapPulse * 2.6 - eldritchBlend * 13
-        + eldritchPose.unmaking * (30 + math.sin(phase * 2) * 14 * amount)
-    rightToe = rightToe - idleFootFidget * 0.75 - tapPulse * 2.6 - eldritchBlend * 13
-        + eldritchPose.unmaking * (30 + math.sin(phase * 2 + math.pi) * 14 * amount)
-    local footRoll = clamp(side * 8 * amount, -8, 8)
+    renderCache.leftToe = -renderCache.stepLiftL * math.lerp(2.5, 4, renderCache.runBlend)
+        - math.max(0, renderCache.leftSwing) * 0.28 + math.max(0, -renderCache.leftSwing) * 0.12 - renderCache.tuck
+    renderCache.rightToe = -renderCache.stepLiftR * math.lerp(2.5, 4, renderCache.runBlend)
+        - math.max(0, renderCache.rightSwing) * 0.28 + math.max(0, -renderCache.rightSwing) * 0.12 - renderCache.tuck
+    renderCache.idleFootFidget = math.sin(renderCache.time * 0.041) * 1.15 * renderCache.idleBlend
+    renderCache.leftToe = renderCache.leftToe + renderCache.idleFootFidget + renderCache.tapPulse * 2.6 - renderCache.sitPose * 8
+    renderCache.leftToe = blendNumeric(renderCache.leftToe, 0, renderCache.sitPose)
+    renderCache.rightToe = renderCache.rightToe - renderCache.idleFootFidget * 0.75 - renderCache.tapPulse * 2.6 - renderCache.sitPose * 8
+    renderCache.rightToe = blendNumeric(renderCache.rightToe, 0, renderCache.sitPose)
+    renderCache.footRoll = clamp(renderCache.side * 4 * renderCache.amount, -4, 4) * (1 - renderCache.sitPose)
 
-    LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
-    RightFoot:setOffsetRot(vec(rightToe, 0, -footRoll))
+    LeftFoot:setOffsetRot(vec(renderCache.leftToe, 0, renderCache.footRoll))
+    RightFoot:setOffsetRot(vec(renderCache.rightToe, 0, -renderCache.footRoll))
+
+    if renderCache.boxPlaying then
+        -- Sudden reveal, then a slow crawl out of the box.
+        -- Legs are siblings of Body in this rig, not its children. Keep their
+        -- hip anchors on the same moving track so the body never pulls away.
+        Body:setPos(0, renderCache.boxLift, -renderCache.boxForward)
+        Pelvis:setOffsetRot(vec(
+            52 * renderCache.boxTuck - 34 * renderCache.boxRise + 18 * renderCache.boxExit
+                + 14 * renderCache.boxPeek - 38 * renderCache.boxScare,
+            math.sin(renderCache.time * 0.08) * 8 * renderCache.boxPeek,
+            13 * renderCache.boxTuck + math.sin(renderCache.time * 0.08) * 7 * renderCache.boxUncoil
+        ))
+        Head:setOffsetRot(vec(
+            -28 * renderCache.boxTuck + 18 * renderCache.boxPeek - 10 * renderCache.boxExit
+                - 16 * renderCache.boxUncoil + 42 * renderCache.boxScare,
+            math.sin(renderCache.time * 0.11) * 12 * renderCache.boxUncoil,
+            math.sin(renderCache.time * 0.15) * 9 * renderCache.boxUncoil
+        ))
+        LeftArm:setOffsetRot(vec(
+            22 * renderCache.boxTuck + 92 * renderCache.boxReachL - 24 * renderCache.boxRise
+                + 12 * renderCache.boxExit + 88 * renderCache.boxScare,
+            -12 * renderCache.boxReachL,
+            -20 * renderCache.boxReachL + 20 * renderCache.boxReachR - 28 * renderCache.boxUncoil
+                - 24 * renderCache.boxScare
+        ))
+        RightArm:setOffsetRot(vec(
+            22 * renderCache.boxTuck + 92 * renderCache.boxReachR - 24 * renderCache.boxRise
+                + 12 * renderCache.boxExit + 88 * renderCache.boxScare,
+            12 * renderCache.boxReachR,
+            20 * renderCache.boxReachL + 20 * renderCache.boxReachR + 28 * renderCache.boxUncoil
+                + 24 * renderCache.boxScare
+        ))
+        LeftElbow:setOffsetRot(vec(16 + 42 * renderCache.boxReachL + 24 * renderCache.boxScare, 0, -8 * renderCache.boxReachL))
+        RightElbow:setOffsetRot(vec(16 + 42 * renderCache.boxReachR + 24 * renderCache.boxScare, 0, 8 * renderCache.boxReachR))
+        LeftHand:setOffsetRot(vec(24 * renderCache.boxReachL + 34 * renderCache.boxScare, 0,
+            -18 * renderCache.boxUncoil + 28 * renderCache.boxExit))
+        RightHand:setOffsetRot(vec(24 * renderCache.boxReachR + 34 * renderCache.boxScare, 0,
+            18 * renderCache.boxUncoil - 28 * renderCache.boxExit))
+        LeftLeg:setPos(vec(0, renderCache.boxLift, -renderCache.boxForward))
+        RightLeg:setPos(vec(0, renderCache.boxLift, -renderCache.boxForward))
+        renderCache.boxKick = renderCache.boxLegs * (1 - renderCache.boxExit) * math.sin(renderCache.time * 0.39) * 22
+        LeftLeg:setOffsetRot(vec(30 * renderCache.boxTuck + renderCache.boxKick
+            + 12 * renderCache.boxLegs + 10 * renderCache.boxExit, 0,
+            -12 * renderCache.boxTuck - 8 * renderCache.boxExit))
+        RightLeg:setOffsetRot(vec(30 * renderCache.boxTuck - renderCache.boxKick
+            + 12 * renderCache.boxLegs + 10 * renderCache.boxExit, 0,
+            12 * renderCache.boxTuck + 8 * renderCache.boxExit))
+        LeftKnee:setOffsetRot(vec(18 + renderCache.boxLegs * 18 + renderCache.boxKick * 0.2, 0, -6 * renderCache.boxExit))
+        RightKnee:setOffsetRot(vec(18 + renderCache.boxLegs * 18 - renderCache.boxKick * 0.2, 0, 6 * renderCache.boxExit))
+        LeftFoot:setOffsetRot(vec(-12 * renderCache.boxTuck + renderCache.boxKick * 0.25, 0, -5 * renderCache.boxExit))
+        RightFoot:setOffsetRot(vec(-12 * renderCache.boxTuck - renderCache.boxKick * 0.25, 0, 5 * renderCache.boxExit))
+    else
+        Head:setOffsetRot(vec(
+            renderCache.headLookPitch + renderCache.idleHeadPitch + renderCache.eldritchJitter,
+            renderCache.headLookYaw,
+            renderCache.headLookRoll + renderCache.idleHeadRoll
+                + math.sin(renderCache.time * 0.19) * renderCache.eldritchProgress * 3.0
+        ))
+    end
 end)
 
 -- Keep the world-parented ball at the player's model origin, not the
 -- animated Morrowbells root. partToWorldMatrix returns world coordinates in
 -- blocks, so convert to ModelPart units before placing the World-parented part.
 events.POST_RENDER:register(function(delta)
-    if ballTrickBlend > 0.01 then
+    if state.ballTrickBlend > 0.01 then
         local modelWorld = models.model:partToWorldMatrix()
         -- The sphere mesh begins at its bottom edge (Y=0), so keep that
         -- edge just above the player's ground-level origin.
@@ -1777,7 +2272,8 @@ end)
 --------------------------------------------------
 
 -- Shared bounce keeps the body, neck, and head moving together.
-squapi.bounceWalk:new(Root, 0.4)
+local vanillaBounce = squapi.bounceWalk:new(Root, 0.4)
+vanillaBounce:disable()
 
  
 --------------------------------------------------
@@ -1802,54 +2298,6 @@ addEmoteAction("Ball Trick (Toggle)", "minecraft:snowball", "hop")
 addEmoteAction("Tumble", "minecraft:rabbit_foot", "tumble")
 addEmoteAction("Card Trick", "minecraft:gold_nugget", "cards")
 
-local eldritchPage = action_wheel:newPage("Eldritch Presence")
-
-emotePage:newAction()
-    :title("Eldritch Form & Music Box")
-    :item("minecraft:ender_eye")
-    :onLeftClick(function()
-        action_wheel:setPage(eldritchPage)
-    end)
-
-eldritchPage:newAction()
-    :title("Eldritch Form: Off")
-    :toggleTitle("Eldritch Form: On")
-    :item("minecraft:ink_sac")
-    :toggleItem("minecraft:fermented_spider_eye")
-    :setOnToggle(function(state)
-        setEldritchMode(state)
-    end)
-
-eldritchPage:newAction()
-    :title("Climb Out of the Music Box")
-    :item("minecraft:jukebox")
-    :onLeftClick(function()
-        sendEldritchEmote("music_box")
-    end)
-
-eldritchPage:newAction()
-    :title("Unmaking Movement: Off")
-    :toggleTitle("Unmaking Movement: On")
-    :item("minecraft:bone")
-    :toggleItem("minecraft:sculk_shrieker")
-    :setOnToggle(function(state)
-        applyUnmakingToggle(state)
-    end)
-
-eldritchPage:newAction()
-    :title("Stop Music Box Performance")
-    :item("minecraft:barrier")
-    :onLeftClick(function()
-        sendJesterEmote("stop")
-    end)
-
-eldritchPage:newAction()
-    :title("Back to Jester")
-    :item("minecraft:arrow")
-    :onLeftClick(function()
-        action_wheel:setPage(emotePage)
-    end)
-
 emotePage:newAction()
     :title("Stop Emote")
     :item("minecraft:barrier")
@@ -1857,31 +2305,67 @@ emotePage:newAction()
         sendJesterEmote("stop")
     end)
 
-emotePage:newAction()
+-- Keep the main page at eight actions; rabbit poses and settings live on subpages.
+local modesPage = action_wheel:newPage("Rabbit Modes")
+modesPage:newAction()
+    :title("Burrow: Off")
+    :toggleTitle("Burrow: On")
+    :item("minecraft:dirt")
+    :toggleItem("minecraft:rabbit_foot")
+    :setOnToggle(pings.setBurrow)
+
+sitAction = modesPage:newAction()
+    :title("Sit: Off")
+    :toggleTitle("Sit: On")
+    :item("minecraft:rabbit_foot")
+    :toggleItem("minecraft:carrot")
+    :setOnToggle(pings.setSit)
+
+modesPage:newAction()
+    :title("Eldritch Form: Off")
+    :toggleTitle("Eldritch Form: On")
+    :item("minecraft:ender_eye")
+    :toggleItem("minecraft:sculk_catalyst")
+    :setOnToggle(pings.setEldritch)
+
+modesPage:newAction()
+    :title("Floating Cards: Off")
+    :toggleTitle("Floating Cards: On")
+    :item("minecraft:paper")
+    :toggleItem("minecraft:map")
+    :setOnToggle(pings.setFloatingCards)
+
+modesPage:newAction()
+    :title("Climb Out of the Music Box")
+    :item("minecraft:jukebox")
+    :onLeftClick(function()
+        sendJesterEmote("music_box")
+    end)
+
+modesPage:newAction()
+    :title("Back to Emotes")
+    :item("minecraft:arrow")
+    :onLeftClick(function()
+        action_wheel:setPage(emotePage)
+    end)
+
+local settingsPage = action_wheel:newPage("Morrowbells Settings")
+settingsPage:newAction()
     :title("Ear Bells: Off")
     :toggleTitle("Ear Bells: On")
     :item("minecraft:note_block")
     :toggleItem("minecraft:bell")
     :setOnToggle(pings.setBellSounds)
 
-emotePage:newAction()
+settingsPage:newAction()
     :title("Idle Paw Taps: On")
     :toggleTitle("Idle Paw Taps: Off")
     :item("minecraft:rabbit_foot")
     :toggleItem("minecraft:barrier")
     :setOnToggle(pings.setIdlePawTaps)
 
--- A separate action-wheel page lets you choose which bell tune plays while sprinting.
-local musicPage = action_wheel:newPage("Morrowbells Music")
-emotePage:newAction()
-    :title("Choose Music")
-    :item("minecraft:jukebox")
-    :onLeftClick(function()
-        action_wheel:setPage(musicPage)
-    end)
-
 local function addMusicChoice(title, item, track)
-    musicPage:newAction()
+    settingsPage:newAction()
         :title(title)
         :item(item)
         :onLeftClick(function()
@@ -1889,17 +2373,32 @@ local function addMusicChoice(title, item, track)
         end)
 end
 
-addMusicChoice("Pop Goes the Weasel", "minecraft:clock", 1)
-addMusicChoice("Gravity Falls", "minecraft:emerald", 2)
-addMusicChoice("The Amazing Digital Circus", "minecraft:firework_rocket", 3)
-addMusicChoice("ELDRITCH HORROR", "minecraft:sculk_catalyst", 4)
-addMusicChoice("Lavender Town — Piano Score", "minecraft:amethyst_shard", 5)
+addMusicChoice("Pop Goes the Weasel", "minecraft:rabbit_foot", 1)
+addMusicChoice("Gravity Falls", "minecraft:spyglass", 2)
+addMusicChoice("Amazing Digital Circus (melody)", "minecraft:firework_rocket", 3)
+addMusicChoice("Entry of the Gladiators", "minecraft:music_disc_13", 4)
+addMusicChoice("Lavender Town", "minecraft:amethyst_shard", 5)
+addMusicChoice("ELDRITCH HORROR", "minecraft:sculk_catalyst", 6)
 
-musicPage:newAction()
+settingsPage:newAction()
     :title("Back to Emotes")
     :item("minecraft:arrow")
     :onLeftClick(function()
         action_wheel:setPage(emotePage)
+    end)
+
+emotePage:newAction()
+    :title("Rabbit Modes")
+    :item("minecraft:rabbit_foot")
+    :onLeftClick(function()
+        action_wheel:setPage(modesPage)
+    end)
+
+emotePage:newAction()
+    :title("Settings / Music")
+    :item("minecraft:jukebox")
+    :onLeftClick(function()
+        action_wheel:setPage(settingsPage)
     end)
 
 action_wheel:setPage(emotePage)
