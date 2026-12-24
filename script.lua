@@ -1155,7 +1155,7 @@ state.epicMusicTracks = {
         {126, 68}
         },
         ticksPerEighth = 20 * 60 / (80 * 2),
-        lengthEighths = 656,
+        lengthEighths = 661,
         phraseEighths = 128,
         clock = 0,
         elapsed = 0,
