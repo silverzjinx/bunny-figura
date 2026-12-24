@@ -14841,6 +14841,930 @@
       },
       "type": "cube",
       "uuid": "5b1ce9b1-be88-450e-aefa-023cc53adfdb"
+    },
+    {
+      "name": "MusicBoxBody",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -6,
+        0,
+        -5
+      ],
+      "to": [
+        6,
+        4.7,
+        5
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            32,
+            32
+          ],
+          "texture": 9
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            32,
+            32
+          ],
+          "texture": 9
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            32,
+            32
+          ],
+          "texture": 9
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            32,
+            32
+          ],
+          "texture": 9
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            32,
+            32
+          ],
+          "texture": 9
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            32,
+            32
+          ],
+          "texture": 9
+        }
+      },
+      "type": "cube",
+      "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3001"
+    },
+    {
+      "name": "MusicBoxPlinth",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -6.8,
+        -1,
+        -5.8
+      ],
+      "to": [
+        6.8,
+        0,
+        5.8
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "east": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "south": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "west": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "up": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "down": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        }
+      },
+      "type": "cube",
+      "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3002"
+    },
+    {
+      "name": "MusicBoxFoot_FL",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -6.2,
+        -2,
+        -5.1
+      ],
+      "to": [
+        -4.6,
+        -1,
+        -3.5
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "east": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "south": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "west": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "up": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "down": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        }
+      },
+      "type": "cube",
+      "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3003"
+    },
+    {
+      "name": "MusicBoxFoot_FR",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        4.6,
+        -2,
+        -5.1
+      ],
+      "to": [
+        6.2,
+        -1,
+        -3.5
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "east": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "south": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "west": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "up": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "down": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        }
+      },
+      "type": "cube",
+      "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3004"
+    },
+    {
+      "name": "MusicBoxFoot_BL",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -6.2,
+        -2,
+        3.5
+      ],
+      "to": [
+        -4.6,
+        -1,
+        5.1
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "east": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "south": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "west": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "up": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "down": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        }
+      },
+      "type": "cube",
+      "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3005"
+    },
+    {
+      "name": "MusicBoxFoot_BR",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        4.6,
+        -2,
+        3.5
+      ],
+      "to": [
+        6.2,
+        -1,
+        5.1
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "east": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "south": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "west": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "up": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "down": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        }
+      },
+      "type": "cube",
+      "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3006"
+    },
+    {
+      "name": "MusicBoxLatch",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.1,
+        3.1,
+        -5.55
+      ],
+      "to": [
+        1.1,
+        4.25,
+        -5.05
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "east": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "south": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "west": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "up": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "down": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        }
+      },
+      "type": "cube",
+      "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3007"
+    },
+    {
+      "name": "MusicBoxLid",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -6.5,
+        4.6,
+        -5.4
+      ],
+      "to": [
+        6.5,
+        6,
+        5.4
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        5.2,
+        5.1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            32,
+            0,
+            64,
+            32
+          ],
+          "texture": 9
+        },
+        "east": {
+          "uv": [
+            32,
+            0,
+            64,
+            32
+          ],
+          "texture": 9
+        },
+        "south": {
+          "uv": [
+            32,
+            0,
+            64,
+            32
+          ],
+          "texture": 9
+        },
+        "west": {
+          "uv": [
+            32,
+            0,
+            64,
+            32
+          ],
+          "texture": 9
+        },
+        "up": {
+          "uv": [
+            32,
+            0,
+            64,
+            32
+          ],
+          "texture": 9
+        },
+        "down": {
+          "uv": [
+            32,
+            0,
+            64,
+            32
+          ],
+          "texture": 9
+        }
+      },
+      "type": "cube",
+      "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3008"
+    },
+    {
+      "name": "MusicBoxLidInlay",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -3.2,
+        6.01,
+        -2
+      ],
+      "to": [
+        3.2,
+        6.12,
+        2
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        0,
+        5.2,
+        5.1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "east": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "south": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "west": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "up": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "down": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        }
+      },
+      "type": "cube",
+      "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3009"
+    },
+    {
+      "name": "MusicBoxCrankAxle",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        6,
+        2,
+        -0.55
+      ],
+      "to": [
+        7.2,
+        3,
+        0.55
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        6.5,
+        2.5,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "east": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "south": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "west": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "up": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        },
+        "down": {
+          "uv": [
+            0,
+            32,
+            32,
+            64
+          ],
+          "texture": 9
+        }
+      },
+      "type": "cube",
+      "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3010"
+    },
+    {
+      "name": "MusicBoxCrankHandle",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 0,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        7.1,
+        1.7,
+        -0.55
+      ],
+      "to": [
+        8,
+        3.6,
+        0.55
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        6.5,
+        2.5,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            32,
+            32
+          ],
+          "texture": 9
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            32,
+            32
+          ],
+          "texture": 9
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            32,
+            32
+          ],
+          "texture": 9
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            32,
+            32
+          ],
+          "texture": 9
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            32,
+            32
+          ],
+          "texture": 9
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            32,
+            32
+          ],
+          "texture": 9
+        }
+      },
+      "type": "cube",
+      "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3011"
     }
   ],
   "outliner": [
@@ -15813,6 +16737,89 @@
             "16bdd9c2-7e93-4e2b-ba93-6506ddcc6964",
             "5b1ce9b1-be88-450e-aefa-023cc53adfdb"
           ]
+        },
+        {
+          "name": "EldritchMusicBox",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "color": 0,
+          "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3999",
+          "export": true,
+          "mirror_uv": false,
+          "isOpen": true,
+          "locked": false,
+          "visibility": true,
+          "autouv": 0,
+          "selected": false,
+          "children": [
+            "6cb1b46b-0d5c-4e73-8f90-8e1a006f3001",
+            "6cb1b46b-0d5c-4e73-8f90-8e1a006f3002",
+            "6cb1b46b-0d5c-4e73-8f90-8e1a006f3003",
+            "6cb1b46b-0d5c-4e73-8f90-8e1a006f3004",
+            "6cb1b46b-0d5c-4e73-8f90-8e1a006f3005",
+            "6cb1b46b-0d5c-4e73-8f90-8e1a006f3006",
+            "6cb1b46b-0d5c-4e73-8f90-8e1a006f3007",
+            {
+              "name": "MusicBoxLid",
+              "origin": [
+                0,
+                5.2,
+                5.1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "color": 0,
+              "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3998",
+              "export": true,
+              "mirror_uv": false,
+              "isOpen": true,
+              "locked": false,
+              "visibility": true,
+              "autouv": 0,
+              "selected": false,
+              "children": [
+                "6cb1b46b-0d5c-4e73-8f90-8e1a006f3008",
+                "6cb1b46b-0d5c-4e73-8f90-8e1a006f3009"
+              ]
+            },
+            {
+              "name": "Crank",
+              "origin": [
+                6.5,
+                2.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "color": 0,
+              "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3997",
+              "export": true,
+              "mirror_uv": false,
+              "isOpen": true,
+              "locked": false,
+              "visibility": true,
+              "autouv": 0,
+              "selected": false,
+              "children": [
+                "6cb1b46b-0d5c-4e73-8f90-8e1a006f3010",
+                "6cb1b46b-0d5c-4e73-8f90-8e1a006f3011"
+              ]
+            }
+          ]
         }
       ]
     }
@@ -16069,6 +17076,35 @@
       "saved": true,
       "uuid": "d74c2c5d-0f91-4b73-9f0a-8b17c7b5d611",
       "source": "data:image/png;base64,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Kf8wGCn/9NOP/zAYKf8wGCn/MBgp//TTj/8wGCn/9NOP/3AiNf/TnT7/GRId/wAZEh3/050+/3AiNf/004//cCI1//flvv/35b7/WDAv/48lOP9YMC//9+W+//flvv/004//cCI1/9OdPv8ZEh3/GRId/9OdPv8cJ0f/9NOP//jYhP/42IT/+NiE//jYhP8cJ0f/HCdH/xwnR/8cJ0f/HCdH/xwnR//TnT7/GRId/xkSHf/TnT7/9NOP//TTj//004//6NGp/+jRqf/PcIT/z3CE/+jRqf/o0an/9NOP//TTj//004//050+/xkSHf8ZEh3/050+/3AiNf/004//MBgp/9OdPv8wGCn/050+/zAYKf/TnT7/MBgp/9OdPv/004//cCI1/9OdPv8ZEh3/ABkSHf/TnT7/cCI1///44v9wIjX///ji//flvv//+OL/9+W+///44v/35b7///ji//TTj///+OL/050+/xkSHf8ZEh3/050+/xwnR//004//050+//jYhP/42IT/+NiE//jYhP/42IT/HCdH//jYhP/42IT/HCdH/9OdPv8ZEh3/GRId/9OdPv8qTUz/9NOP/+jRqf/o0an/6NGp/1gwL/9YMC//WDAv/+jRqf/o0an/6NGp/ypNTP/TnT7/GRId/xkSHf/TnT7/cCI1//TTj//TnT7/MBgp/zAYKf8wGCn/9NOP/zAYKf8wGCn/MBgp/9OdPv9wIjX/050+/xkSHf8AGRId/9OdPv9wIjX/9NOP///44v9wIjX///ji/3AiNf//+OL/cCI1///44v9wIjX///ji/3AiNf/TnT7/GRId/xkSHf/TnT7/HCdH//TTj/8cJ0f/+NiE//jYhP/42IT/+NiE//jYhP/42IT/9NOP//TTj//004//050+/xkSHf8ZEh3/050+/ypNTP/004//6NGp/+jRqf/o0an/6NGp/+jRqf/o0an/6NGp/+jRqf/o0an/Kk1M/9OdPv8ZEh3/GRId/9OdPv9wIjX/050+/zAYKf8wGCn/MBgp/zAYKf8wGCn/MBgp/zAYKf8wGCn/9NOP/9OdPv/TnT7/GRId/wAZEh3/050+/3AiNf/004//050+/3AiNf/TnT7/cCI1/9OdPv9wIjX/050+/3AiNf/TnT7/cCI1/9OdPv8ZEh3/GRId/9OdPv8cJ0f/9NOP/xwnR/8cJ0f/+NiE//jYhP/42IT/+NiE//jYhP8cJ0f/9NOP/xwnR//TnT7/GRId/xkSHf/TnT7/Kk1M//TTj//TnT7/6NGp///44v/o0an///ji/+jRqf//+OL/6NGp//TTj/8qTUz/050+/xkSHf8ZEh3/050+/9OdPv/004//MBgp/zAYKf8wGCn/MBgp/zAYKf8wGCn/MBgp/zAYKf/004//cCI1/9OdPv8ZEh3/ABkSHf/TnT7/cCI1//TTj/9wIjX/9+W+/48lOP9BS3P/jyU4//flvv+PJTj/cCI1//TTj/9wIjX/050+/xkSHf8ZEh3/050+/xwnR//004//HCdH/xwnR//TnT7/HCdH//jYhP8cJ0f/HCdH/xwnR//004//HCdH/9OdPv8ZEh3/GRId/9OdPv8qTUz/9NOP/ypNTP//+OL/Kk1M///44v/o0an///ji/ypNTP/TnT7/9NOP/ypNTP/TnT7/GRId/xkSHf/TnT7/cCI1//TTj//TnT7/cCI1/3AiNf9wIjX/cCI1/3AiNf9wIjX/050+//TTj/9wIjX/050+/xkSHf8AGRId/9OdPv9wIjX/9NOP/3AiNf+PJTj/050+/48lOP//+OL/uThE/9OdPv9wIjX/9NOP/3AiNf/TnT7/GRId/xkSHf/TnT7/HCdH//TTj/8cJ0f/050+/xwnR/8cJ0f/HCdH/xwnR/8cJ0f/HCdH//TTj/8cJ0f/050+/xkSHf8ZEh3/050+/ypNTP/004//Kk1M/ypNTP8qTUz/jyU4/48lOP8qTUz/Kk1M/ypNTP/004//Kk1M/9OdPv8ZEh3/GRId/9OdPv9wIjX/9NOP/3AiNf/TnT7/cCI1/3AiNf9wIjX/cCI1/9OdPv9wIjX/9NOP/3AiNf/TnT7/GRId/wAZEh3/050+/3AiNf/004//050+//TTj//004//9NOP//TTj//004//9NOP/9OdPv/004//cCI1/9OdPv8ZEh3/GRId/9OdPv8cJ0f/9NOP//TTj//004//9NOP//TTj//004//9NOP//TTj//004//9NOP/xwnR//TnT7/GRId/xkSHf/TnT7/Kk1M//TTj//004//9NOP//TTj//004//9NOP//TTj//004//9NOP//TTj/8qTUz/050+/xkSHf8ZEh3/050+/3AiNf/004//9NOP//TTj//004//9NOP//TTj//004//9NOP//TTj//004//cCI1/9OdPv8ZEh3/ABkSHf/TnT7///PY/9OdPv9wIjX/cCI1/3AiNf9wIjX/cCI1/3AiNf9wIjX/cCI1/3AiNf//89j/050+/xkSHf8ZEh3/050+///z2P/TnT7/HCdH/xwnR/8cJ0f/HCdH/xwnR/8cJ0f/HCdH/xwnR/8cJ0f///PY/9OdPv8ZEh3/GRId/9OdPv//89j/050+/ypNTP8qTUz/Kk1M/ypNTP8qTUz/Kk1M/ypNTP8qTUz/Kk1M///z2P/TnT7/GRId/xkSHf/TnT7///PY/9OdPv9wIjX/cCI1/3AiNf9wIjX/cCI1/3AiNf9wIjX/cCI1/3AiNf//89j/050+/xkSHf8AGRId/9OdPv/TnT7/050+/9OdPv/TnT7/050+/9OdPv/TnT7/050+/9OdPv/TnT7/050+/9OdPv/TnT7/GRId/xkSHf/TnT7/050+/9OdPv/TnT7/050+/9OdPv/TnT7/050+/9OdPv/TnT7/050+/9OdPv/TnT7/050+/xkSHf8ZEh3/050+/9OdPv/TnT7/050+/9OdPv/TnT7/050+/9OdPv/TnT7/050+/9OdPv/TnT7/050+/9OdPv8ZEh3/GRId/9OdPv/TnT7/050+/9OdPv/TnT7/050+/9OdPv/TnT7/050+/9OdPv/TnT7/050+/9OdPv/TnT7/GRId/wAZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/GRId/xkSHf8ZEh3/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPTTj/8AAAAAAAAAAAAAAADTnT7/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//ji/wAAAAAAAAAAAAAAAP/44v8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANOdPv//+OL/050+/wAAAAD004//AAAAAPTTj/8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANOdPv/004//9NOP//TTj//004//050+/9OdPv/TnT7/050+/9OdPv8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADTnT7///PY/9OdPv8AAAAAAAAAAP/44v8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD004//AAAAAAAAAAAAAAAA050+/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANOdPv8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG9R+BaBjOanAAAAAElFTkSuQmCC"
+    },
+    {
+      "path": "eldritch_music_box.png",
+      "name": "eldritch_music_box.png",
+      "folder": "",
+      "namespace": "",
+      "id": "9",
+      "group": "",
+      "width": 64,
+      "height": 64,
+      "uv_width": 64,
+      "uv_height": 64,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "pbr_channel": "color",
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "6cb1b46b-0d5c-4e73-8f90-8e1a006f3996",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAFlElEQVR42u1aTWsbZxAe27sylhQR1iG3pmAsn3KJUMAXs1ACCTGYnHIp9GY5l5507aH9AXu35Wt/gaEhAfew9GKIkC+9xDaGXlpjyFKcaEOzpe5BHfXd2Xk/VrsrySgDYrUfmt155pmPd1Zzd6q1a5hhsQAAyrYNAABhFEHZtiGMIgAAuFspsz+67Iew4tSkSi/efxzqohJGUUzvh0+R8gGrJVt9ftFSnr94/1ENgPiQaLwIwmU/jD0w3adyHlxB2bYTxqNeqguv27hfKcTDdeD1/vJrfwAA9ZQIAscCzvjz4GrIiBWnxqJOAUEgRQa4DQeaD9cKpXz3zQn4vYBngOxhdbLi1GIgyCSMoiGlZSx69u3PhYbAd998EQ8BpLrsgWVy2efpr5PLfpgJ7NyTIPWEGOMqdFXJReY1mjzPg6sEyLp9E0eYCOpNWEgBMaE2Z6gKWDF0Pvz1t/L+WbO8zBl4n3mOlvTYeXClpbfoKS6+VZVj4n2A7IFl3leBISY6DtTqYm26AOC8nzaxURaodFJ9k2aGhR7mvE07OvG7qjxVFy0pe3Qxm1Y27leGTc3IIUBrufjwnPGmvYFpwhxIiWWPKss/fnAb3IYDAACvj/9MVcrxPpbpQ9MOUZYwMXfI9FEd9BqOhTLPuw0H/F4wBOH45JNxo4T3sbJ4TzRaLHPIIhmQedDebTjQ7pwBAMBBNwCvtQoAAQuCMgTSJDmRUhy1kAlIWzPdS5mM9/efgrv9Etqds5FAsFQeERMdGofeVvX/MtrSpfConsfFjNdaBXf7JXitVWh3zoRwMAfB4uYAHCimHSJ6PY9FlmwJ6zYcOOgGQ68jGxCcVAzgEpz4nWth71bKyuSCIMh0iqzCcKl/edsobDDbo+FovNdaBb8XJKpBsorcid1nOA+QeYcmOM7blAl0sEL1i/rofek+128MPBwMjUbPn/72j3EVwftYsoQWRlHsuKo+y7zGJUyTbtFEEATR+EzLYc7LSHPRQERY1dFhslPpTNtmq0AY1fhYH0BndaKXxXZZ1djQYSq3JM57MZTF+OFymOvmZE2Rju5l2/7PUCumU2RDVs/nvhzmkh2X6bmyh94Xkxe2w6hTBJUOUCkYY58IJZNbmJtyygCORbqpc9ETocRyWPQQzvg5mqu6OtNZos6745B5E3qLhlPjuXImi3E6BJ30RDixGuRYwHWKugeXtciqVSLKg7VSKgNkb35SA0CTE1fquHZWFgYURDpgofNDXNPjtkhxGw4cn1wAAMDczL8dph4R96slW/pyVOwSZf03xxj0ONWTd5Y3rSJzt5YqE2WAvbAwHVVgVmXmAVhYtEvf446/vwnBHwF0fviq0O3b3/+P64X5Cfvg1lLlGj9fb9y77v34vPCteE+nWpvoJ5YE/f1N8PaO4KD7rhCwOf2TToIxALaay9DeWQd3+yflj7xWXXqu3TmVnuP0T1UVaO+sg7d3NLLxWnAM9E8UAG/vCNo766mME/9wpANBp3/iIaDKAaJRnNFiny0Lh2nMAakY4PcCpfG6a6aRAZZJjHqteswo1YoNr/N7AXiteowFReSAw90n8OjFq/EwwGS5qjpfBAOyGG9cBdCrnHHcPzvxOhoKeTHgcPcJAMwlPoPjBTNANByNF78rS2RODHj04nWq47n2AVnkRvYBW81lI9qrjufJAB3N04aBlgFcT9B9c8Iqkx3PkwG6pJc2Kc4XEaPjrAJjXwuI3kaPi9/HkQMOdx+nOp6ZAbKyJqO9rGzmVwVeAcB14jNKT5CaASat8DirwCi1f6R5AG2HdTL4K9vp1M8DrDQeUoWCSSs8jX1AqomQbhiimwzd+ImQatxlct2NnwiZgKA6f2P6AH9/E7aay9Jt8+Ea+L2A3ap+N40M+Pxe4PPL0RmXmQfgX/tk7JVMedaRAAAAAElFTkSuQmCC",
+      "relative_path": "eldritch_music_box.png"
     }
   ],
   "animations": [
