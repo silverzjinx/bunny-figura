@@ -167,8 +167,12 @@ local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
 local LeftFoot = LeftLeg.Foot_L
 local RightFoot = RightLeg.Foot_R
+local LeftKnee = LeftLeg.Knee_L
+local RightKnee = RightLeg.Knee_R
 local LeftArm = Pelvis.LeftArm
 local RightArm = Pelvis.RightArm
+local LeftElbow = LeftArm.Elbow_L
+local RightElbow = RightArm.Elbow_R
 local armsInFirstPerson = false
 
 --------------------------------------------------
@@ -1398,9 +1402,14 @@ events.RENDER:register(function(delta, context)
     end
     if sitEnabled then renderCache.idleBlend = renderCache.idleBlend * (1 - sitBlend) end
 
-    -- Gentle breathing, idle sway, and a little landing bounce.
+    -- Softer, less metronomic idle: overlapping breath and weight-shift cycles.
     renderCache.breath = math.sin(ticks * 0.055) * 0.45
-    renderCache.idleSway = math.sin(ticks * 0.035) * 0.35
+    renderCache.idleSway = (math.sin(ticks * 0.035) * 0.24
+        + math.sin(ticks * 0.019 + 1.1) * 0.11) * (renderCache.idleBlend > 0 and 1 or 0)
+    renderCache.idleHeadPitch = (math.sin(ticks * 0.027 + 0.8) * 1.25
+        + math.sin(ticks * 0.013) * 0.55) * renderCache.idleBlend
+    renderCache.idleHeadRoll = math.sin(ticks * 0.021 + 1.7) * 1.35 * renderCache.idleBlend
+    Head:setOffsetRot(vec(renderCache.idleHeadPitch, 0, renderCache.idleHeadRoll))
     renderCache.landingPulse = 0
     if landingAge >= 0 then
         renderCache.landingPulse = math.sin(landingAge * 0.85) * math.exp(-landingAge * 0.22)
@@ -1827,6 +1836,11 @@ events.RENDER:register(function(delta, context)
     renderCache.leftArmX = blendNumeric(renderCache.leftArmX, 16, renderCache.sitPose)
     renderCache.leftArmZ = blendNumeric(renderCache.leftArmZ, -2, renderCache.sitPose)
     LeftArm:setOffsetRot(vec(renderCache.leftArmX, renderCache.leftArmY, renderCache.leftArmZ))
+    renderCache.leftElbowFlex = clamp(6.5 + math.max(0, renderCache.leftArmX) * 0.22
+        + renderCache.juggle * 5 + renderCache.cardTrick * 3
+        + math.sin(ticks * 0.041 + 0.4) * 1.6 * renderCache.idleBlend, 0, 38)
+    LeftElbow:setOffsetRot(vec(renderCache.leftElbowFlex, 0,
+        math.sin(ticks * 0.033 + 0.7) * 1.2 * renderCache.idleBlend))
     renderCache.rightArmX = -renderCache.leftStep * renderCache.armSwing - renderCache.armLift + renderCache.rightAttack + renderCache.swimRight
         + renderCache.juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - renderCache.tumble * 12
         + renderCache.flip * (18 + math.sin(renderCache.gestureProgress * math.pi * 4 + 1.1) * 12)
@@ -1846,8 +1860,15 @@ events.RENDER:register(function(delta, context)
     renderCache.rightArmX = blendNumeric(renderCache.rightArmX, 16, renderCache.sitPose)
     renderCache.rightArmZ = blendNumeric(renderCache.rightArmZ, 2, renderCache.sitPose)
     RightArm:setOffsetRot(vec(renderCache.rightArmX, renderCache.rightArmY, renderCache.rightArmZ))
-    LeftArm.Hand_L:setOffsetRot(vec(renderCache.cardTrick * (16 + renderCache.cardWave * 7), renderCache.juggle * 90, -renderCache.cardTrick * 10))
-    RightArm.Hand_R:setOffsetRot(vec(renderCache.cardTrick * (16 - renderCache.cardWave * 7), renderCache.juggle * -90, renderCache.cardTrick * 10))
+    renderCache.rightElbowFlex = clamp(6.5 + math.max(0, renderCache.rightArmX) * 0.22
+        + renderCache.juggle * 5 + renderCache.cardTrick * 3
+        + math.sin(ticks * 0.041 + 1.8) * 1.6 * renderCache.idleBlend, 0, 38)
+    RightElbow:setOffsetRot(vec(renderCache.rightElbowFlex, 0,
+        math.sin(ticks * 0.033 + 2.1) * 1.2 * renderCache.idleBlend))
+    renderCache.leftWristIdle = math.sin(ticks * 0.038 + 0.8) * 2.0 * renderCache.idleBlend
+    renderCache.rightWristIdle = math.sin(ticks * 0.038 + 2.0) * 2.0 * renderCache.idleBlend
+    LeftArm.Hand_L:setOffsetRot(vec(renderCache.cardTrick * (16 + renderCache.cardWave * 7) + renderCache.leftWristIdle, renderCache.juggle * 90, -renderCache.cardTrick * 10 + renderCache.leftWristIdle * 0.45))
+    RightArm.Hand_R:setOffsetRot(vec(renderCache.cardTrick * (16 - renderCache.cardWave * 7) + renderCache.rightWristIdle, renderCache.juggle * -90, renderCache.cardTrick * 10 - renderCache.rightWristIdle * 0.45))
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
@@ -1864,6 +1885,19 @@ events.RENDER:register(function(delta, context)
         0,
         renderCache.tumble * 22 + renderCache.ballSitBlend * 5 + renderCache.sitPose * 1.5
     ))
+    -- The new knee pivots flex only when the leg lifts; at idle they hold a
+    -- tiny, uneven bend so the legs look relaxed rather than locked straight.
+    renderCache.idleKneeFlex = (2.2 + math.sin(ticks * 0.061 + 0.6) * 1.35) * renderCache.idleBlend
+    renderCache.leftKneeFlex = renderCache.idleKneeFlex
+        + math.max(0, renderCache.leftStep) * 20 * renderCache.amount
+        + renderCache.tuck * 0.72 + renderCache.sitPose * 13
+    renderCache.rightKneeFlex = (2.2 + math.sin(ticks * 0.061 + 1.8) * 1.35) * renderCache.idleBlend
+        + math.max(0, renderCache.rightStep) * 20 * renderCache.amount
+        + renderCache.tuck * 0.72 + renderCache.sitPose * 13
+    LeftKnee:setOffsetRot(vec(renderCache.leftKneeFlex, 0,
+        math.sin(ticks * 0.034 + 0.2) * 0.8 * renderCache.idleBlend))
+    RightKnee:setOffsetRot(vec(renderCache.rightKneeFlex, 0,
+        math.sin(ticks * 0.034 + 1.4) * 0.8 * renderCache.idleBlend))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
@@ -1909,6 +1943,8 @@ events.RENDER:register(function(delta, context)
             20 * renderCache.boxReachL + 20 * renderCache.boxReachR + 28 * renderCache.boxUncoil
                 + 70 * renderCache.boxScare
         ))
+        LeftElbow:setOffsetRot(vec(16 + 42 * renderCache.boxReachL + 24 * renderCache.boxScare, 0, -8 * renderCache.boxReachL))
+        RightElbow:setOffsetRot(vec(16 + 42 * renderCache.boxReachR + 24 * renderCache.boxScare, 0, 8 * renderCache.boxReachR))
         LeftArm.Hand_L:setOffsetRot(vec(24 * renderCache.boxReachL + 34 * renderCache.boxScare, 0, -18 * renderCache.boxUncoil))
         RightArm.Hand_R:setOffsetRot(vec(24 * renderCache.boxReachR + 34 * renderCache.boxScare, 0, 18 * renderCache.boxUncoil))
         LeftLeg:setPos(vec(0, renderCache.boxLegLift, -renderCache.boxForward))
@@ -1920,10 +1956,12 @@ events.RENDER:register(function(delta, context)
         RightLeg:setOffsetRot(vec(30 * renderCache.boxTuck - renderCache.boxKick
             + 12 * renderCache.boxLegs + 10 * renderCache.boxExit, 0,
             12 * renderCache.boxTuck + 8 * renderCache.boxExit))
+        LeftKnee:setOffsetRot(vec(18 + renderCache.boxLegs * 18 + renderCache.boxKick * 0.2, 0, -6 * renderCache.boxExit))
+        RightKnee:setOffsetRot(vec(18 + renderCache.boxLegs * 18 - renderCache.boxKick * 0.2, 0, 6 * renderCache.boxExit))
         LeftFoot:setOffsetRot(vec(-12 * renderCache.boxTuck + renderCache.boxKick * 0.25, 0, -5 * renderCache.boxExit))
         RightFoot:setOffsetRot(vec(-12 * renderCache.boxTuck - renderCache.boxKick * 0.25, 0, 5 * renderCache.boxExit))
     else
-        Head:setOffsetRot(vec(0, 0, 0))
+        Head:setOffsetRot(vec(renderCache.idleHeadPitch, 0, renderCache.idleHeadRoll))
     end
 end)
 
