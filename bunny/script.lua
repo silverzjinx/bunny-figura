@@ -1759,11 +1759,17 @@ events.RENDER:register(function(delta, context)
     renderCache.leftStep = math.sin(renderCache.phase)
     renderCache.rightStep = math.sin(renderCache.phase + math.pi)
     renderCache.airStep = math.sin(renderCache.airMotion)
+    renderCache.runBlend = player:isSprinting() and 1 or 0
+    renderCache.strideScale = math.lerp(29, 39, renderCache.runBlend)
     renderCache.ballWalk = 0.85 * renderCache.flip * renderCache.ballMoveBlend * (1 - renderCache.ballJumpAir)
     renderCache.seatedFootSwing = math.sin(ticks * 0.13) * 3.5 * renderCache.ballSitBlend
-    renderCache.leftSwing = (renderCache.leftStep * 31 * renderCache.amount + renderCache.airStep * 13 * renderCache.airborne
+    -- Smooth, rounded stride: the legs ease through the back swing and lift
+    -- more decisively on the forward half, with a shorter, quicker run cycle.
+    renderCache.stepLiftL = math.max(0, math.cos(renderCache.phase)) ^ 1.35
+    renderCache.stepLiftR = math.max(0, -math.cos(renderCache.phase)) ^ 1.35
+    renderCache.leftSwing = (renderCache.leftStep * renderCache.strideScale * renderCache.amount + renderCache.airStep * 13 * renderCache.airborne
         + math.sin(ticks * 0.55) * 34 * renderCache.ballWalk) * renderCache.crouchScale
-    renderCache.rightSwing = (renderCache.rightStep * 31 * renderCache.amount - renderCache.airStep * 13 * renderCache.airborne
+    renderCache.rightSwing = (renderCache.rightStep * renderCache.strideScale * renderCache.amount - renderCache.airStep * 13 * renderCache.airborne
         + math.sin(ticks * 0.55 + math.pi) * 34 * renderCache.ballWalk) * renderCache.crouchScale
     renderCache.verticalSpeed = squassets.verticalVel()
     renderCache.airBend = renderCache.airborne * clamp(-renderCache.verticalSpeed * 20, -12, 16)
@@ -1803,8 +1809,8 @@ events.RENDER:register(function(delta, context)
     end
 
     renderCache.armMotion = 1
-    renderCache.armSwing = 15 * renderCache.amount * renderCache.crouchScale * renderCache.armMotion
-    renderCache.armRoll = 4.5 * renderCache.amount * renderCache.crouchScale * renderCache.armMotion
+    renderCache.armSwing = math.lerp(14, 19, renderCache.runBlend) * renderCache.amount * renderCache.crouchScale * renderCache.armMotion
+    renderCache.armRoll = math.lerp(3.5, 5.5, renderCache.runBlend) * renderCache.amount * renderCache.crouchScale * renderCache.armMotion
     renderCache.armSway = math.sin(renderCache.phase * 0.5) * 1.2 * renderCache.armMotion
     renderCache.armLift = renderCache.airArmLift * 0.55 * renderCache.armMotion
     -- The active arm swings forward; the other arm gives a small counter-motion.
@@ -1838,9 +1844,9 @@ events.RENDER:register(function(delta, context)
     renderCache.leftArmX = blendNumeric(renderCache.leftArmX, 16, renderCache.sitPose)
     renderCache.leftArmZ = blendNumeric(renderCache.leftArmZ, -2, renderCache.sitPose)
     LeftArm:setOffsetRot(vec(renderCache.leftArmX, renderCache.leftArmY, renderCache.leftArmZ))
-    renderCache.leftElbowFlex = clamp(6.5 + math.max(0, renderCache.leftArmX) * 0.22
-        + renderCache.juggle * 5 + renderCache.cardTrick * 3
-        + math.sin(ticks * 0.041 + 0.4) * 1.6 * renderCache.idleBlend, 0, 38)
+    renderCache.leftElbowFlex = clamp(5 + math.max(0, renderCache.leftArmX) * 0.30
+        + renderCache.runBlend * 7 + renderCache.juggle * 5 + renderCache.cardTrick * 3
+        + math.sin(ticks * 0.041 + 0.4) * 1.6 * renderCache.idleBlend, 0, 44)
     LeftElbow:setOffsetRot(vec(renderCache.leftElbowFlex, 0,
         math.sin(ticks * 0.033 + 0.7) * 1.2 * renderCache.idleBlend))
     renderCache.rightArmX = -renderCache.leftStep * renderCache.armSwing - renderCache.armLift + renderCache.rightAttack + renderCache.swimRight
@@ -1862,9 +1868,9 @@ events.RENDER:register(function(delta, context)
     renderCache.rightArmX = blendNumeric(renderCache.rightArmX, 16, renderCache.sitPose)
     renderCache.rightArmZ = blendNumeric(renderCache.rightArmZ, 2, renderCache.sitPose)
     RightArm:setOffsetRot(vec(renderCache.rightArmX, renderCache.rightArmY, renderCache.rightArmZ))
-    renderCache.rightElbowFlex = clamp(6.5 + math.max(0, renderCache.rightArmX) * 0.22
-        + renderCache.juggle * 5 + renderCache.cardTrick * 3
-        + math.sin(ticks * 0.041 + 1.8) * 1.6 * renderCache.idleBlend, 0, 38)
+    renderCache.rightElbowFlex = clamp(5 + math.max(0, renderCache.rightArmX) * 0.30
+        + renderCache.runBlend * 7 + renderCache.juggle * 5 + renderCache.cardTrick * 3
+        + math.sin(ticks * 0.041 + 1.8) * 1.6 * renderCache.idleBlend, 0, 44)
     RightElbow:setOffsetRot(vec(renderCache.rightElbowFlex, 0,
         math.sin(ticks * 0.033 + 2.1) * 1.2 * renderCache.idleBlend))
     renderCache.leftWristIdle = math.sin(ticks * 0.038 + 0.8) * 2.0 * renderCache.idleBlend
@@ -1891,11 +1897,11 @@ events.RENDER:register(function(delta, context)
     -- tiny, uneven bend so the legs look relaxed rather than locked straight.
     renderCache.idleKneeFlex = (2.2 + math.sin(ticks * 0.061 + 0.6) * 1.35) * renderCache.idleBlend
     renderCache.leftKneeFlex = renderCache.idleKneeFlex
-        + math.max(0, renderCache.leftStep) * 20 * renderCache.amount
+        + renderCache.stepLiftL * math.lerp(17, 25, renderCache.runBlend) * renderCache.amount
         + renderCache.tuck * 0.72 + renderCache.sitPose * 13
         + renderCache.ballSitBlend * 10 + renderCache.tumble * 6
     renderCache.rightKneeFlex = (2.2 + math.sin(ticks * 0.061 + 1.8) * 1.35) * renderCache.idleBlend
-        + math.max(0, renderCache.rightStep) * 20 * renderCache.amount
+        + renderCache.stepLiftR * math.lerp(17, 25, renderCache.runBlend) * renderCache.amount
         + renderCache.tuck * 0.72 + renderCache.sitPose * 13
         + renderCache.ballSitBlend * 10 + renderCache.tumble * 6
     LeftKnee:setOffsetRot(vec(renderCache.leftKneeFlex, 0,
@@ -1906,8 +1912,10 @@ events.RENDER:register(function(delta, context)
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
     -- and plant instead of a continuous skating motion.
-    renderCache.leftToe = -math.max(0, renderCache.leftSwing) * 0.62 + math.max(0, -renderCache.leftSwing) * 0.16 - renderCache.tuck
-    renderCache.rightToe = -math.max(0, renderCache.rightSwing) * 0.62 + math.max(0, -renderCache.rightSwing) * 0.16 - renderCache.tuck
+    renderCache.leftToe = -renderCache.stepLiftL * math.lerp(9, 13, renderCache.runBlend)
+        - math.max(0, renderCache.leftSwing) * 0.28 + math.max(0, -renderCache.leftSwing) * 0.12 - renderCache.tuck
+    renderCache.rightToe = -renderCache.stepLiftR * math.lerp(9, 13, renderCache.runBlend)
+        - math.max(0, renderCache.rightSwing) * 0.28 + math.max(0, -renderCache.rightSwing) * 0.12 - renderCache.tuck
     renderCache.idleFootFidget = math.sin(ticks * 0.041) * 1.15 * renderCache.idleBlend
     renderCache.leftToe = renderCache.leftToe + renderCache.idleFootFidget + renderCache.tapPulse * 2.6 - renderCache.sitPose * 8
     renderCache.leftToe = blendNumeric(renderCache.leftToe, 0, renderCache.sitPose)
@@ -1920,6 +1928,8 @@ events.RENDER:register(function(delta, context)
 
     if renderCache.boxPlaying then
         -- Sudden reveal, then a slow crawl out of the box.
+        -- Legs are siblings of Body in this rig, not its children. Keep their
+        -- hip anchors on the same moving track so the body never pulls away.
         Body:setPos(0, renderCache.boxLift, -renderCache.boxForward)
         Pelvis:setOffsetRot(vec(
             52 * renderCache.boxTuck - 34 * renderCache.boxRise + 18 * renderCache.boxExit
@@ -1951,8 +1961,8 @@ events.RENDER:register(function(delta, context)
         RightElbow:setOffsetRot(vec(16 + 42 * renderCache.boxReachR + 24 * renderCache.boxScare, 0, 8 * renderCache.boxReachR))
         LeftHand:setOffsetRot(vec(24 * renderCache.boxReachL + 34 * renderCache.boxScare, 0, -18 * renderCache.boxUncoil))
         RightHand:setOffsetRot(vec(24 * renderCache.boxReachR + 34 * renderCache.boxScare, 0, 18 * renderCache.boxUncoil))
-        LeftLeg:setPos(vec(0, renderCache.boxLegLift, -renderCache.boxForward))
-        RightLeg:setPos(vec(0, renderCache.boxLegLift, -renderCache.boxForward))
+        LeftLeg:setPos(vec(0, renderCache.boxLift, -renderCache.boxForward))
+        RightLeg:setPos(vec(0, renderCache.boxLift, -renderCache.boxForward))
         renderCache.boxKick = renderCache.boxLegs * (1 - renderCache.boxExit) * math.sin(ticks * 0.39) * 22
         LeftLeg:setOffsetRot(vec(30 * renderCache.boxTuck + renderCache.boxKick
             + 12 * renderCache.boxLegs + 10 * renderCache.boxExit, 0,
