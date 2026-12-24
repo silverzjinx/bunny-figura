@@ -61,7 +61,7 @@ end
 -- SpriteTask geometry starts at (0,0), then Figura flips X/Y at render time;
 -- therefore setPos is the TOP-RIGHT anchor. Offset the part pivot by half-size
 -- so the visible sprite center lands exactly on the red center pixel block.
-local eyePupilWidth, eyePupilHeight = 2.00, 2.55
+local eyePupilWidth, eyePupilHeight = 1.35, 1.72
 local eyeCenterLeftX, eyeCenterRightX = -2.53, 2.53
 local eyeCenterY, eyeFrontZ = 4.0875, -3.82
 
@@ -99,8 +99,8 @@ bunnyGaze.config.turnStrength = 28
 bunnyGaze.config.faceDirection = false
 bunnyGaze.config.faceBlocks = false
 bunnyGaze.config.faceEntities = false
-bunnyGaze:newEye(EyePupilL, 0.35, 0.75, 0.55, 0.55)
-bunnyGaze:newEye(EyePupilR, 0.75, 0.35, 0.55, 0.55)
+bunnyGaze:newEye(EyePupilL, 0.35, 0.75, 0.22, 0.22)
+bunnyGaze:newEye(EyePupilR, 0.75, 0.35, 0.22, 0.22)
 
 local eyeHaloWidth, eyeHaloHeight = 2.65, 3.10
 local eyeHaloOffsetX = (eyeHaloWidth - eyePupilWidth) * 0.5
