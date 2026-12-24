@@ -647,6 +647,10 @@ end
 local function setEldritchMode(state)
     eldritchMode = state
     pings.setEldritchMode(state)
+    if not state then
+        eldritchUnmakingMode = false
+        pings.setEldritchUnmakingMode(false)
+    end
     if not state and gestureType >= 6 then
         sendJesterEmote("stop")
     end
