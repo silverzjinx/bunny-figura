@@ -808,7 +808,7 @@ local eldritchHorrorEventIndex = 1
 -- Open Arms: warm A-major color, relaxed ~99 BPM pulse, and a lilting mallet feel.
 -- Keep Your Friends Close: stormier A-flat-major color, theatrical 80 BPM pulse,
 -- building from a sparse low ostinato into a brighter, denser upper line.
-local epicMusicTracks = {
+state.epicMusicTracks = {
     openArms = {
         events = {
         {0, 42},
@@ -1194,15 +1194,15 @@ local function resetMusicPlayback()
     lavenderTownEventIndex = 1
     eldritchHorrorClock = 0
     eldritchHorrorEventIndex = 1
-    epicMusicTracks.openArms.clock = 0
-    epicMusicTracks.openArms.eventIndex = 1
-    epicMusicTracks.keepFriendsClose.clock = 0
-    epicMusicTracks.keepFriendsClose.eventIndex = 1
+    state.epicMusicTracks.openArms.clock = 0
+    state.epicMusicTracks.openArms.eventIndex = 1
+    state.epicMusicTracks.keepFriendsClose.clock = 0
+    state.epicMusicTracks.keepFriendsClose.eventIndex = 1
     state.rabbitSqueakNext = state.ticks + 320
 end
 
 function pings.setBellSounds(enabled)
-    state.bellSoundsEnabled = enabled
+    state.bellSoundsEnabled = enabled == true
     state.bellSoundCooldown = 0
     resetMusicPlayback()
 end
@@ -1681,37 +1681,37 @@ events.TICK:register(function()
             end
 
         elseif state.musicTrack == 7 then
-            epicMusicTracks.openArms.clock = epicMusicTracks.openArms.clock + 1
-            while epicMusicTracks.openArms.eventIndex <= #epicMusicTracks.openArms.events do
-                if epicMusicTracks.openArms.events[epicMusicTracks.openArms.eventIndex][1]
-                    * epicMusicTracks.openArms.ticksPerEighth > epicMusicTracks.openArms.clock then break end
+            state.epicMusicTracks.openArms.clock = state.epicMusicTracks.openArms.clock + 1
+            while state.epicMusicTracks.openArms.eventIndex <= #state.epicMusicTracks.openArms.events do
+                if state.epicMusicTracks.openArms.events[state.epicMusicTracks.openArms.eventIndex][1]
+                    * state.epicMusicTracks.openArms.ticksPerEighth > state.epicMusicTracks.openArms.clock then break end
                 playMusicBell(
-                    2 ^ ((epicMusicTracks.openArms.events[epicMusicTracks.openArms.eventIndex][2] - 66) / 12),
-                    epicMusicTracks.openArms.eventIndex
+                    2 ^ ((state.epicMusicTracks.openArms.events[state.epicMusicTracks.openArms.eventIndex][2] - 66) / 12),
+                    state.epicMusicTracks.openArms.eventIndex
                 )
-                epicMusicTracks.openArms.eventIndex = epicMusicTracks.openArms.eventIndex + 1
+                state.epicMusicTracks.openArms.eventIndex = state.epicMusicTracks.openArms.eventIndex + 1
             end
-            if epicMusicTracks.openArms.clock >= epicMusicTracks.openArms.lengthEighths
-                * epicMusicTracks.openArms.ticksPerEighth then
-                epicMusicTracks.openArms.clock = 0
-                epicMusicTracks.openArms.eventIndex = 1
+            if state.epicMusicTracks.openArms.clock >= state.epicMusicTracks.openArms.lengthEighths
+                * state.epicMusicTracks.openArms.ticksPerEighth then
+                state.epicMusicTracks.openArms.clock = 0
+                state.epicMusicTracks.openArms.eventIndex = 1
             end
 
         elseif state.musicTrack == 8 then
-            epicMusicTracks.keepFriendsClose.clock = epicMusicTracks.keepFriendsClose.clock + 1
-            while epicMusicTracks.keepFriendsClose.eventIndex <= #epicMusicTracks.keepFriendsClose.events do
-                if epicMusicTracks.keepFriendsClose.events[epicMusicTracks.keepFriendsClose.eventIndex][1]
-                    * epicMusicTracks.keepFriendsClose.ticksPerEighth > epicMusicTracks.keepFriendsClose.clock then break end
+            state.epicMusicTracks.keepFriendsClose.clock = state.epicMusicTracks.keepFriendsClose.clock + 1
+            while state.epicMusicTracks.keepFriendsClose.eventIndex <= #state.epicMusicTracks.keepFriendsClose.events do
+                if state.epicMusicTracks.keepFriendsClose.events[state.epicMusicTracks.keepFriendsClose.eventIndex][1]
+                    * state.epicMusicTracks.keepFriendsClose.ticksPerEighth > state.epicMusicTracks.keepFriendsClose.clock then break end
                 playMusicBell(
-                    2 ^ ((epicMusicTracks.keepFriendsClose.events[epicMusicTracks.keepFriendsClose.eventIndex][2] - 66) / 12),
-                    epicMusicTracks.keepFriendsClose.eventIndex
+                    2 ^ ((state.epicMusicTracks.keepFriendsClose.events[state.epicMusicTracks.keepFriendsClose.eventIndex][2] - 66) / 12),
+                    state.epicMusicTracks.keepFriendsClose.eventIndex
                 )
-                epicMusicTracks.keepFriendsClose.eventIndex = epicMusicTracks.keepFriendsClose.eventIndex + 1
+                state.epicMusicTracks.keepFriendsClose.eventIndex = state.epicMusicTracks.keepFriendsClose.eventIndex + 1
             end
-            if epicMusicTracks.keepFriendsClose.clock >= epicMusicTracks.keepFriendsClose.lengthEighths
-                * epicMusicTracks.keepFriendsClose.ticksPerEighth then
-                epicMusicTracks.keepFriendsClose.clock = 0
-                epicMusicTracks.keepFriendsClose.eventIndex = 1
+            if state.epicMusicTracks.keepFriendsClose.clock >= state.epicMusicTracks.keepFriendsClose.lengthEighths
+                * state.epicMusicTracks.keepFriendsClose.ticksPerEighth then
+                state.epicMusicTracks.keepFriendsClose.clock = 0
+                state.epicMusicTracks.keepFriendsClose.eventIndex = 1
             end
         end
 
