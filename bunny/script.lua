@@ -165,10 +165,10 @@ MusicBox.part:setVisible(false)
 
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
-local LeftFoot = LeftKnee.Foot_L
-local RightFoot = RightKnee.Foot_R
 local LeftKnee = LeftLeg.Knee_L
 local RightKnee = RightLeg.Knee_R
+local LeftFoot = LeftKnee.Foot_L
+local RightFoot = RightKnee.Foot_R
 local LeftArm = Pelvis.LeftArm
 local RightArm = Pelvis.RightArm
 local LeftElbow = LeftArm.Elbow_L
