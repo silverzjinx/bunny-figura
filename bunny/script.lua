@@ -746,7 +746,7 @@ events.TICK:register(function()
     -- Songs advance during ordinary walking, sprinting, and jumps.
     -- They pause when the player is standing still, then resume at the same spot.
     local musicMoving = speed > 0.025 or not onGround or gestureType == 10
-    if bellSoundsEnabled and musicMoving and gestureType ~= 5 then
+    if (bellSoundsEnabled or gestureType == 10) and musicMoving and gestureType ~= 5 then
         if musicTrack == 2 then
             -- Gravity Falls: exact event positions from the public NBS arrangement.
             gravityFallsClock = gravityFallsClock + gravityFallsTempo / 20
@@ -1157,16 +1157,11 @@ events.RENDER:register(function(delta, context)
         Root:setPos(rootBasePos[1], rootBasePos[2] + lift, rootBasePos[3])
         Root:setOffsetRot(vec(spinProgress * 720, wobble, wobble * 0.55))
     elseif gestureType == 10 then
-        -- Fold into the music box, then uncurl out in one deliberate performance.
-        Root:setOffsetPivot(0, 8, 0)
-        Root:setPos(rootBasePos[1],
-            rootBasePos[2] - 2 + math.sin(gestureProgress * math.pi) * 3,
-            rootBasePos[3])
-        Root:setOffsetRot(vec(
-            -24 * eldritchPose.boxFold + 14 * eldritchPose.boxOpen,
-            0,
-            math.sin(gestureProgress * math.pi * 2) * 7
-        ))
+        -- Keep the actual box planted at the player's feet. The torso, head,
+        -- arms and legs perform the fold/unfurl; the prop does not levitate.
+        Root:setOffsetPivot(0, 0, 0)
+        Root:setPos(rootBasePos)
+        Root:setOffsetRot(vec(0, 0, 0))
     else
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos)
