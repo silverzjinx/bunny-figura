@@ -386,6 +386,19 @@ local popGoesClock = 0
 local popGoesEventIndex = 1
 local popGoesEighthTicks = 20 * 60 / (popGoesTempo * 2)
 
+-- Lavender Town: the supplied four-page piano score is marked 4/4 at 120 BPM.
+-- The opening melody is played in quarter notes with a soft piano-like timbre.
+-- Four bars are kept as a phrase and looped cleanly while the track is selected.
+local lavenderTownEvents = {
+    {0, 72}, {10, 79}, {20, 83}, {30, 78},
+    {40, 72}, {50, 79}, {60, 83}, {70, 78},
+    {80, 72}, {90, 79}, {100, 83}, {110, 78},
+    {120, 72}, {130, 79}, {140, 83}, {150, 78}
+}
+local lavenderTownLength = 160
+local lavenderTownClock = 0
+local lavenderTownEventIndex = 1
+
 -- Amazing Digital Circus: pitches follow the user's E-flat letter-note list.
 -- Intro/transition/main-section timing is a practical reconstruction because
 -- the supplied letter notes do not include note values or rests.
@@ -505,8 +518,9 @@ local function resetMusicPlayback()
     popGoesClock = 0
     popGoesEventIndex = 1
     digitalCircusClock = 0
-    digitalCircusClock = 0
     digitalCircusEventIndex = 1
+    lavenderTownClock = 0
+    lavenderTownEventIndex = 1
     rabbitSqueakNext = ticks + 320
     lastBellBeat = -1
 end
@@ -526,7 +540,7 @@ function pings.setBellSounds(state)
 end
 
 function pings.setMusicTrack(track)
-    musicTrack = math.max(1, math.min(4, math.floor(track)))
+    musicTrack = math.max(1, math.min(5, math.floor(track)))
     resetMusicPlayback()
 end
 
@@ -605,7 +619,7 @@ local function applyJesterEmote(emote, enabled, cardSeed)
     if emote == "cards" then
         makeCardTrickArrangement(cardSeed)
     elseif emote == "music_box" then
-        musicTrack = 4
+        musicTrack = 1
         musicBoxExitBlend = 0
         lastBoxCue = 0
         resetMusicPlayback()
@@ -763,7 +777,14 @@ events.TICK:register(function()
     -- This keeps the rabbit's little music-box sound full without overpowering it.
     local function playMusicBell(pitch, noteIndex)
         local soundPos = player:getPos() + vec(0, 1.65, 0)
-        if musicTrack == 4 then
+        if musicTrack == 5 then
+            -- Lavender Town piano: soft harp notes with a faint pling overtone.
+            sounds:playSound("block.note_block.harp", soundPos, 0.58, pitch, false)
+            if noteIndex % 4 == 0 then
+                sounds:playSound("block.note_block.pling", soundPos, 0.16,
+                    math.min(pitch * 1.55, 2.0), false)
+            end
+        elseif musicTrack == 4 then
             -- Unstable low drone, heartbeat thumps, and rare distant warden-like groans.
             sounds:playSound("block.note_block.didgeridoo", soundPos, 0.36,
                 math.max(0.50, math.min(1.15, pitch * 2.4)), false)
@@ -881,6 +902,19 @@ events.TICK:register(function()
             if digitalCircusClock >= eldritchHorrorLength then
                 digitalCircusClock = 0
                 digitalCircusEventIndex = 1
+            end
+
+        elseif musicTrack == 5 then
+            lavenderTownClock = lavenderTownClock + 1
+            while lavenderTownEventIndex <= #lavenderTownEvents do
+                local event = lavenderTownEvents[lavenderTownEventIndex]
+                if event[1] > lavenderTownClock then break end
+                playMusicBell(2 ^ ((event[2] - 66) / 12), lavenderTownEventIndex)
+                lavenderTownEventIndex = lavenderTownEventIndex + 1
+            end
+            if lavenderTownClock >= lavenderTownLength then
+                lavenderTownClock = 0
+                lavenderTownEventIndex = 1
             end
 
         end
@@ -1859,6 +1893,7 @@ addMusicChoice("Pop Goes the Weasel", "minecraft:clock", 1)
 addMusicChoice("Gravity Falls", "minecraft:emerald", 2)
 addMusicChoice("The Amazing Digital Circus", "minecraft:firework_rocket", 3)
 addMusicChoice("ELDRITCH HORROR", "minecraft:sculk_catalyst", 4)
+addMusicChoice("Lavender Town — Piano Score", "minecraft:amethyst_shard", 5)
 
 musicPage:newAction()
     :title("Back to Emotes")
