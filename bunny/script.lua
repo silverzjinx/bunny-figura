@@ -347,6 +347,12 @@ local previousForward = 0
 local previousVertical = 0
 local previousSideways = 0
 
+-- Keep the tail reaction inputs outside the event callback's local scope.
+-- This makes the later tail pose independent of local-variable scope changes.
+local tailAccelForward = 0
+local tailAccelVertical = 0
+local tailAccelSide = 0
+
 -- Tail follow-through and soft idle personality.
 local tailPitch = 0
 local tailYaw = 0
@@ -1064,6 +1070,9 @@ events.TICK:register(function()
     local forwardAccel = clamp(forward - previousForward, -0.45, 0.45)
     local verticalAccel = clamp(vertical - previousVertical, -0.65, 0.65)
     local sideAccel = clamp(sideways - previousSideways, -0.45, 0.45)
+    tailAccelForward = forwardAccel
+    tailAccelVertical = verticalAccel
+    tailAccelSide = sideAccel
     previousForward = forward
     previousVertical = vertical
     previousSideways = sideways
@@ -1339,8 +1348,9 @@ events.TICK:register(function()
     rightShieldBlend = math.lerp(rightShieldBlend, rightHasShield and 1 or 0, rightHasShield and 0.28 or 0.22)
 
     -- Tail reacts to starts, stops, jumps, and changes of direction.
-    local tailTargetPitch = clamp(-forwardAccel * 28 - verticalAccel * 13, -11, 11)
-    local tailTargetYaw = clamp(sideAccel * 24, -9, 9)
+    local tailTargetPitch = clamp(-(tonumber(tailAccelForward) or 0) * 28
+        - (tonumber(tailAccelVertical) or 0) * 13, -11, 11)
+    local tailTargetYaw = clamp((tonumber(tailAccelSide) or 0) * 24, -9, 9)
     tailPitchVelocity = (tailPitchVelocity + (tailTargetPitch - tailPitch) * 0.30) * 0.73
     tailYawVelocity = (tailYawVelocity + (tailTargetYaw - tailYaw) * 0.30) * 0.73
     tailPitch = clamp(tailPitch + tailPitchVelocity, -12, 12)
