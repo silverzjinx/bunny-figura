@@ -34,10 +34,15 @@ local eyePupilTexture = textures:newTexture("MorrowbellsEyePupil", 16, 16)
 local eyeHaloTexture = textures:newTexture("MorrowbellsEyeHalo", 16, 16)
 for y = 0, 15 do
     for x = 0, 15 do
-        local dx = (x - 7.5) / 5.1
-        local dy = (y - 7.5) / 6.7
-        local pupilDistance = dx * dx + dy * dy
-        if pupilDistance <= 1 then
+        -- Squared pixel-art pupil with only the four outer corner pixels clipped.
+        -- This keeps the silhouette rectangular instead of the previous oval.
+        local pupilX = math.abs(x - 7.5)
+        local pupilY = math.abs(y - 7.5)
+        local insidePupil = pupilX <= 5 and pupilY <= 6
+            and not (pupilX > 3.5 and pupilY > 4.5)
+        local pupilDistance = (pupilX / 5) ^ 2 + (pupilY / 6) ^ 2
+
+        if insidePupil then
             if pupilDistance < 0.18 then
                 eyePupilTexture:setPixel(x, y, 1.0, 0.20, 0.30, 1)
             else
@@ -99,8 +104,8 @@ bunnyGaze.config.turnStrength = 28
 bunnyGaze.config.faceDirection = false
 bunnyGaze.config.faceBlocks = false
 bunnyGaze.config.faceEntities = false
-bunnyGaze:newEye(EyePupilL, 0.38, 0.38, 0.55, 0.55)
-bunnyGaze:newEye(EyePupilR, 0.38, 0.38, 0.55, 0.55)
+bunnyGaze:newEye(EyePupilL, 0.38, 0.38, 0.52, 0.46)
+bunnyGaze:newEye(EyePupilR, 0.38, 0.38, 0.52, 0.46)
 
 local eyeHaloWidth, eyeHaloHeight = 2.65, 3.10
 local eyeHaloOffsetX = (eyeHaloWidth - eyePupilWidth) * 0.5
