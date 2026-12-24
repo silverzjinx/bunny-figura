@@ -1464,102 +1464,96 @@ events.RENDER:register(function(delta, context)
 
     -- Scope the temporary arm variables so Figura releases them before foot locals.
     do
-    -- Arms use one shared animation layer for walking, attacks, swimming, and emotes.
-    -- Figura exposes the active swing arm and swing timer through the Player API.
-    local attacking = player:isSwingingArm()
-    local attackPulse = 0
-    local attackRoll = 0
-    local attackYaw = 0
-    local attackLeft = false
-    if attacking then
-        local duration = math.max(player:getSwingDuration(), 1)
-        local swingProgress = clamp(player:getSwingTime() / duration, 0, 1)
-        -- A soft, rounded swing arc. Positive X brings the arm forward on this rig.
-        attackPulse = math.sin(swingProgress * math.pi)
-        attackRoll = math.sin(swingProgress * math.pi * 2) * 8 * attackPulse
-        attackYaw = math.sin(swingProgress * math.pi * 2) * 5 * attackPulse
-        local swingArm = player:getSwingArm()
-        local mainIsLeft = player:isLeftHanded()
-        attackLeft = (swingArm == "MAIN_HAND" and mainIsLeft)
-            or (swingArm == "OFF_HAND" and not mainIsLeft)
+    -- Keep the arm pose in one table to stay below Figura's 200-local limit.
+    local armPose = {
+        attacking = player:isSwingingArm(),
+        attackPulse = 0, attackRoll = 0, attackYaw = 0, attackLeft = false,
+        swimLeft = 0, swimRight = 0,
+        motion = 1
+    }
+    if armPose.attacking then
+        armPose.duration = math.max(player:getSwingDuration(), 1)
+        armPose.swingProgress = clamp(player:getSwingTime() / armPose.duration, 0, 1)
+        armPose.attackPulse = math.sin(armPose.swingProgress * math.pi)
+        armPose.attackRoll = math.sin(armPose.swingProgress * math.pi * 2) * 8 * armPose.attackPulse
+        armPose.attackYaw = math.sin(armPose.swingProgress * math.pi * 2) * 5 * armPose.attackPulse
+        armPose.swingArm = player:getSwingArm()
+        armPose.mainIsLeft = player:isLeftHanded()
+        armPose.attackLeft = (armPose.swingArm == "MAIN_HAND" and armPose.mainIsLeft)
+            or (armPose.swingArm == "OFF_HAND" and not armPose.mainIsLeft)
     end
 
-    local swimming = player:isVisuallySwimming() or player:getPose() == "SPIN_ATTACK"
-    local swimLeft = 0
-    local swimRight = 0
-    if swimming then
-        local swimPhase = ticks * 0.28
-        swimLeft = math.sin(swimPhase) * 38
-        swimRight = math.sin(swimPhase + math.pi) * 38
+    armPose.swimming = player:isVisuallySwimming() or player:getPose() == "SPIN_ATTACK"
+    if armPose.swimming then
+        armPose.swimPhase = ticks * 0.28
+        armPose.swimLeft = math.sin(armPose.swimPhase) * 38
+        armPose.swimRight = math.sin(armPose.swimPhase + math.pi) * 38
     end
 
-    local armMotion = 1
-    local armSwing = 15 * amount * crouchScale * armMotion
-    local armRoll = 4.5 * amount * crouchScale * armMotion
-    local armSway = math.sin(phase * 0.5) * 1.2 * armMotion
-    local armLift = airArmLift * 0.55 * armMotion
-    -- The active arm swings forward; the other arm gives a small counter-motion.
-    local leftAttack = attacking and (attackLeft and 70 * attackPulse or -9 * attackPulse) or 0
-    local rightAttack = attacking and (not attackLeft and 70 * attackPulse or -9 * attackPulse) or 0
-    local leftAttackRoll = attacking and (attackLeft and attackRoll or -attackRoll * 0.35) or 0
-    local rightAttackRoll = attacking and (not attackLeft and attackRoll or -attackRoll * 0.35) or 0
-    local leftAttackYaw = attacking and (attackLeft and attackYaw or -attackYaw * 0.35) or 0
-    local rightAttackYaw = attacking and (not attackLeft and attackYaw or -attackYaw * 0.35) or 0
+    armPose.swing = 15 * amount * crouchScale * armPose.motion
+    armPose.roll = 4.5 * amount * crouchScale * armPose.motion
+    armPose.sway = math.sin(phase * 0.5) * 1.2 * armPose.motion
+    armPose.lift = airArmLift * 0.55 * armPose.motion
+    armPose.leftAttack = armPose.attacking and (armPose.attackLeft and 70 * armPose.attackPulse or -9 * armPose.attackPulse) or 0
+    armPose.rightAttack = armPose.attacking and (not armPose.attackLeft and 70 * armPose.attackPulse or -9 * armPose.attackPulse) or 0
+    armPose.leftAttackRoll = armPose.attacking and (armPose.attackLeft and armPose.attackRoll or -armPose.attackRoll * 0.35) or 0
+    armPose.rightAttackRoll = armPose.attacking and (not armPose.attackLeft and armPose.attackRoll or -armPose.attackRoll * 0.35) or 0
+    armPose.leftAttackYaw = armPose.attacking and (armPose.attackLeft and armPose.attackYaw or -armPose.attackYaw * 0.35) or 0
+    armPose.rightAttackYaw = armPose.attacking and (not armPose.attackLeft and armPose.attackYaw or -armPose.attackYaw * 0.35) or 0
 
-    local leftArmX = -rightStep * armSwing - armLift + leftAttack + swimLeft
+    armPose.leftX = -rightStep * armPose.swing - armPose.lift + armPose.leftAttack + armPose.swimLeft
         + juggle * (44 + math.sin(ticks * 0.42) * 5) - tumble * 12
         + flip * (18 + math.sin(gestureProgress * math.pi * 4) * 12)
         + cardTrick * (24 + cardWave * 8)
-    local leftArmY = armSway + leftAttackYaw + cardTrick * (6 + cardWave * 4)
-    local leftArmZ = leftStep * armRoll + leftAttackRoll - tumble * 72 - flip * 48
+    armPose.leftY = armPose.sway + armPose.leftAttackYaw + cardTrick * (6 + cardWave * 4)
+    armPose.leftZ = leftStep * armPose.roll + armPose.leftAttackRoll - tumble * 72 - flip * 48
         - cardTrick * (22 - cardWave * 5)
-    -- Raise the shield slightly forward and inward; blend back to normal movement
-    -- when it leaves the offhand. Existing emotes still take priority.
-    local leftShieldPose = leftShieldBlend * (1 - juggle) * (1 - tumble) * (1 - flip)
-    leftArmX = math.lerp(leftArmX, 42, leftShieldPose)
-    leftArmY = math.lerp(leftArmY, -5, leftShieldPose)
-    leftArmZ = math.lerp(leftArmZ, -9, leftShieldPose)
-    leftArmX = math.lerp(leftArmX, 5, ballSitBlend)
-    leftArmZ = math.lerp(leftArmZ, -14, ballSitBlend)
-    local idleArmDrift = math.sin(ticks * 0.034) * 1.5 * idleBlend
-    local idleArmRelax = math.sin(ticks * 0.023 + 1.1) * 0.9 * idleBlend
-    leftArmX = leftArmX + idleArmDrift * (1 - leftShieldBlend)
-    leftArmY = leftArmY + idleArmRelax * (1 - leftShieldBlend)
-    leftArmZ = leftArmZ + idleArmRelax * 0.7 * (1 - leftShieldBlend)
-    leftArmX = leftArmX + eldritchBlend * (18 + math.sin(phase * 0.5) * 4)
+    armPose.leftShield = leftShieldBlend * (1 - juggle) * (1 - tumble) * (1 - flip)
+    armPose.leftX = math.lerp(armPose.leftX, 42, armPose.leftShield)
+    armPose.leftY = math.lerp(armPose.leftY, -5, armPose.leftShield)
+    armPose.leftZ = math.lerp(armPose.leftZ, -9, armPose.leftShield)
+    armPose.leftX = math.lerp(armPose.leftX, 5, ballSitBlend)
+    armPose.leftZ = math.lerp(armPose.leftZ, -14, ballSitBlend)
+    armPose.idleDrift = math.sin(ticks * 0.034) * 1.5 * idleBlend
+    armPose.idleRelax = math.sin(ticks * 0.023 + 1.1) * 0.9 * idleBlend
+    armPose.leftX = armPose.leftX + armPose.idleDrift * (1 - leftShieldBlend)
+    armPose.leftY = armPose.leftY + armPose.idleRelax * (1 - leftShieldBlend)
+    armPose.leftZ = armPose.leftZ + armPose.idleRelax * 0.7 * (1 - leftShieldBlend)
+    armPose.leftX = armPose.leftX + eldritchBlend * (18 + math.sin(phase * 0.5) * 4)
         + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
         + eldritchPose.spider * (82 + math.sin(phase * 2) * 36 * amount)
         + eldritchPose.boxFold * 28 + eldritchPose.boxOpen * 44
-    leftArmZ = leftArmZ - eldritchBlend * 18 - eldritchPose.unhinge * 58
+    armPose.leftZ = armPose.leftZ - eldritchBlend * 18 - eldritchPose.unhinge * 58
         - eldritchPose.crawl * 24 - eldritchPose.reach * 12
         - eldritchPose.spider * 34 - eldritchPose.boxOpen * 22
-    LeftArm:setOffsetRot(vec(leftArmX, leftArmY, leftArmZ))
-    local rightArmX = -leftStep * armSwing - armLift + rightAttack + swimRight
+    LeftArm:setOffsetRot(vec(armPose.leftX, armPose.leftY, armPose.leftZ))
+
+    armPose.rightX = -leftStep * armPose.swing - armPose.lift + armPose.rightAttack + armPose.swimRight
         + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12
         + flip * (18 + math.sin(gestureProgress * math.pi * 4 + 1.1) * 12)
         + cardTrick * (24 - cardWave * 6)
-    local rightArmY = -armSway + rightAttackYaw - cardTrick * (6 + cardWave * 4)
-    local rightArmZ = -rightStep * armRoll + rightAttackRoll + tumble * 72 + flip * 48
+    armPose.rightY = -armPose.sway + armPose.rightAttackYaw - cardTrick * (6 + cardWave * 4)
+    armPose.rightZ = -rightStep * armPose.roll + armPose.rightAttackRoll + tumble * 72 + flip * 48
         + cardTrick * (22 + cardWave * 5)
-    local rightShieldPose = rightShieldBlend * (1 - juggle) * (1 - tumble) * (1 - flip)
-    rightArmX = math.lerp(rightArmX, 42, rightShieldPose)
-    rightArmY = math.lerp(rightArmY, 5, rightShieldPose)
-    rightArmZ = math.lerp(rightArmZ, 9, rightShieldPose)
-    rightArmX = math.lerp(rightArmX, 5, ballSitBlend)
-    rightArmZ = math.lerp(rightArmZ, 14, ballSitBlend)
-    rightArmX = rightArmX - idleArmDrift * 0.8 * (1 - rightShieldBlend)
-    rightArmY = rightArmY - idleArmRelax * 0.55 * (1 - rightShieldBlend)
-    rightArmZ = rightArmZ - idleArmRelax * 0.65 * (1 - rightShieldBlend)
-    rightArmX = rightArmX + eldritchBlend * (18 + math.sin(phase * 0.5 + 1.2) * 4)
+    armPose.rightShield = rightShieldBlend * (1 - juggle) * (1 - tumble) * (1 - flip)
+    armPose.rightX = math.lerp(armPose.rightX, 42, armPose.rightShield)
+    armPose.rightY = math.lerp(armPose.rightY, 5, armPose.rightShield)
+    armPose.rightZ = math.lerp(armPose.rightZ, 9, armPose.rightShield)
+    armPose.rightX = math.lerp(armPose.rightX, 5, ballSitBlend)
+    armPose.rightZ = math.lerp(armPose.rightZ, 14, ballSitBlend)
+    armPose.rightX = armPose.rightX - armPose.idleDrift * 0.8 * (1 - rightShieldBlend)
+    armPose.rightY = armPose.rightY - armPose.idleRelax * 0.55 * (1 - rightShieldBlend)
+    armPose.rightZ = armPose.rightZ - armPose.idleRelax * 0.65 * (1 - rightShieldBlend)
+    armPose.rightX = armPose.rightX + eldritchBlend * (18 + math.sin(phase * 0.5 + 1.2) * 4)
         + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
         + eldritchPose.spider * (82 + math.sin(phase * 2 + math.pi) * 36 * amount)
         + eldritchPose.boxFold * 28 + eldritchPose.boxOpen * 44
-    rightArmZ = rightArmZ + eldritchBlend * 18 + eldritchPose.unhinge * 58
+    armPose.rightZ = armPose.rightZ + eldritchBlend * 18 + eldritchPose.unhinge * 58
         + eldritchPose.crawl * 24 + eldritchPose.reach * 12
         + eldritchPose.spider * 34 + eldritchPose.boxOpen * 22
-    RightArm:setOffsetRot(vec(rightArmX, rightArmY, rightArmZ))
+    RightArm:setOffsetRot(vec(armPose.rightX, armPose.rightY, armPose.rightZ))
     LeftArm.Hand_L:setOffsetRot(vec(
         cardTrick * (16 + cardWave * 7) + eldritchBlend * 24 + eldritchPose.reach * 24
             + eldritchPose.spider * 32 + eldritchPose.boxOpen * 18,
@@ -1568,14 +1562,13 @@ events.RENDER:register(function(delta, context)
             - eldritchPose.spider * 42
     ))
     RightArm.Hand_R:setOffsetRot(vec(
-        cardTrick * (16 - cardWave * 7) + eldritchBlend * 24 + eldritchPose.reach * 24
+        cardTrick * (16 - cardWave * 6) + eldritchBlend * 24 + eldritchPose.reach * 24
             + eldritchPose.spider * 32 + eldritchPose.boxOpen * 18,
         juggle * -90 - eldritchPose.reach * 12 - eldritchPose.spider * 22,
         cardTrick * 10 + eldritchBlend * 16 + eldritchPose.reach * 8
             + eldritchPose.spider * 42
     ))
-
-    end -- release temporary arm pose locals
+    end -- arm pose scope uses one local table
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
