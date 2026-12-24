@@ -460,16 +460,28 @@ local digitalCircusTempo = 115
 local digitalCircusClock = 0
 local digitalCircusEventIndex = 1
 
--- Original minor-key music-box melody: slow, uneven, and deliberately unsettling.
--- Event positions are ticks at 20 TPS; pitches are MIDI note numbers.
-local eldritchBoxEvents = {
-    {0, 74}, {12, 69}, {24, 65}, {36, 63},
-    {48, 64}, {60, 69}, {72, 77}, {84, 76},
-    {96, 73}, {108, 69}, {120, 70}, {132, 65},
-    {144, 74}, {156, 69}, {168, 65}, {180, 62},
-    {192, 63}, {204, 69}, {216, 73}, {228, 74}
+-- Original Eldritch Horror score: low, dissonant, slowly shifting tones.
+-- Sparse notes, tritone tension, and occasional high accents create a horror bed.
+local eldritchHorrorEvents = {
+    {0, 36}, {18, 43}, {36, 39}, {58, 50},
+    {76, 35}, {98, 46}, {120, 33}, {142, 48},
+    {164, 40}, {186, 53}, {210, 34}, {232, 45},
+    {254, 31}, {278, 50}, {302, 38}, {326, 55},
+    {348, 36}
 }
-local eldritchBoxLength = 240
+local eldritchHorrorLength = 380
+
+-- Original haunted ghost-town chiptune. This evokes a lonely, eerie game town
+-- with a descending, off-kilter melody; it is not the Lavender Town composition.
+local ghostTownEvents = {
+    {0, 69}, {7, 72}, {15, 71}, {24, 65},
+    {35, 67}, {43, 74}, {55, 72}, {64, 64},
+    {76, 67}, {88, 71}, {99, 69}, {112, 62},
+    {124, 65}, {136, 69}, {148, 67}, {160, 60},
+    {172, 64}, {184, 67}, {196, 65}, {208, 59},
+    {220, 62}, {232, 67}, {244, 69}
+}
+local ghostTownLength = 260
 
 local lastBellBeat = -1
 local idleStillTicks = 0
@@ -514,7 +526,7 @@ function pings.setBellSounds(state)
 end
 
 function pings.setMusicTrack(track)
-    musicTrack = math.max(1, math.min(4, math.floor(track)))
+    musicTrack = math.max(4, math.min(5, math.floor(track)))
     resetMusicPlayback()
 end
 
@@ -710,10 +722,19 @@ events.TICK:register(function()
     local function playMusicBell(pitch, noteIndex)
         local soundPos = player:getPos() + vec(0, 1.65, 0)
         if musicTrack == 4 then
-            -- Iron xylophone gives the original tune a delicate mechanical music-box timbre.
-            sounds:playSound("block.note_block.iron_xylophone", soundPos, 0.34, pitch, false)
+            -- Low, hollow didgeridoo with a bass undercurrent for the horror score.
+            sounds:playSound("block.note_block.didgeridoo", soundPos, 0.48, pitch, false)
+            if noteIndex % 2 == 0 then
+                sounds:playSound("block.note_block.bass", soundPos, 0.24, pitch * 0.5, false)
+            end
             if noteIndex % 4 == 0 then
-                sounds:playSound("block.note_block.bass", soundPos, 0.11, pitch * 0.5, false)
+                sounds:playSound("block.note_block.bell", soundPos, 0.10, math.min(pitch * 2.0, 1.8), false)
+            end
+        elseif musicTrack == 5 then
+            -- Thin 8-bit notes with a distant bell echo for the ghost-town track.
+            sounds:playSound("block.note_block.bit", soundPos, 0.34, pitch, false)
+            if noteIndex % 3 == 0 then
+                sounds:playSound("block.note_block.bell", soundPos, 0.13, math.min(pitch * 1.5, 2.0), false)
             end
         else
             sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
@@ -795,15 +816,29 @@ events.TICK:register(function()
             end
 
         elseif musicTrack == 4 then
-            -- Loop the new original haunted music-box melody.
+            -- Loop the original deep, dissonant Eldritch Horror score.
             digitalCircusClock = digitalCircusClock + 1
-            while digitalCircusEventIndex <= #eldritchBoxEvents do
-                local event = eldritchBoxEvents[digitalCircusEventIndex]
+            while digitalCircusEventIndex <= #eldritchHorrorEvents do
+                local event = eldritchHorrorEvents[digitalCircusEventIndex]
                 if event[1] > digitalCircusClock then break end
                 playMusicBell(2 ^ ((event[2] - 66) / 12), digitalCircusEventIndex)
                 digitalCircusEventIndex = digitalCircusEventIndex + 1
             end
-            if digitalCircusClock >= eldritchBoxLength then
+            if digitalCircusClock >= eldritchHorrorLength then
+                digitalCircusClock = 0
+                digitalCircusEventIndex = 1
+            end
+
+        elseif musicTrack == 5 then
+            -- Loop the original haunted ghost-town chiptune.
+            digitalCircusClock = digitalCircusClock + 1
+            while digitalCircusEventIndex <= #ghostTownEvents do
+                local event = ghostTownEvents[digitalCircusEventIndex]
+                if event[1] > digitalCircusClock then break end
+                playMusicBell(2 ^ ((event[2] - 66) / 12), digitalCircusEventIndex)
+                digitalCircusEventIndex = digitalCircusEventIndex + 1
+            end
+            if digitalCircusClock >= ghostTownLength then
                 digitalCircusClock = 0
                 digitalCircusEventIndex = 1
             end
@@ -1719,10 +1754,8 @@ local function addMusicChoice(title, item, track)
         end)
 end
 
-addMusicChoice("Pop Goes the Weasel", "minecraft:rabbit_foot", 1)
-addMusicChoice("Gravity Falls", "minecraft:spyglass", 2)
-addMusicChoice("Amazing Digital Circus (melody)", "minecraft:firework_rocket", 3)
-addMusicChoice("Haunted Music Box (original)", "minecraft:jukebox", 4)
+addMusicChoice("ELDRITCH HORROR", "minecraft:sculk_catalyst", 4)
+addMusicChoice("Ghost Town — Lavender-inspired (original)", "minecraft:amethyst_shard", 5)
 
 musicPage:newAction()
     :title("Back to Emotes")
