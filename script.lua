@@ -159,6 +159,11 @@ burrowHole:setScale(0, 0, 1)
 local SitStool = Root.SitStool
 SitStool:setVisible(false)
 
+local EldritchMusicBox = Root.EldritchMusicBox
+local MusicBoxLid = EldritchMusicBox.MusicBoxLid
+local MusicBoxCrank = EldritchMusicBox.Crank
+EldritchMusicBox:setVisible(false)
+
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
 local LeftFoot = LeftLeg.Foot_L
@@ -662,6 +667,8 @@ local burrowBlend = 0
 local sitEnabled = false
 local sitBlend = 0
 local floatingCardsEnabled = false
+local musicBoxBlastBlend = 0
+local lastMusicBoxCue = 0
 local rootBasePos = Root:getPos()
 
 local Face = Head["Face sculpt"]
@@ -765,11 +772,13 @@ local function applyJesterEmote(emote, enabled, cardSeed)
         return
     end
 
-    local durations = {bow = 48, tumble = 78, cards = 420}
-    local types = {bow = 1, tumble = 4, cards = 5}
+    local durations = {bow = 48, tumble = 78, cards = 420, music_box = 380}
+    local types = {bow = 1, tumble = 4, cards = 5, music_box = 10}
     if emote == "stop" then
         gestureType = 0
         gestureTimer = 0
+        musicBoxBlastBlend = 0
+        lastMusicBoxCue = 0
         return
     end
     gestureType = types[emote] or 0
@@ -778,6 +787,12 @@ local function applyJesterEmote(emote, enabled, cardSeed)
     lastCardSoundCue = -1
     if emote == "cards" then
         makeCardTrickArrangement(cardSeed)
+    elseif emote == "music_box" then
+        -- The box has its own score: always start Pop Goes the Weasel.
+        musicTrack = 1
+        musicBoxBlastBlend = 0
+        lastMusicBoxCue = 0
+        resetMusicPlayback()
     end
 end
 
@@ -816,8 +831,40 @@ local function clamp(value, minimum, maximum)
     return math.max(minimum, math.min(maximum, value))
 end
 
+local function easeBox(value)
+    value = clamp(value, 0, 1)
+    return value * value * (3 - 2 * value)
+end
+
 events.TICK:register(function()
     ticks = ticks + 1
+    if gestureType == 10 then
+        local boxProgress = 1 - gestureTimer / gestureDuration
+        local cue = 0
+        if boxProgress >= 0.035 then cue = 1 end
+        if boxProgress >= 0.35 then cue = 2 end
+        if boxProgress >= 0.70 then cue = 3 end
+        if boxProgress >= 0.94 then cue = 4 end
+        if cue > lastMusicBoxCue then
+            if cue == 1 then
+                sounds:playSound("block.chest.open", player:getPos(), 0.78, 0.72, false)
+            elseif cue == 2 then
+                sounds:playSound("block.note_block.basedrum", player:getPos(), 0.34, 0.62, false)
+            elseif cue == 3 then
+                sounds:playSound("block.wood.hit", player:getPos(), 0.45, 0.58, false)
+            elseif cue == 4 then
+                sounds:playSound("entity.warden.emerge", player:getPos(), 0.78, 0.66, false)
+                sounds:playSound("entity.warden.roar", player:getPos(), 0.92, 0.62, false)
+                sounds:playSound("entity.enderman.scream", player:getPos(), 0.34, 0.72, false)
+                musicBoxBlastBlend = 1
+            end
+            lastMusicBoxCue = cue
+        end
+    elseif musicBoxBlastBlend > 0.001 then
+        musicBoxBlastBlend = math.lerp(musicBoxBlastBlend, 0, 0.095)
+        if musicBoxBlastBlend < 0.005 then musicBoxBlastBlend = 0 end
+    end
+
 
     -- Cartoon timing: hop up, dive into the opening, stay underground,
     -- then pop back out when the toggle is switched off.
@@ -911,8 +958,8 @@ events.TICK:register(function()
 
     -- Songs advance during ordinary walking, sprinting, and jumps.
     -- They pause when the player is standing still, then resume at the same spot.
-    local musicMoving = speed > 0.025 or not onGround
-    if bellSoundsEnabled and musicMoving and gestureType ~= 5 then
+    local musicMoving = speed > 0.025 or not onGround or gestureType == 10
+    if (bellSoundsEnabled or gestureType == 10) and musicMoving and gestureType ~= 5 then
         if musicTrack == 2 then
             -- Gravity Falls: exact event positions from the public NBS arrangement.
             gravityFallsClock = gravityFallsClock + gravityFallsTempo / 20
@@ -938,8 +985,12 @@ events.TICK:register(function()
                 popGoesEventIndex = popGoesEventIndex + 1
             end
             if popGoesClock >= popGoesLengthEighths * popGoesEighthTicks then
-                popGoesClock = 0
-                popGoesEventIndex = 1
+                if gestureType == 10 then
+                    popGoesClock = popGoesLengthEighths * popGoesEighthTicks
+                else
+                    popGoesClock = 0
+                    popGoesEventIndex = 1
+                end
             end
 
         elseif musicTrack == 3 then
@@ -1141,6 +1192,11 @@ local function blendNumeric(fromValue, targetValue, amountValue)
 end
 
 local function renderFloatingCard(card, i)
+    if gestureType == 10 or musicBoxBlastBlend > 0.02 then
+        card.front:setVisible(false)
+        card.back:setVisible(false)
+        return
+    end
     local floatPhase = ticks * 0.055 + i * 1.55
     local floatScale = 0.30
     local floatRoll = (i - 2) * 6 + math.sin(floatPhase * 0.7) * 2.0
@@ -1257,12 +1313,12 @@ events.RENDER:register(function(delta, context)
     else
         burrowBlend = 0
     end
-    burrowHole:setVisible(renderCache.burrowHoleScale > 0.01)
+    burrowHole:setVisible(renderCache.burrowHoleScale > 0.01 and gestureType ~= 10 and musicBoxBlastBlend <= 0.02)
     burrowHole:setScale(renderCache.burrowHoleScale * 1.18, renderCache.burrowHoleScale * 1.18, 1)
     burrowHole:setPos(19, 0.02, 14)
 
     -- Hide the entire rabbit model while it is below the ground; show it again as it emerges.
-    Root:setVisible(renderCache.burrowOffset > -16)
+    Root:setVisible(renderCache.burrowOffset > -16 or gestureType == 10 or musicBoxBlastBlend > 0.02)
 
     sitBlend = math.lerp(sitBlend, sitEnabled and 1 or 0, 0.16)
 
@@ -1296,6 +1352,36 @@ events.RENDER:register(function(delta, context)
     end
 
     renderCache.gestureProgress = 1 - gestureTimer / gestureDuration
+    renderCache.boxMode = gestureType == 10
+    renderCache.boxSceneActive = renderCache.boxMode or musicBoxBlastBlend > 0.02
+    renderCache.boxProgress = renderCache.boxMode and clamp(renderCache.gestureProgress, 0, 1) or 0
+    -- The rabbit stays hidden for nearly the whole tune. It appears at the
+    -- last beat and launches straight upward in a short, violent burst.
+    renderCache.boxOpen = renderCache.boxMode
+        and easeBox((renderCache.boxProgress - 0.035) / 0.11)
+            * (1 - easeBox((renderCache.boxProgress - 0.965) / 0.025)) or 0
+    renderCache.boxRattle = renderCache.boxMode and easeBox((renderCache.boxProgress - 0.28) / 0.50) or 0
+    renderCache.boxReveal = renderCache.boxMode
+        and easeBox((renderCache.boxProgress - 0.925) / 0.035) or 0
+    renderCache.boxLaunch = math.max(
+        renderCache.boxMode and easeBox((renderCache.boxProgress - 0.948) / 0.047) or 0,
+        musicBoxBlastBlend
+    )
+    renderCache.boxLift = 44 * renderCache.boxLaunch
+    renderCache.boxRabbitVisible = not renderCache.boxMode
+        or renderCache.boxReveal > 0.02 or musicBoxBlastBlend > 0.02
+    EldritchMusicBox:setVisible(renderCache.boxSceneActive)
+    EldritchMusicBox:setPos(0, 2, -8)
+    MusicBoxLid:setOffsetRot(vec(
+        108 * renderCache.boxOpen
+            + math.sin(ticks * 0.39) * 2.2 * renderCache.boxRattle,
+        0, 0
+    ))
+    MusicBoxCrank:setOffsetRot(vec(0, 0, ticks * 2.8 * (renderCache.boxMode and 1 or 0)))
+    Body:setVisible(renderCache.boxRabbitVisible)
+    LeftLeg:setVisible(renderCache.boxRabbitVisible)
+    RightLeg:setVisible(renderCache.boxRabbitVisible)
+
     renderCache.gestureEnvelope = 0
     if gestureTimer > 0 then
         renderCache.gestureEnvelope = math.sin(renderCache.gestureProgress * math.pi)
@@ -1319,7 +1405,7 @@ events.RENDER:register(function(delta, context)
             and gestureTimer <= 0 and ballTrickBlend <= 0.01 and player:isOnGround() and 1 or 0)
     local showSitStool = sitEnabled and burrowStage == 0
         and not renderCache.isCrouching and player:isOnGround()
-    SitStool:setVisible(showSitStool)
+    SitStool:setVisible(showSitStool and not renderCache.boxSceneActive)
     -- Keep the stool planted while the seated bunny is lifted slightly.
     SitStool:setPos(0, -renderCache.sitPose * 0.5, 0)
     -- Counter the slight forward pitch applied to the seated avatar root.
@@ -1331,8 +1417,13 @@ events.RENDER:register(function(delta, context)
     -- The avatar eases onto the ball and smoothly returns to the ground when disabled.
     -- Tumble keeps its separate two-roll, extra-bouncy routine.
     renderCache.spinProgress = renderCache.gestureProgress * renderCache.gestureProgress * (3 - 2 * renderCache.gestureProgress)
-    jesterBall:setVisible(renderCache.flip > 0.01)
-    if renderCache.flip > 0.01 then
+    jesterBall:setVisible(renderCache.flip > 0.01 and not renderCache.boxSceneActive)
+    if renderCache.boxMode then
+        Root:setScale(1, 1, 1)
+        Root:setOffsetPivot(0, 0, 0)
+        Root:setPos(rootBasePos)
+        Root:setOffsetRot(vec(0, 0, 0))
+    elseif renderCache.flip > 0.01 then
         Root:setScale(1, 1, 1)
         -- The ball follows the player's model origin; only the avatar's
         -- animated root rises above it during the jump.
@@ -1393,19 +1484,27 @@ events.RENDER:register(function(delta, context)
     -- Rotate the pelvis so its child torso AND shoulder/arm anchors move together.
     -- Crouching bends forward at the waist without lowering the model into the floor.
     if renderCache.isCrouching then
-        Body:setPos(0, 0, 0)
-        Pelvis:setOffsetRot(vec(-12 + renderCache.breath * 0.25, 0, renderCache.idleSway * 0.2))
+        Body:setPos(0, renderCache.boxLift, -8 * renderCache.boxLaunch)
+        Pelvis:setOffsetRot(vec(
+            -12 + renderCache.breath * 0.25 - renderCache.boxLaunch * 78,
+            math.sin(ticks * 0.86) * 24 * renderCache.boxLaunch,
+            renderCache.idleSway * 0.2 + math.sin(ticks * 0.72) * 20 * renderCache.boxLaunch
+        ))
     else
-        Body:setPos(0, 0, 0)
+        Body:setPos(0, renderCache.boxLift, -8 * renderCache.boxLaunch)
         renderCache.ballMomentumLean = -ballMomentum * 8 * renderCache.flip
         renderCache.ballSitShift = math.sin(ticks * 0.075) * 1.1 * renderCache.ballSitBlend
         renderCache.idleWeightShift = (math.sin(ticks * 0.028) * 0.85
             + math.sin(ticks * 0.013 + 1.2) * 0.4) * renderCache.idleBlend
         renderCache.idleShoulderSway = math.sin(ticks * 0.021 + 0.8) * 0.65 * renderCache.idleBlend
         Pelvis:setOffsetRot(vec(
-            renderCache.breath + renderCache.landingPulse * 7 - renderCache.bow * 68 + renderCache.ballMomentumLean + renderCache.idleWeightShift - renderCache.sitPose * 6,
-            0,
-            renderCache.idleSway + renderCache.juggle * math.sin(ticks * 0.42) * 2 + renderCache.ballSitShift + renderCache.idleShoulderSway
+            renderCache.breath + renderCache.landingPulse * 7 - renderCache.bow * 68
+                + renderCache.ballMomentumLean + renderCache.idleWeightShift - renderCache.sitPose * 6
+                - renderCache.boxLaunch * 78,
+            math.sin(ticks * 0.86) * 24 * renderCache.boxLaunch,
+            renderCache.idleSway + renderCache.juggle * math.sin(ticks * 0.42) * 2
+                + renderCache.ballSitShift + renderCache.idleShoulderSway
+                + math.sin(ticks * 0.72) * 20 * renderCache.boxLaunch
         ))
     end
 
@@ -1564,7 +1663,8 @@ events.RENDER:register(function(delta, context)
         renderCache.gx = math.cos(renderCache.phase) * renderCache.radius
         renderCache.gy = 40.5 + math.sin(renderCache.phase) * 3.8
         renderCache.size = (0.045 + renderCache.pulse * 0.085) * renderCache.sparkleWindow
-        glint:setVisible((gestureType == 5 or floatingCardsEnabled) and renderCache.size > 0.004)
+        glint:setVisible((gestureType == 5 or floatingCardsEnabled)
+            and renderCache.size > 0.004 and gestureType ~= 10 and musicBoxBlastBlend <= 0.02)
         glint:setPos(renderCache.gx + 4 * renderCache.size, renderCache.gy + 4 * renderCache.size, -7.65)
         glint:setRot(0, 0, ticks * (i % 2 == 0 and 3.2 or -3.2))
         glint:setScale(renderCache.size, renderCache.size, 1)
@@ -1578,8 +1678,11 @@ events.RENDER:register(function(delta, context)
     renderCache.tailFlick = math.sin(ticks * 0.11) * (1 - gaitAmount) * 4
     renderCache.ballTailSway = math.sin(ticks * 0.09) * 5 * renderCache.ballSitBlend
     renderCache.ballTailFlick = math.sin(ticks * 0.18 + 0.7) * 3 * renderCache.ballSitBlend
-    Tail:setOffsetRot(vec(tailPitch + renderCache.tailWalk + renderCache.landingPulse * 9 + renderCache.sitPose * 1.5,
-        tailYaw + renderCache.tailIdle + renderCache.ballTailSway, tailYaw * 0.45 + renderCache.tailFlick + renderCache.ballTailFlick))
+    Tail:setOffsetRot(vec(tailPitch + renderCache.tailWalk + renderCache.landingPulse * 9
+        + renderCache.sitPose * 1.5 + renderCache.boxLaunch * 34,
+        tailYaw + renderCache.tailIdle + renderCache.ballTailSway,
+        tailYaw * 0.45 + renderCache.tailFlick + renderCache.ballTailFlick
+            + math.sin(ticks * 0.95) * 18 * renderCache.boxLaunch))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
     -- they are gliding. The feet pivot at the ankle; each sole stays parented
@@ -1674,6 +1777,8 @@ events.RENDER:register(function(delta, context)
     renderCache.leftArmZ = renderCache.leftArmZ + renderCache.idleArmRelax * 0.7 * (1 - leftShieldBlend)
     renderCache.leftArmX = blendNumeric(renderCache.leftArmX, 16, renderCache.sitPose)
     renderCache.leftArmZ = blendNumeric(renderCache.leftArmZ, -2, renderCache.sitPose)
+    renderCache.leftArmX = renderCache.leftArmX + renderCache.boxLaunch * 104
+    renderCache.leftArmZ = renderCache.leftArmZ - renderCache.boxLaunch * 48
     LeftArm:setOffsetRot(vec(renderCache.leftArmX, renderCache.leftArmY, renderCache.leftArmZ))
     renderCache.rightArmX = -renderCache.leftStep * renderCache.armSwing - renderCache.armLift + renderCache.rightAttack + renderCache.swimRight
         + renderCache.juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - renderCache.tumble * 12
@@ -1693,6 +1798,8 @@ events.RENDER:register(function(delta, context)
     renderCache.rightArmZ = renderCache.rightArmZ - renderCache.idleArmRelax * 0.65 * (1 - rightShieldBlend)
     renderCache.rightArmX = blendNumeric(renderCache.rightArmX, 16, renderCache.sitPose)
     renderCache.rightArmZ = blendNumeric(renderCache.rightArmZ, 2, renderCache.sitPose)
+    renderCache.rightArmX = renderCache.rightArmX + renderCache.boxLaunch * 104
+    renderCache.rightArmZ = renderCache.rightArmZ + renderCache.boxLaunch * 48
     RightArm:setOffsetRot(vec(renderCache.rightArmX, renderCache.rightArmY, renderCache.rightArmZ))
     LeftArm.Hand_L:setOffsetRot(vec(renderCache.cardTrick * (16 + renderCache.cardWave * 7), renderCache.juggle * 90, -renderCache.cardTrick * 10))
     RightArm.Hand_R:setOffsetRot(vec(renderCache.cardTrick * (16 - renderCache.cardWave * 7), renderCache.juggle * -90, renderCache.cardTrick * 10))
@@ -1700,17 +1807,24 @@ events.RENDER:register(function(delta, context)
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
     -- Legs also fan outward while the root lies over.
-    LeftLeg:setPos(vec(0, renderCache.sitPose * 0.6, 0))
-    RightLeg:setPos(vec(0, renderCache.sitPose * 0.6, 0))
+    LeftLeg:setPos(vec(-1.2 * renderCache.boxLaunch,
+        renderCache.sitPose * 0.6 + renderCache.boxLift * 0.78,
+        -8 * renderCache.boxLaunch))
+    RightLeg:setPos(vec(1.2 * renderCache.boxLaunch,
+        renderCache.sitPose * 0.6 + renderCache.boxLift * 0.78,
+        -8 * renderCache.boxLaunch))
     LeftLeg:setOffsetRot(vec(
         blendNumeric(renderCache.leftSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 + renderCache.seatedFootSwing, 75, renderCache.sitPose),
         0,
         -renderCache.tumble * 22 - renderCache.ballSitBlend * 5 - renderCache.sitPose * 1.5
+            - renderCache.boxLaunch * 22
     ))
     RightLeg:setOffsetRot(vec(
-        blendNumeric(renderCache.rightSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 - renderCache.seatedFootSwing, 75, renderCache.sitPose),
+        blendNumeric(renderCache.rightSwing + renderCache.airBend + renderCache.tuck * 0.45 + renderCache.tumble * 22 + renderCache.ballSitBlend * 68 - renderCache.seatedFootSwing, 75, renderCache.sitPose)
+            + renderCache.boxLaunch * 38,
         0,
         renderCache.tumble * 22 + renderCache.ballSitBlend * 5 + renderCache.sitPose * 1.5
+            + renderCache.boxLaunch * 22
     ))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
@@ -1837,6 +1951,13 @@ addMusicChoice("Pop Goes the Weasel", "minecraft:rabbit_foot", 1)
 addMusicChoice("Gravity Falls", "minecraft:spyglass", 2)
 addMusicChoice("Amazing Digital Circus (melody)", "minecraft:firework_rocket", 3)
 addMusicChoice("Entry of the Gladiators", "minecraft:music_disc_13", 4)
+
+settingsPage:newAction()
+    :title("Music Box Escape — Pop Goes the Weasel")
+    :item("minecraft:jukebox")
+    :onLeftClick(function()
+        sendJesterEmote("music_box")
+    end)
 
 settingsPage:newAction()
     :title("Back to Emotes")
