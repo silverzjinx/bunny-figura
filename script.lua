@@ -386,7 +386,9 @@ local state = {
     critCuePlayed = false,
     critTarget = nil,
     musicTrack = 1,
-    epicMusicPlaying = false,
+    midiMusicPlaying = false,
+    midiMusicClock = 0,
+    midiMusicEventIndex = 1,
     bellSoundCooldown = 0,
     rabbitSqueakNext = 320,
 }
@@ -804,367 +806,7 @@ local eldritchHorrorClock = 0
 local eldritchHorrorEventIndex = 1
 
 
--- EPIC-inspired note-block arrangements for Morrowbells.
--- These are original bell/harp interpretations, not note-for-note transcriptions.
--- Open Arms: warm A-major color, relaxed ~99 BPM pulse, and a lilting mallet feel.
--- Keep Your Friends Close: F-minor color, 80 BPM pulse,
--- building from a sparse low ostinato into a brighter, denser upper line.
-state.epicMusicTracks = {
-    openArms = {
-        events = {
-        {0, 42},
-        {0, 54},
-        {0, 69},
-        {1, 71},
-        {2, 57},
-        {2, 73},
-        {4, 42},
-        {4, 61},
-        {4, 76},
-        {6, 57},
-        {6, 73},
-        {8, 40},
-        {8, 52},
-        {8, 71},
-        {10, 56},
-        {10, 73},
-        {12, 40},
-        {12, 59},
-        {12, 76},
-        {14, 56},
-        {14, 78},
-        {16, 45},
-        {16, 57},
-        {16, 76},
-        {18, 61},
-        {18, 73},
-        {20, 45},
-        {20, 64},
-        {20, 71},
-        {22, 61},
-        {22, 69},
-        {24, 38},
-        {24, 50},
-        {24, 68},
-        {26, 54},
-        {26, 69},
-        {28, 38},
-        {28, 57},
-        {28, 73},
-        {30, 54},
-        {30, 71},
-        {32, 42},
-        {32, 54},
-        {32, 69},
-        {34, 57},
-        {34, 73},
-        {36, 42},
-        {36, 61},
-        {36, 76},
-        {38, 57},
-        {38, 78},
-        {40, 40},
-        {40, 52},
-        {40, 76},
-        {42, 56},
-        {42, 73},
-        {44, 40},
-        {44, 59},
-        {44, 71},
-        {46, 56},
-        {46, 73},
-        {48, 47},
-        {48, 59},
-        {48, 76},
-        {50, 63},
-        {50, 78},
-        {52, 47},
-        {52, 66},
-        {52, 81},
-        {54, 63},
-        {54, 78},
-        {56, 40},
-        {56, 52},
-        {56, 76},
-        {58, 56},
-        {58, 73},
-        {60, 40},
-        {60, 59},
-        {60, 71},
-        {62, 56},
-        {62, 69},
-        {64, 45},
-        {64, 57},
-        {64, 69},
-        {66, 61},
-        {66, 71},
-        {67, 73},
-        {68, 45},
-        {68, 64},
-        {68, 76},
-        {70, 61},
-        {70, 81},
-        {72, 40},
-        {72, 52},
-        {72, 78},
-        {74, 56},
-        {74, 76},
-        {76, 40},
-        {76, 59},
-        {76, 73},
-        {78, 56},
-        {78, 71},
-        {80, 38},
-        {80, 50},
-        {80, 76},
-        {82, 54},
-        {82, 73},
-        {84, 38},
-        {84, 57},
-        {84, 71},
-        {86, 54},
-        {86, 69},
-        {88, 45},
-        {88, 57},
-        {88, 68},
-        {90, 61},
-        {90, 71},
-        {92, 45},
-        {92, 64},
-        {92, 73},
-        {94, 61},
-        {94, 76},
-        {96, 42},
-        {96, 54},
-        {96, 73},
-        {98, 57},
-        {98, 76},
-        {100, 42},
-        {100, 61},
-        {100, 78},
-        {102, 57},
-        {102, 81},
-        {104, 38},
-        {104, 50},
-        {104, 78},
-        {106, 54},
-        {106, 76},
-        {108, 38},
-        {108, 57},
-        {108, 73},
-        {110, 54},
-        {110, 71},
-        {112, 45},
-        {112, 57},
-        {112, 76},
-        {114, 61},
-        {114, 73},
-        {116, 45},
-        {116, 64},
-        {116, 71},
-        {118, 61},
-        {118, 69},
-        {120, 40},
-        {120, 52},
-        {120, 68},
-        {122, 56},
-        {122, 69},
-        {124, 40},
-        {124, 59},
-        {124, 71},
-        {126, 56},
-        {126, 73}
-        },
-        ticksPerEighth = 20 * 60 / (99 * 2),
-        lengthEighths = 660,
-        phraseEighths = 128,
-        clock = 0,
-        elapsed = 0,
-        eventIndex = 1,
-        section = 0,
-        step = 0,
-        lastStep = -1
-    },
-    keepFriendsClose = {
-        events = {
-        {0, 44},
-        {0, 56},
-        {0, 63},
-        {2, 60},
-        {4, 44},
-        {4, 60},
-        {4, 63},
-        {6, 58},
-        {6, 60},
-        {8, 49},
-        {8, 56},
-        {8, 61},
-        {10, 58},
-        {10, 65},
-        {12, 49},
-        {12, 60},
-        {12, 68},
-        {14, 63},
-        {14, 65},
-        {16, 44},
-        {16, 56},
-        {16, 68},
-        {18, 60},
-        {18, 67},
-        {20, 44},
-        {20, 63},
-        {20, 63},
-        {22, 60},
-        {22, 60},
-        {24, 51},
-        {24, 58},
-        {24, 63},
-        {26, 60},
-        {26, 67},
-        {28, 51},
-        {28, 63},
-        {28, 70},
-        {30, 67},
-        {30, 67},
-        {32, 41},
-        {32, 53},
-        {32, 68},
-        {33, 70},
-        {34, 56},
-        {34, 72},
-        {36, 41},
-        {36, 60},
-        {36, 75},
-        {38, 56},
-        {38, 72},
-        {40, 49},
-        {40, 61},
-        {40, 70},
-        {42, 65},
-        {42, 68},
-        {44, 49},
-        {44, 67},
-        {44, 68},
-        {46, 63},
-        {46, 65},
-        {48, 44},
-        {48, 56},
-        {48, 72},
-        {50, 60},
-        {50, 75},
-        {52, 44},
-        {52, 63},
-        {52, 77},
-        {54, 60},
-        {54, 75},
-        {56, 51},
-        {56, 63},
-        {56, 72},
-        {58, 67},
-        {58, 68},
-        {60, 51},
-        {60, 67},
-        {60, 70},
-        {62, 63},
-        {62, 67},
-        {64, 44},
-        {64, 56},
-        {64, 68},
-        {65, 70},
-        {66, 60},
-        {66, 72},
-        {67, 73},
-        {68, 44},
-        {68, 63},
-        {68, 75},
-        {69, 77},
-        {70, 60},
-        {70, 75},
-        {71, 72},
-        {72, 49},
-        {72, 61},
-        {72, 70},
-        {74, 65},
-        {74, 72},
-        {75, 73},
-        {76, 49},
-        {76, 68},
-        {76, 75},
-        {78, 65},
-        {78, 77},
-        {80, 48},
-        {80, 60},
-        {80, 80},
-        {82, 63},
-        {82, 77},
-        {84, 48},
-        {84, 67},
-        {84, 75},
-        {86, 63},
-        {86, 73},
-        {88, 51},
-        {88, 63},
-        {88, 72},
-        {89, 73},
-        {90, 67},
-        {90, 75},
-        {92, 51},
-        {92, 70},
-        {92, 77},
-        {94, 67},
-        {94, 80},
-        {96, 41},
-        {96, 53},
-        {96, 75},
-        {98, 56},
-        {98, 77},
-        {100, 41},
-        {100, 60},
-        {100, 80},
-        {102, 56},
-        {102, 77},
-        {104, 49},
-        {104, 61},
-        {104, 75},
-        {106, 65},
-        {106, 73},
-        {108, 49},
-        {108, 68},
-        {108, 72},
-        {110, 65},
-        {110, 70},
-        {112, 44},
-        {112, 56},
-        {112, 68},
-        {114, 60},
-        {114, 72},
-        {116, 44},
-        {116, 63},
-        {116, 75},
-        {118, 60},
-        {118, 77},
-        {120, 51},
-        {120, 63},
-        {120, 75},
-        {122, 67},
-        {122, 73},
-        {124, 51},
-        {124, 70},
-        {124, 70},
-        {126, 67},
-        {126, 68}
-        },
-        ticksPerEighth = 20 * 60 / (80 * 2),
-        lengthEighths = 661,
-        phraseEighths = 128,
-        clock = 0,
-        elapsed = 0,
-        eventIndex = 1,
-        section = 0,
-        step = 0,
-        lastStep = -1
-    }
-}
+state.midiMusicData = require("MorrowbellsMIDI")
 
 local lastBellBeat = -1
 local idleStillTicks = 0
@@ -1205,18 +847,8 @@ local function resetMusicPlayback()
     lavenderTownEventIndex = 1
     eldritchHorrorClock = 0
     eldritchHorrorEventIndex = 1
-    state.epicMusicTracks.openArms.clock = 0
-    state.epicMusicTracks.openArms.elapsed = 0
-    state.epicMusicTracks.openArms.eventIndex = 1
-    state.epicMusicTracks.openArms.section = 0
-    state.epicMusicTracks.openArms.step = 0
-    state.epicMusicTracks.openArms.lastStep = -1
-    state.epicMusicTracks.keepFriendsClose.clock = 0
-    state.epicMusicTracks.keepFriendsClose.elapsed = 0
-    state.epicMusicTracks.keepFriendsClose.eventIndex = 1
-    state.epicMusicTracks.keepFriendsClose.section = 0
-    state.epicMusicTracks.keepFriendsClose.step = 0
-    state.epicMusicTracks.keepFriendsClose.lastStep = -1
+    state.midiMusicClock = 0
+    state.midiMusicEventIndex = 1
     state.rabbitSqueakNext = state.ticks + 320
 end
 
@@ -1227,13 +859,13 @@ function pings.setBellSounds(enabled)
 end
 
 function pings.setMusicTrack(track)
-    state.musicTrack = math.max(1, math.min(8, math.floor(track)))
-    state.epicMusicPlaying = state.musicTrack == 7 or state.musicTrack == 8
+    state.musicTrack = math.max(1, math.min(12, math.floor(track)))
+    state.midiMusicPlaying = state.musicTrack >= 7 and state.musicTrack <= 12
     resetMusicPlayback()
 end
 
-function pings.stopEpicMusic()
-    state.epicMusicPlaying = false
+function pings.stopMidiMusic()
+    state.midiMusicPlaying = false
     resetMusicPlayback()
 end
 
@@ -1350,7 +982,7 @@ local function applyJesterEmote(emote, enabled, cardSeed)
         state.ballJumpAge = -1
         state.ballJumpLocked = false
         state.musicTrack = 5 -- Lavender Town plays from the box by default.
-        state.epicMusicPlaying = false
+        state.midiMusicPlaying = false
         resetMusicPlayback()
         MusicBox.lastCue = 0
         MusicBox.scarePlayed = false
@@ -1585,65 +1217,14 @@ events.TICK:register(function()
         end
     end
 
-    -- The EPIC-inspired tracks use separate note-block instruments as voices.
-    -- Other tracks retain their original bell/chime sound.
+    -- Existing built-in music tracks retain their familiar bell/chime playback.
     local function playMusicBell(pitch, noteIndex)
         local soundPos = player:getPos() + vec(0, 1.65, 0)
-        if state.musicTrack == 7 then
-            -- Open Arms: warm harp foundation, guitar harmony, flute melody,
-            -- and bright bell/chime accents that build through later sections.
-            sounds:playSound("block.note_block.harp", soundPos, 0.38, pitch, false)
-            if pitch < 0.58 then
-                sounds:playSound("block.note_block.bass", soundPos, 0.30,
-                    math.min(math.max(pitch * 2, 0.5), 2.0), false)
-            elseif pitch < 1.25 then
-                sounds:playSound("block.note_block.guitar", soundPos, 0.19, pitch, false)
-            else
-                sounds:playSound("block.note_block.flute", soundPos, 0.27, pitch, false)
-            end
-            if noteIndex % 4 == 0 then
-                sounds:playSound("block.note_block.chime", soundPos, 0.17,
-                    math.min(pitch * 1.5, 2.0), false)
-            elseif noteIndex % 3 == 0 then
-                sounds:playSound("block.note_block.bell", soundPos, 0.18, pitch, false)
-            end
-            if state.epicMusicTracks.openArms.section >= 3
-                and pitch > 1.3 and noteIndex % 2 == 0 then
-                sounds:playSound("block.note_block.pling", soundPos, 0.11, pitch, false)
-            end
-        elseif state.musicTrack == 8 then
-            -- Keep Your Friends Close: banjo/guitar drive, deep didgeridoo and
-            -- bass, with iron-xylophone and cowbell accents for a nautical,
-            -- theatrical ensemble texture.
-            sounds:playSound("block.note_block.banjo", soundPos, 0.34, pitch, false)
-            if pitch < 0.58 then
-                sounds:playSound("block.note_block.didgeridoo", soundPos, 0.25,
-                    math.min(math.max(pitch * 2, 0.5), 2.0), false)
-                sounds:playSound("block.note_block.bass", soundPos, 0.22,
-                    math.min(math.max(pitch * 2, 0.5), 2.0), false)
-            elseif pitch < 1.25 then
-                sounds:playSound("block.note_block.guitar", soundPos, 0.18, pitch, false)
-            else
-                sounds:playSound("block.note_block.iron_xylophone", soundPos, 0.28, pitch, false)
-            end
-            if noteIndex % 4 == 0 then
-                sounds:playSound("block.note_block.cow_bell", soundPos, 0.18, pitch, false)
-            elseif noteIndex % 3 == 0 then
-                sounds:playSound("block.note_block.bell", soundPos, 0.18, pitch, false)
-            end
-            if state.epicMusicTracks.keepFriendsClose.section >= 2
-                and pitch > 1.25 and noteIndex % 2 == 0 then
-                sounds:playSound("block.note_block.chime", soundPos, 0.13,
-                    math.min(pitch * 1.5, 2.0), false)
-            end
-        else
-            sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
-            if noteIndex % 8 == 0 then
-                sounds:playSound("block.note_block.chime", soundPos, 0.26,
-                    math.min(pitch * 2, 2.0), false)
-            elseif noteIndex % 4 == 0 then
-                sounds:playSound("block.note_block.harp", soundPos, 0.30, pitch * 0.5, false)
-            end
+        sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
+        if noteIndex % 8 == 0 then
+            sounds:playSound("block.note_block.chime", soundPos, 0.26, math.min(pitch * 2, 2.0), false)
+        elseif noteIndex % 4 == 0 then
+            sounds:playSound("block.note_block.harp", soundPos, 0.30, pitch * 0.5, false)
         end
     end
 
@@ -1665,14 +1246,13 @@ events.TICK:register(function()
         return 2 ^ (offset / 12)
     end
 
-    -- The six original tracks remain movement-gated by Ear Bells.
-    -- EPIC tracks 7 and 8 start when selected and continue through standing,
-    -- walking, sprinting, and jumping until Stop EPIC Music is selected.
+    -- Built-in songs still follow Ear Bells and movement.
+    -- MIDI covers play continuously from selection until Stop MIDI Music.
     local musicMoving = speed > 0.025 or not onGround or state.gestureType == 10
-        or ((state.musicTrack == 7 or state.musicTrack == 8) and state.epicMusicPlaying)
-    if (((state.bellSoundsEnabled and state.musicTrack ~= 7 and state.musicTrack ~= 8)
-        or state.gestureType == 10 or state.epicMusicPlaying)
-        and musicMoving and state.gestureType ~= 5) then
+        or state.midiMusicPlaying
+    if (((state.bellSoundsEnabled and state.musicTrack <= 6)
+        or state.gestureType == 10 or state.midiMusicPlaying)
+        and musicMoving and (state.midiMusicPlaying or state.gestureType ~= 5)) then
         if state.musicTrack == 2 then
             -- Gravity Falls: exact event positions from the public NBS arrangement.
             gravityFallsClock = gravityFallsClock + gravityFallsTempo / 20
@@ -1760,98 +1340,31 @@ events.TICK:register(function()
                 eldritchHorrorEventIndex = 1
             end
 
-        elseif state.musicTrack == 7 then
-            state.epicMusicTracks.openArms.clock = state.epicMusicTracks.openArms.clock + 1
-            state.epicMusicTracks.openArms.elapsed = state.epicMusicTracks.openArms.elapsed + 1
-            if state.epicMusicTracks.openArms.clock
-                >= state.epicMusicTracks.openArms.phraseEighths * state.epicMusicTracks.openArms.ticksPerEighth then
-                state.epicMusicTracks.openArms.clock = 0
-                state.epicMusicTracks.openArms.eventIndex = 1
-                state.epicMusicTracks.openArms.section = state.epicMusicTracks.openArms.section + 1
-                state.epicMusicTracks.openArms.lastStep = -1
-            end
-            state.epicMusicTracks.openArms.step =
-                math.floor(state.epicMusicTracks.openArms.clock / state.epicMusicTracks.openArms.ticksPerEighth)
-            if state.epicMusicTracks.openArms.step > state.epicMusicTracks.openArms.lastStep then
-                state.epicMusicTracks.openArms.lastStep = state.epicMusicTracks.openArms.step
-                if state.epicMusicTracks.openArms.step % 2 == 0 then
-                    sounds:playSound("block.note_block.hat", player:getPos(), 0.085, 1.12, false)
-                end
-                if state.epicMusicTracks.openArms.step % 8 == 0
-                    or state.epicMusicTracks.openArms.step % 8 == 4 then
-                    sounds:playSound("block.note_block.basedrum", player:getPos(), 0.22, 0.92, false)
-                elseif state.epicMusicTracks.openArms.step % 8 == 2
-                    or state.epicMusicTracks.openArms.step % 8 == 6 then
-                    sounds:playSound("block.note_block.snare", player:getPos(), 0.11, 1.08, false)
-                end
-                if state.epicMusicTracks.openArms.section >= 2
-                    and state.epicMusicTracks.openArms.step % 16 == 15 then
-                    sounds:playSound("block.note_block.chime", player:getPos(), 0.16, 1.45, false)
-                end
-            end
-            while state.epicMusicTracks.openArms.eventIndex <= #state.epicMusicTracks.openArms.events do
-                if state.epicMusicTracks.openArms.events[state.epicMusicTracks.openArms.eventIndex][1]
-                    * state.epicMusicTracks.openArms.ticksPerEighth > state.epicMusicTracks.openArms.clock then break end
-                playMusicBell(
-                    2 ^ ((state.epicMusicTracks.openArms.events[state.epicMusicTracks.openArms.eventIndex][2] - 66) / 12),
-                    state.epicMusicTracks.openArms.eventIndex
-                )
-                state.epicMusicTracks.openArms.eventIndex = state.epicMusicTracks.openArms.eventIndex + 1
-            end
-            if state.epicMusicTracks.openArms.elapsed >= state.epicMusicTracks.openArms.lengthEighths
-                * state.epicMusicTracks.openArms.ticksPerEighth then
-                state.epicMusicTracks.openArms.clock = 0
-                state.epicMusicTracks.openArms.elapsed = 0
-                state.epicMusicTracks.openArms.eventIndex = 1
-                state.epicMusicTracks.openArms.section = 0
-                state.epicMusicTracks.openArms.step = 0
-                state.epicMusicTracks.openArms.lastStep = -1
+        elseif state.musicTrack >= 7 and state.musicTrack <= 12 and state.midiMusicPlaying then
+            local song = state.midiMusicData.tracks[state.musicTrack - 6]
+            state.midiMusicClock = state.midiMusicClock + song.ticksPerGameTick
+            local midiSoundPos = player:getPos() + vec(0, 1.65, 0)
+            while state.midiMusicEventIndex <= #song.events do
+                local midiEvent = song.events[state.midiMusicEventIndex]
+                if midiEvent[1] > state.midiMusicClock then break end
+
+                -- Minecraft note blocks have a 25-semitone pitch range.
+                -- Fold notes by octaves to preserve pitch classes and harmony.
+                local midiNote = midiEvent[2]
+                while midiNote < 54 do midiNote = midiNote + 12 end
+                while midiNote > 78 do midiNote = midiNote - 12 end
+                local midiPitch = 2 ^ ((midiNote - 66) / 12)
+                local midiVelocity = midiEvent[3] / 127
+                local midiVolume = 0.08 + (midiVelocity * 0.38)
+                local midiInstrument = song.sounds[midiEvent[4]]
+                sounds:playSound(midiInstrument, midiSoundPos, midiVolume, midiPitch, false)
+                state.midiMusicEventIndex = state.midiMusicEventIndex + 1
             end
 
-        elseif state.musicTrack == 8 then
-            state.epicMusicTracks.keepFriendsClose.clock = state.epicMusicTracks.keepFriendsClose.clock + 1
-            state.epicMusicTracks.keepFriendsClose.elapsed = state.epicMusicTracks.keepFriendsClose.elapsed + 1
-            if state.epicMusicTracks.keepFriendsClose.clock
-                >= state.epicMusicTracks.keepFriendsClose.phraseEighths * state.epicMusicTracks.keepFriendsClose.ticksPerEighth then
-                state.epicMusicTracks.keepFriendsClose.clock = 0
-                state.epicMusicTracks.keepFriendsClose.eventIndex = 1
-                state.epicMusicTracks.keepFriendsClose.section = state.epicMusicTracks.keepFriendsClose.section + 1
-                state.epicMusicTracks.keepFriendsClose.lastStep = -1
-            end
-            state.epicMusicTracks.keepFriendsClose.step =
-                math.floor(state.epicMusicTracks.keepFriendsClose.clock / state.epicMusicTracks.keepFriendsClose.ticksPerEighth)
-            if state.epicMusicTracks.keepFriendsClose.step > state.epicMusicTracks.keepFriendsClose.lastStep then
-                state.epicMusicTracks.keepFriendsClose.lastStep = state.epicMusicTracks.keepFriendsClose.step
-                sounds:playSound("block.note_block.hat", player:getPos(), 0.10, 1.18, false)
-                if state.epicMusicTracks.keepFriendsClose.step % 8 == 0
-                    or state.epicMusicTracks.keepFriendsClose.step % 8 == 4 then
-                    sounds:playSound("block.note_block.basedrum", player:getPos(), 0.25, 0.86, false)
-                elseif state.epicMusicTracks.keepFriendsClose.step % 8 == 2
-                    or state.epicMusicTracks.keepFriendsClose.step % 8 == 6 then
-                    sounds:playSound("block.note_block.snare", player:getPos(), 0.16, 1.02, false)
-                end
-                if state.epicMusicTracks.keepFriendsClose.section >= 1
-                    and state.epicMusicTracks.keepFriendsClose.step % 8 == 7 then
-                    sounds:playSound("block.note_block.cow_bell", player:getPos(), 0.15, 1.32, false)
-                end
-            end
-            while state.epicMusicTracks.keepFriendsClose.eventIndex <= #state.epicMusicTracks.keepFriendsClose.events do
-                if state.epicMusicTracks.keepFriendsClose.events[state.epicMusicTracks.keepFriendsClose.eventIndex][1]
-                    * state.epicMusicTracks.keepFriendsClose.ticksPerEighth > state.epicMusicTracks.keepFriendsClose.clock then break end
-                playMusicBell(
-                    2 ^ ((state.epicMusicTracks.keepFriendsClose.events[state.epicMusicTracks.keepFriendsClose.eventIndex][2] - 66) / 12),
-                    state.epicMusicTracks.keepFriendsClose.eventIndex
-                )
-                state.epicMusicTracks.keepFriendsClose.eventIndex = state.epicMusicTracks.keepFriendsClose.eventIndex + 1
-            end
-            if state.epicMusicTracks.keepFriendsClose.elapsed >= state.epicMusicTracks.keepFriendsClose.lengthEighths
-                * state.epicMusicTracks.keepFriendsClose.ticksPerEighth then
-                state.epicMusicTracks.keepFriendsClose.clock = 0
-                state.epicMusicTracks.keepFriendsClose.elapsed = 0
-                state.epicMusicTracks.keepFriendsClose.eventIndex = 1
-                state.epicMusicTracks.keepFriendsClose.section = 0
-                state.epicMusicTracks.keepFriendsClose.step = 0
-                state.epicMusicTracks.keepFriendsClose.lastStep = -1
+            -- Loop the full MIDI after its last track has ended.
+            if state.midiMusicClock >= song.lengthTicks then
+                state.midiMusicClock = 0
+                state.midiMusicEventIndex = 1
             end
         end
 
@@ -2976,8 +2489,11 @@ settingsPage:newAction()
     :toggleItem("minecraft:barrier")
     :setOnToggle(pings.setIdlePawTaps)
 
-local function addMusicChoice(title, item, track)
-    settingsPage:newAction()
+local builtInMusicPage = action_wheel:newPage("Morrowbells Music")
+local midiMusicPage = action_wheel:newPage("MIDI Covers")
+
+local function addMusicChoice(page, title, item, track)
+    page:newAction()
         :title(title)
         :item(item)
         :onLeftClick(function()
@@ -2985,20 +2501,60 @@ local function addMusicChoice(title, item, track)
         end)
 end
 
-addMusicChoice("Open Arms (Music Box)", "minecraft:amethyst_shard", 7)
-addMusicChoice("Keep Your Friends Close", "minecraft:nautilus_shell", 8)
-addMusicChoice("Pop Goes the Weasel", "minecraft:rabbit_foot", 1)
-addMusicChoice("Gravity Falls", "minecraft:spyglass", 2)
-addMusicChoice("Amazing Digital Circus (melody)", "minecraft:firework_rocket", 3)
-addMusicChoice("Entry of the Gladiators", "minecraft:music_disc_13", 4)
-addMusicChoice("Lavender Town", "minecraft:amethyst_shard", 5)
-addMusicChoice("ELDRITCH HORROR", "minecraft:sculk_catalyst", 6)
+addMusicChoice(builtInMusicPage, "Pop Goes the Weasel", "minecraft:rabbit_foot", 1)
+addMusicChoice(builtInMusicPage, "Gravity Falls", "minecraft:spyglass", 2)
+addMusicChoice(builtInMusicPage, "Amazing Digital Circus", "minecraft:firework_rocket", 3)
+addMusicChoice(builtInMusicPage, "Entry of the Gladiators", "minecraft:music_disc_13", 4)
+addMusicChoice(builtInMusicPage, "Lavender Town", "minecraft:amethyst_shard", 5)
+addMusicChoice(builtInMusicPage, "Eldritch Horror", "minecraft:sculk_catalyst", 6)
 
-settingsPage:newAction()
-    :title("Stop EPIC Music")
+addMusicChoice(midiMusicPage, "Open Arms (MIDI)", "minecraft:amethyst_shard", 7)
+addMusicChoice(midiMusicPage, "Keep Your Friends Close (MIDI)", "minecraft:nautilus_shell", 8)
+addMusicChoice(midiMusicPage, "Little Wolf (MIDI)", "minecraft:rabbit_hide", 9)
+addMusicChoice(midiMusicPage, "Monster (MIDI)", "minecraft:sculk_catalyst", 10)
+addMusicChoice(midiMusicPage, "Ruthlessness (MIDI)", "minecraft:trident", 11)
+addMusicChoice(midiMusicPage, "Wouldn't You Like (MIDI)", "minecraft:blaze_powder", 12)
+
+builtInMusicPage:newAction()
+    :title("Back to Settings")
+    :item("minecraft:arrow")
+    :onLeftClick(function()
+        action_wheel:setPage(settingsPage)
+    end)
+
+midiMusicPage:newAction()
+    :title("Stop MIDI Music")
     :item("minecraft:barrier")
     :onLeftClick(function()
-        pings.stopEpicMusic()
+        pings.stopMidiMusic()
+    end)
+
+midiMusicPage:newAction()
+    :title("Back to Settings")
+    :item("minecraft:arrow")
+    :onLeftClick(function()
+        action_wheel:setPage(settingsPage)
+    end)
+
+settingsPage:newAction()
+    :title("Original Music Tracks")
+    :item("minecraft:jukebox")
+    :onLeftClick(function()
+        action_wheel:setPage(builtInMusicPage)
+    end)
+
+settingsPage:newAction()
+    :title("MIDI Covers")
+    :item("minecraft:music_disc_otherside")
+    :onLeftClick(function()
+        action_wheel:setPage(midiMusicPage)
+    end)
+
+settingsPage:newAction()
+    :title("Stop MIDI Music")
+    :item("minecraft:barrier")
+    :onLeftClick(function()
+        pings.stopMidiMusic()
     end)
 
 settingsPage:newAction()
