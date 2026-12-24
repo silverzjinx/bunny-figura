@@ -1421,7 +1421,7 @@ events.RENDER:register(function(delta, context)
     if renderCache.boxMode then
         Root:setScale(1, 1, 1)
         Root:setOffsetPivot(0, 0, 0)
-        Root:setPos(rootBasePos)
+        Root:setPos(rootBasePos[1], rootBasePos[2], rootBasePos[3])
         Root:setOffsetRot(vec(0, 0, 0))
     elseif renderCache.flip > 0.01 then
         Root:setScale(1, 1, 1)
