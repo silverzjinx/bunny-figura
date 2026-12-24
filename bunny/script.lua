@@ -28,8 +28,11 @@ local Tail = Pelvis.Tail
 -- Eye pupils are small red overlays centered on the face's existing eye shapes.
 -- The base eye area is dark crimson in the embedded face texture; these are
 -- brighter red centers, with a soft emissive halo during Eldritch Form.
+-- Eye overlays: restore the black pixel outline, then use larger red pupils.
+-- Each pupil lives in a ModelPart pivot so FOX's Gaze API can move it smoothly.
 local eyePupilTexture = textures:newTexture("MorrowbellsEyePupil", 16, 16)
 local eyeHaloTexture = textures:newTexture("MorrowbellsEyeHalo", 16, 16)
+local eyeOutlineTexture = textures:newTexture("MorrowbellsEyeOutline", 16, 16)
 for y = 0, 15 do
     for x = 0, 15 do
         local dx = (x - 7.5) / 3.7
@@ -39,35 +42,76 @@ for y = 0, 15 do
             if pupilDistance < 0.18 then
                 eyePupilTexture:setPixel(x, y, 1.0, 0.20, 0.30, 1)
             else
-                eyePupilTexture:setPixel(x, y, 0.92, 0.035, 0.12, 1)
+                eyePupilTexture:setPixel(x, y, 0.98, 0.025, 0.085, 1)
             end
         else
             eyePupilTexture:setPixel(x, y, 0, 0, 0, 0)
         end
 
+        -- Pixel-art black rim; transparent center leaves the existing dark-red eye visible.
+        local ox = (x - 7.5) / 6.7
+        local oy = (y - 7.5) / 7.2
+        local outlineDistance = ox * ox + oy * oy
+        eyeOutlineTexture:setPixel(x, y,
+            0.008, 0.004, 0.009,
+            outlineDistance <= 1 and outlineDistance >= 0.70 and 1 or 0)
+
         local haloX = (x - 7.5) / 7.5
         local haloY = (y - 7.5) / 7.5
         local haloDistance = math.sqrt(haloX * haloX + haloY * haloY)
-        local haloAlpha = (math.max(0, 1 - haloDistance) ^ 2) * 0.22
+        local haloAlpha = (math.max(0, 1 - haloDistance) ^ 2) * 0.30
         eyeHaloTexture:setPixel(x, y, 1.0, 0.015, 0.075, haloAlpha)
     end
 end
 
-local EyePupilL = Head:newSprite("MorrowbellsEyePupilL")
-EyePupilL:setTexture(eyePupilTexture, 16, 16)
-EyePupilL:setDimensions(16, 16)
-EyePupilL:setRegion(16, 16)
-EyePupilL:setSize(0.95, 1.35)
-EyePupilL:setRenderType("CUTOUT")
-EyePupilL:setPos(-2.99, 4.32, -3.84)
+local EyeOutlineL = Head:newSprite("MorrowbellsEyeOutlineL")
+EyeOutlineL:setTexture(eyeOutlineTexture, 16, 16)
+EyeOutlineL:setDimensions(16, 16)
+EyeOutlineL:setRegion(16, 16)
+EyeOutlineL:setSize(2.05, 2.55)
+EyeOutlineL:setRenderType("CUTOUT")
+EyeOutlineL:setPos(-2.99, 4.32, -3.87)
 
-local EyePupilR = Head:newSprite("MorrowbellsEyePupilR")
-EyePupilR:setTexture(eyePupilTexture, 16, 16)
-EyePupilR:setDimensions(16, 16)
-EyePupilR:setRegion(16, 16)
-EyePupilR:setSize(0.95, 1.35)
-EyePupilR:setRenderType("CUTOUT")
-EyePupilR:setPos(2.99, 4.32, -3.84)
+local EyeOutlineR = Head:newSprite("MorrowbellsEyeOutlineR")
+EyeOutlineR:setTexture(eyeOutlineTexture, 16, 16)
+EyeOutlineR:setDimensions(16, 16)
+EyeOutlineR:setRegion(16, 16)
+EyeOutlineR:setSize(2.05, 2.55)
+EyeOutlineR:setRenderType("CUTOUT")
+EyeOutlineR:setPos(2.99, 4.32, -3.87)
+
+local EyePivotL = Head:newPart("MorrowbellsEyePivotL")
+EyePivotL:setPos(-2.99, 4.32, -3.90)
+local EyePivotR = Head:newPart("MorrowbellsEyePivotR")
+EyePivotR:setPos(2.99, 4.32, -3.90)
+
+local EyePupilL = EyePivotL:newPart("MorrowbellsEyePupilL")
+local EyePupilR = EyePivotR:newPart("MorrowbellsEyePupilR")
+
+local EyePupilSpriteL = EyePupilL:newSprite("MorrowbellsEyePupilSpriteL")
+EyePupilSpriteL:setTexture(eyePupilTexture, 16, 16)
+EyePupilSpriteL:setDimensions(16, 16)
+EyePupilSpriteL:setRegion(16, 16)
+EyePupilSpriteL:setSize(1.45, 1.90)
+EyePupilSpriteL:setRenderType("CUTOUT")
+EyePupilSpriteL:setPos(0, 0, 0)
+
+local EyePupilSpriteR = EyePupilR:newSprite("MorrowbellsEyePupilSpriteR")
+EyePupilSpriteR:setTexture(eyePupilTexture, 16, 16)
+EyePupilSpriteR:setDimensions(16, 16)
+EyePupilSpriteR:setRegion(16, 16)
+EyePupilSpriteR:setSize(1.45, 1.90)
+EyePupilSpriteR:setRenderType("CUTOUT")
+EyePupilSpriteR:setPos(0, 0, 0)
+
+-- Gaze tracks the viewer's actual look direction (horizontal and vertical).
+-- The pupils are ModelParts; their child sprites keep the artwork centered.
+local Gaze = require("Gaze")
+local bunnyGaze = Gaze:newGaze()
+bunnyGaze.config.doRandomGaze = false
+bunnyGaze.config.turnStrength = 28
+bunnyGaze:newEye(EyePupilL, 0.78, 0.78, 0.58, 0.58)
+bunnyGaze:newEye(EyePupilR, 0.78, 0.78, 0.58, 0.58)
 
 local EyeHaloL = Head:newSprite("MorrowbellsEyeHaloL")
 EyeHaloL:setTexture(eyeHaloTexture, 16, 16)
@@ -77,7 +121,7 @@ EyeHaloL:setSize(2.65, 3.10)
 EyeHaloL:setRenderType("TRANSLUCENT")
 EyeHaloL:setLight(15, 15)
 EyeHaloL:setVisible(false)
-EyeHaloL:setPos(-2.99, 4.32, -3.80)
+EyeHaloL:setPos(-2.99, 4.32, -3.82)
 
 local EyeHaloR = Head:newSprite("MorrowbellsEyeHaloR")
 EyeHaloR:setTexture(eyeHaloTexture, 16, 16)
@@ -87,7 +131,7 @@ EyeHaloR:setSize(2.65, 3.10)
 EyeHaloR:setRenderType("TRANSLUCENT")
 EyeHaloR:setLight(15, 15)
 EyeHaloR:setVisible(false)
-EyeHaloR:setPos(2.99, 4.32, -3.80)
+EyeHaloR:setPos(2.99, 4.32, -3.82)
 -- Two matching sets of cubes: one crosses left-to-right, the other right-to-left.
 local juggleCubeA = Torso:newItem("JuggleCubeA"):setItem("minecraft:red_concrete"):setDisplayMode("GROUND")
 local juggleCubeB = Torso:newItem("JuggleCubeB"):setItem("minecraft:yellow_concrete"):setDisplayMode("GROUND")
@@ -1508,7 +1552,7 @@ events.RENDER:register(function(delta, context)
     renderCache.headLookRoll = clamp(renderCache.lookRot.z, -8, 8)
     renderCache.eldritchProgress = clamp(eldritchAge / 240, 0, 1) * eldritchBlend
     renderCache.eldritchPulse = 0.78 + 0.22 * math.sin(ticks * 0.12)
-    renderCache.eldritchJitter = renderCache.eldritchProgress * math.sin(ticks * 0.29) * 2.2
+    renderCache.eldritchJitter = 0
     Head:setOffsetRot(vec(
         renderCache.headLookPitch + renderCache.idleHeadPitch + renderCache.eldritchJitter,
         renderCache.headLookYaw + math.sin(ticks * 0.10) * renderCache.eldritchProgress * 2.0,
@@ -1516,17 +1560,12 @@ events.RENDER:register(function(delta, context)
             + math.sin(ticks * 0.19) * renderCache.eldritchProgress * 3.0
     ))
 
-    -- Keep the pupils centered inside the existing dark-red eye shapes.
-    -- A small glance is enough; the sprites should never drift to the eye edge.
-    renderCache.eyeLookX = clamp(renderCache.headLookYaw / 35, -1, 1) * 0.12
-    renderCache.eyeLookY = clamp(-renderCache.headLookPitch / 20, -1, 1) * 0.10
-    EyePupilL:setPos(-2.99 + renderCache.eyeLookX, 4.32 + renderCache.eyeLookY, -3.84)
-    EyePupilR:setPos(2.99 + renderCache.eyeLookX, 4.32 + renderCache.eyeLookY, -3.84)
+    -- FOX Gaze updates the pupil ModelParts from the real look direction.
     if renderCache.eldritchProgress > 0.03 then
         -- Full-bright is applied directly to the red pupils and their aura.
         -- This avoids the weak partial-light fade that made the eyes look unlit.
-        EyePupilL:setLight(15, 15)
-        EyePupilR:setLight(15, 15)
+        EyePupilSpriteL:setLight(15, 15)
+        EyePupilSpriteR:setLight(15, 15)
         EyeHaloL:setVisible(true)
         EyeHaloR:setVisible(true)
         local haloScale = (0.52 + renderCache.eldritchProgress * 0.48) * renderCache.eldritchPulse
@@ -1534,11 +1573,11 @@ events.RENDER:register(function(delta, context)
         EyeHaloR:setScale(haloScale, haloScale, 1)
         EyeHaloL:setLight(15, 15)
         EyeHaloR:setLight(15, 15)
-        EyeHaloL:setPos(-2.99 + renderCache.eyeLookX, 4.32 + renderCache.eyeLookY, -3.80)
-        EyeHaloR:setPos(2.99 + renderCache.eyeLookX, 4.32 + renderCache.eyeLookY, -3.80)
+        EyeHaloL:setPos(-2.99, 4.32, -3.82)
+        EyeHaloR:setPos(2.99, 4.32, -3.82)
     else
-        EyePupilL:setLight(nil, nil)
-        EyePupilR:setLight(nil, nil)
+        EyePupilSpriteL:setLight(nil, nil)
+        EyePupilSpriteR:setLight(nil, nil)
         EyeHaloL:setVisible(false)
         EyeHaloR:setVisible(false)
         EyeHaloL:setScale(0, 0, 1)
@@ -1902,7 +1941,7 @@ events.RENDER:register(function(delta, context)
     renderCache.rightStep = math.sin(renderCache.phase + math.pi)
     renderCache.airStep = math.sin(renderCache.airMotion)
     renderCache.runBlend = player:isSprinting() and 1 or 0
-    renderCache.strideScale = math.lerp(24, 32, renderCache.runBlend)
+    renderCache.strideScale = math.lerp(28, 38, renderCache.runBlend)
     -- Use Minecraft's animated limb rotations as the gait source.
     -- The avatar is hidden, but vanilla model transforms still track the exact
     -- walk/run cadence, including speed changes and sprinting.
@@ -1912,7 +1951,7 @@ events.RENDER:register(function(delta, context)
     renderCache.nativeRightArmRot = vanilla_model.RIGHT_ARM:getOriginRot()
     renderCache.nativeGaitStrength = math.abs(renderCache.nativeLeftLegRot.x)
         + math.abs(renderCache.nativeRightLegRot.x)
-    renderCache.useNativeGait = renderCache.amount > 0.025 and renderCache.nativeGaitStrength > 0.8
+    renderCache.useNativeGait = false
     renderCache.ballWalk = 0.85 * renderCache.flip * renderCache.ballMoveBlend * (1 - renderCache.ballJumpAir)
     renderCache.seatedFootSwing = math.sin(ticks * 0.13) * 3.5 * renderCache.ballSitBlend
     -- Smooth, rounded stride: the legs ease through the back swing and lift
@@ -1925,16 +1964,16 @@ events.RENDER:register(function(delta, context)
         or math.max(0, -math.cos(renderCache.phase)) ^ 1.10
     renderCache.proceduralLeftSwing = renderCache.leftStep * renderCache.strideScale * renderCache.amount
     renderCache.proceduralRightSwing = renderCache.rightStep * renderCache.strideScale * renderCache.amount
-    renderCache.nativeLeftSwing = renderCache.useNativeGait and renderCache.nativeLeftLegRot.x * 0.84 or renderCache.proceduralLeftSwing
-    renderCache.nativeRightSwing = renderCache.useNativeGait and renderCache.nativeRightLegRot.x * 0.84 or renderCache.proceduralRightSwing
+    renderCache.nativeLeftSwing = renderCache.proceduralLeftSwing
+    renderCache.nativeRightSwing = renderCache.proceduralRightSwing
     renderCache.leftSwing = (renderCache.nativeLeftSwing + renderCache.airStep * 13 * renderCache.airborne
         + math.sin(ticks * 0.55) * 34 * renderCache.ballWalk) * renderCache.crouchScale
     renderCache.rightSwing = (renderCache.nativeRightSwing - renderCache.airStep * 13 * renderCache.airborne
         + math.sin(ticks * 0.55 + math.pi) * 34 * renderCache.ballWalk) * renderCache.crouchScale
     renderCache.verticalSpeed = squassets.verticalVel()
-    renderCache.airBend = renderCache.airborne * clamp(-renderCache.verticalSpeed * 20, -12, 16)
-    renderCache.tuck = renderCache.airborne * (8 + math.sin(renderCache.airMotion + 0.5) * 3)
-    renderCache.airArmLift = renderCache.airborne * (13 + math.sin(renderCache.airMotion) * 2)
+    renderCache.airBend = renderCache.airborne * clamp(-renderCache.verticalSpeed * 12, -7, 9)
+    renderCache.tuck = renderCache.airborne * (4.5 + math.sin(renderCache.airMotion + 0.5) * 1.2)
+    renderCache.airArmLift = renderCache.airborne * (7 + math.sin(renderCache.airMotion) * 1.2)
 
     LeftLeg:setOffsetRot(vec(renderCache.leftSwing + renderCache.airBend + renderCache.tuck * 0.45, 0, 0))
     RightLeg:setOffsetRot(vec(renderCache.rightSwing + renderCache.airBend + renderCache.tuck * 0.45, 0, 0))
