@@ -207,6 +207,7 @@ local gestureTimer = 0
 local gestureDuration = 1
 local lastCardSoundCue = -1
 local lastBoxCue = 0
+local boxScarePlayed = false
 local musicBoxExitBlend = 0
 
 -- These are generated once by the performer and shared to every viewer by ping.
@@ -610,6 +611,7 @@ local function applyJesterEmote(emote, enabled, cardSeed)
         gestureTimer = 0
         musicBoxExitBlend = 0
         lastBoxCue = 0
+        boxScarePlayed = false
         return
     end
     gestureType = types[emote] or 0
@@ -622,6 +624,7 @@ local function applyJesterEmote(emote, enabled, cardSeed)
         musicTrack = 1
         musicBoxExitBlend = 0
         lastBoxCue = 0
+        boxScarePlayed = false
         resetMusicPlayback()
     end
 end
@@ -710,6 +713,13 @@ events.TICK:register(function()
         if boxProgress >= 0.56 then boxCue = 3 end
         if boxProgress >= 0.80 then boxCue = 4 end
         if boxProgress >= 0.95 then boxCue = 5 end
+        -- The rabbit stays hidden until the lid reaches its full-open pose.
+        -- Its reveal lands with a sudden Warden roar and sonic boom.
+        if boxProgress >= 0.19 and not boxScarePlayed then
+            sounds:playSound("entity.warden.roar", player:getPos() + vec(0, 1, 0), 1.10, 0.62, false)
+            sounds:playSound("entity.warden.sonic_boom", player:getPos(), 0.72, 0.72, false)
+            boxScarePlayed = true
+        end
         if boxCue > lastBoxCue then
             if boxCue == 1 then
                 sounds:playSound("block.chest.open", player:getPos(), 0.78, 0.72, false)
@@ -1092,6 +1102,14 @@ events.RENDER:register(function(delta, context)
 
     local isCrouching = player:getPose() == "CROUCHING"
 
+    -- The box is a sibling of the rabbit rig, so hiding these groups leaves
+    -- the box visible while the rabbit stays completely out of sight.
+    local hideRabbitInBox = gestureType == 10
+        and (1 - gestureTimer / gestureDuration) < 0.19
+    Body:setVisible(not hideRabbitInBox)
+    LeftLeg:setVisible(not hideRabbitInBox)
+    RightLeg:setVisible(not hideRabbitInBox)
+
     -- Near-black charcoal and cold ash: no bright purple or red accents.
     -- Colour returns smoothly to the original jester palette when switched off.
     -- Tint only the character rig, never the music box sitting beside it.
@@ -1183,9 +1201,14 @@ events.RENDER:register(function(delta, context)
     eldritchPose.boxLegs = gestureType == 10 and easeBox((gestureProgress - 0.60) / 0.27) or 0
     eldritchPose.boxExit = gestureType == 10 and easeBox((gestureProgress - 0.76) / 0.17) or 0
     eldritchPose.boxSettle = gestureType == 10 and easeBox((gestureProgress - 0.89) / 0.10) or 0
+    -- A sharp upward pop immediately after the lid is fully open.
+    eldritchPose.boxScare = gestureType == 10
+        and easeBox((gestureProgress - 0.19) / 0.018)
+            * (1 - easeBox((gestureProgress - 0.24) / 0.06)) or 0
     eldritchPose.boxUncoil = gestureType == 10
         and easeBox((gestureProgress - 0.39) / 0.46) or 0
     eldritchPose.boxLift = -9 * eldritchPose.boxTuck
+        + 20 * eldritchPose.boxScare
         + 22 * eldritchPose.boxRise * (1 - eldritchPose.boxSettle)
     eldritchPose.boxLegLift = -7 * eldritchPose.boxTuck
         + 17 * eldritchPose.boxLegs * (1 - eldritchPose.boxSettle)
@@ -1196,6 +1219,7 @@ events.RENDER:register(function(delta, context)
         + eldritchPose.unmaking * (58 + math.sin(ticks * 0.035) * 13)
         + eldritchPose.boxTuck * 52 - eldritchPose.boxRise * 34
         + eldritchPose.boxExit * 18 + eldritchPose.boxPeek * 14
+        - eldritchPose.boxScare * 38
     eldritchPose.roll = eldritchBlend * (5 + math.sin(ticks * 0.021) * 2.5)
         + eldritchPose.unmaking * (18 + math.sin(ticks * 0.061) * 9)
         + eldritchPose.boxTuck * 13
@@ -1226,7 +1250,7 @@ events.RENDER:register(function(delta, context)
                 + eldritchPose.crawl * 22 - eldritchPose.reach * 18
                 + eldritchPose.unmaking * (42 + math.sin(ticks * 0.027) * 17)
                 - eldritchPose.boxTuck * 28 + eldritchPose.boxPeek * 18 - eldritchPose.boxExit * 10
-                - eldritchPose.boxUncoil * 16,
+                - eldritchPose.boxUncoil * 16 + eldritchPose.boxScare * 42,
             eldritchBlend * (4 + math.sin(ticks * 0.013) * 3)
                 + eldritchPose.unmaking * (math.sin(ticks * 0.023) * 32
                     + math.max(0, math.sin(ticks * 0.091)) ^ 8 * 24),
@@ -1663,13 +1687,14 @@ events.RENDER:register(function(delta, context)
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
         + eldritchPose.unmaking * (82 + math.sin(phase * 2) * 36 * amount)
         + eldritchPose.boxTuck * 22 + eldritchPose.boxReachL * 92
+        + eldritchPose.boxScare * 105
         - eldritchPose.boxRise * 24 + eldritchPose.boxExit * 12
         + eldritchPose.boxUncoil * (22 + math.sin(ticks * 0.34) * 12)
         + eldritchPose.unmaking * (92 + math.sin(ticks * 0.031) * 28)
     armPose.leftZ = armPose.leftZ - eldritchBlend * 18 - eldritchPose.unhinge * 58
         - eldritchPose.crawl * 24 - eldritchPose.reach * 12
         - eldritchPose.unmaking * 48 - eldritchPose.boxReachL * 20 + eldritchPose.boxReachR * 20
-        - eldritchPose.boxUncoil * 28
+        - eldritchPose.boxUncoil * 28 - eldritchPose.boxScare * 70
     LeftArm:setOffsetRot(vec(armPose.leftX, armPose.leftY, armPose.leftZ))
 
     armPose.rightX = -leftStep * armPose.swing - armPose.lift + armPose.rightAttack + armPose.swimRight
@@ -1693,13 +1718,14 @@ events.RENDER:register(function(delta, context)
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
         + eldritchPose.unmaking * (82 + math.sin(phase * 2 + math.pi) * 36 * amount)
         + eldritchPose.boxTuck * 22 + eldritchPose.boxReachR * 92
+        + eldritchPose.boxScare * 105
         - eldritchPose.boxRise * 24 + eldritchPose.boxExit * 12
         + eldritchPose.boxUncoil * (22 + math.sin(ticks * 0.34 + math.pi) * 12)
         + eldritchPose.unmaking * (34 + math.sin(ticks * 0.057 + 1.3) * 68)
     armPose.rightZ = armPose.rightZ + eldritchBlend * 18 + eldritchPose.unhinge * 58
         + eldritchPose.crawl * 24 + eldritchPose.reach * 12
         + eldritchPose.unmaking * 52 + eldritchPose.boxReachL * 20 + eldritchPose.boxReachR * 20
-        + eldritchPose.boxUncoil * 28
+        + eldritchPose.boxUncoil * 28 + eldritchPose.boxScare * 70
     RightArm:setOffsetRot(vec(armPose.rightX, armPose.rightY, armPose.rightZ))
     LeftArm.Hand_L:setOffsetRot(vec(
         cardTrick * (16 + cardWave * 7) + eldritchBlend * 24 + eldritchPose.reach * 24
