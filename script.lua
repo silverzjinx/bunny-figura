@@ -109,10 +109,7 @@ jesterBall:setScale(1.1, 1.1, 1.1)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
 
--- Prop-built music box for the eldritch emergence performance.
-local eldritchMusicBoxProps = {
-    -- These are real Blockbench model parts, not floating item displays.
-}
+-- A real Blockbench music box, hidden except during its emergence performance.
 local EldritchMusicBox = Root.EldritchMusicBox
 local MusicBoxLid = EldritchMusicBox.MusicBoxLid
 local MusicBoxCrank = EldritchMusicBox.Crank
