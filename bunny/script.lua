@@ -1922,10 +1922,10 @@ events.RENDER:register(function(delta, context)
     -- Smooth, rounded stride: the legs ease through the back swing and lift
     -- more decisively on the forward half, with a shorter, quicker run cycle.
     renderCache.stepLiftL = renderCache.useNativeGait
-        and clamp(renderCache.nativeLeftSwing / 32, 0, 1)
+        and clamp(renderCache.nativeLeftLegRot.x / 32, 0, 1)
         or math.max(0, math.cos(renderCache.phase)) ^ 1.10
     renderCache.stepLiftR = renderCache.useNativeGait
-        and clamp(renderCache.nativeRightSwing / 32, 0, 1)
+        and clamp(renderCache.nativeRightLegRot.x / 32, 0, 1)
         or math.max(0, -math.cos(renderCache.phase)) ^ 1.10
     renderCache.proceduralLeftSwing = renderCache.leftStep * renderCache.strideScale * renderCache.amount
     renderCache.proceduralRightSwing = renderCache.rightStep * renderCache.strideScale * renderCache.amount
