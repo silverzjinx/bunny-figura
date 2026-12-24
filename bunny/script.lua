@@ -99,8 +99,8 @@ bunnyGaze.config.turnStrength = 28
 bunnyGaze.config.faceDirection = false
 bunnyGaze.config.faceBlocks = false
 bunnyGaze.config.faceEntities = false
-bunnyGaze:newEye(EyePupilL, 0.35, 0.75, 0.22, 0.22)
-bunnyGaze:newEye(EyePupilR, 0.75, 0.35, 0.22, 0.22)
+bunnyGaze:newEye(EyePupilL, 0.35, 0.75, 0.198, 0.198)
+bunnyGaze:newEye(EyePupilR, 0.75, 0.35, 0.198, 0.198)
 
 local eyeHaloWidth, eyeHaloHeight = 2.65, 3.10
 local eyeHaloOffsetX = (eyeHaloWidth - eyePupilWidth) * 0.5
@@ -333,6 +333,8 @@ local rightFlex = {
 
 local strength = {0.39, 0.61, 0.83, 1.05, 1.27}
 local state = {
+    eyeLookLast = nil,
+    eyeLookStillTicks = 0,
     ticks = 0,
     moveX = 0,
     moveZ = 0,
@@ -1109,10 +1111,28 @@ events.TICK:register(function()
     -- Feed FOX Gaze face-relative coordinates, not a world-space point.
     -- The avatar's custom head already follows targetHeadLook, so tracking a
     -- world point would be almost straight ahead in the head's local frame.
-    bunnyGaze:setTargetOverride(vec(
-        clamp(trackedHeadLook.y / 35, -1, 1),
-        clamp(-trackedHeadLook.x / 20, -1, 1)
-    ))
+    -- Reset gaze after three seconds without meaningful head-look movement.
+    -- A small threshold filters out sub-pixel mouse/controller noise.
+    if state.eyeLookLast == nil
+        or math.abs(targetHeadLook.x - state.eyeLookLast.x) > 0.25
+        or math.abs(targetHeadLook.y - state.eyeLookLast.y) > 0.25
+        or math.abs(targetHeadLook.z - state.eyeLookLast.z) > 0.25 then
+        state.eyeLookStillTicks = 0
+        state.eyeLookLast = targetHeadLook
+    else
+        state.eyeLookStillTicks = math.min(state.eyeLookStillTicks + 1, 60)
+    end
+
+    -- Feed FOX Gaze face-relative coordinates, not a world-space point.
+    -- After 60 still ticks (3 seconds), ease the pupils back to dead center.
+    local eyeGazeTarget = vec(0, 0)
+    if state.eyeLookStillTicks < 60 then
+        eyeGazeTarget = vec(
+            clamp(trackedHeadLook.y / 35, -1, 1),
+            clamp(-trackedHeadLook.x / 20, -1, 1)
+        )
+    end
+    bunnyGaze:setTargetOverride(eyeGazeTarget)
 
     if eldritchEnabled then
         eldritchAge = math.min(eldritchAge + 1, 240)
