@@ -1436,6 +1436,8 @@ events.RENDER:register(function(delta, context)
     LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45, 0, 0))
     RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
 
+    -- Scope the temporary arm variables so Figura releases them before foot locals.
+    do
     -- Arms use one shared animation layer for walking, attacks, swimming, and emotes.
     -- Figura exposes the active swing arm and swing timer through the Player API.
     local attacking = player:isSwingingArm()
@@ -1546,6 +1548,8 @@ events.RENDER:register(function(delta, context)
         cardTrick * 10 + eldritchBlend * 16 + eldritchPose.reach * 8
             + eldritchPose.spider * 42
     ))
+
+    end -- release temporary arm pose locals
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
