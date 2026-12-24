@@ -483,14 +483,14 @@ local eldritchHorrorLength = 500
 -- widely-spaced upward/downward hook, then moves into original minor-key
 -- answer phrases. The lead sits in a handheld register at a 120 BPM pulse.
 local lavenderTownEvents = {
-    {0, 60}, {10, 67}, {20, 71}, {30, 66},
-    {40, 60}, {45, 64}, {50, 69}, {60, 66},
-    {70, 64}, {80, 62}, {90, 65}, {100, 67},
-    {110, 63}, {120, 60}, {130, 55}, {140, 59},
-    {150, 62}, {160, 60}, {170, 66}, {180, 69},
-    {190, 67}, {200, 62}, {210, 58}, {220, 61},
-    {230, 60}, {240, 55}, {250, 57}, {260, 59},
-    {270, 66}, {280, 64}, {290, 61}, {300, 60}
+    {0, 72}, {10, 79}, {20, 83}, {30, 78},
+    {40, 72}, {45, 76}, {50, 81}, {60, 78},
+    {70, 76}, {80, 74}, {90, 77}, {100, 79},
+    {110, 75}, {120, 72}, {130, 67}, {140, 71},
+    {150, 74}, {160, 72}, {170, 78}, {180, 81},
+    {190, 79}, {200, 74}, {210, 70}, {220, 73},
+    {230, 72}, {240, 67}, {250, 69}, {260, 71},
+    {270, 78}, {280, 76}, {290, 73}, {300, 72}
 }
 local lavenderTownLength = 320
 
@@ -760,11 +760,11 @@ events.TICK:register(function()
         elseif musicTrack == 5 then
             -- Dry square-wave handheld lead, a quiet detuned answer, and a low pulse.
             -- The bell is deliberately not the foreground instrument.
-            sounds:playSound("block.note_block.bit", soundPos, 0.52,
-                math.max(0.55, math.min(1.95, pitch)), false)
+            sounds:playSound("block.note_block.bit", soundPos, 0.48,
+                math.max(0.55, math.min(2.55, pitch)), false)
             if noteIndex % 2 == 0 then
-                sounds:playSound("block.note_block.pling", soundPos, 0.15,
-                    math.max(0.60, math.min(1.85, pitch * 1.28)), false)
+                sounds:playSound("block.note_block.pling", soundPos, 0.13,
+                    math.max(0.60, math.min(2.60, pitch * 1.28)), false)
             end
             if noteIndex % 4 == 0 then
                 sounds:playSound("block.note_block.bass", soundPos, 0.22,
@@ -1501,22 +1501,10 @@ events.RENDER:register(function(delta, context)
     local leftSitTwitch = math.sin(ticks * 0.17) * 2.2 * ballSitBlend
     local rightSitTwitch = math.sin(ticks * 0.17 + 1.15) * 2.6 * ballSitBlend
     eldritchPose.earPulse = eldritchBlend * (3 + math.sin(ticks * 0.043) * 2.2)
-    Head.Ear_L:setOffsetRot(vec(
-        juggle * 2 - bow * 1.5 + tumble * 2 + flip * math.sin(gestureProgress * math.pi * 4) * 13
-            + leftSitTwitch + eldritchPose.earPulse + eldritchPose.unhinge * 18 - eldritchPose.crawl * 12
-            + eldritchPose.unmaking * 22 + eldritchPose.boxOpen * 14,
-        0,
-        -juggle * 3 - flip * 10 - leftSitTwitch * 0.55 - eldritchBlend * 29
-            - eldritchPose.unhinge * 16 - eldritchPose.unmaking * 36
-    ))
-    Head.Ear_R:setOffsetRot(vec(
-        juggle * 2 - bow * 1.5 + tumble * 2 - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13
-            + rightSitTwitch - eldritchPose.earPulse * 0.7 - eldritchPose.unhinge * 14
-            + eldritchPose.crawl * 9 + eldritchPose.unmaking * 18 - eldritchPose.boxOpen * 11,
-        0,
-        juggle * 3 + flip * 10 + rightSitTwitch * 0.55 + eldritchBlend * 34
-            + eldritchPose.unhinge * 18 + eldritchPose.unmaking * 42
-    ))
+    -- Keep both ear/hat anchor groups rigid against the head. Only the
+    -- separate flexible chain segments below receive spring and horror motion.
+    Head.Ear_L:setOffsetRot(vec(0, 0, 0))
+    Head.Ear_R:setOffsetRot(vec(0, 0, 0))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
     -- they are gliding. The feet pivot at the ankle; each sole stays parented
