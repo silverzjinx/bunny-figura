@@ -484,13 +484,13 @@ local eldritchHorrorLength = 500
 -- answer phrases. The lead sits in a handheld register at a 120 BPM pulse.
 local lavenderTownEvents = {
     {0, 72}, {10, 79}, {20, 83}, {30, 78},
-    {40, 72}, {45, 76}, {50, 81}, {60, 78},
-    {70, 76}, {80, 74}, {90, 77}, {100, 79},
-    {110, 75}, {120, 72}, {130, 67}, {140, 71},
-    {150, 74}, {160, 72}, {170, 78}, {180, 81},
-    {190, 79}, {200, 74}, {210, 70}, {220, 73},
-    {230, 72}, {240, 67}, {250, 69}, {260, 71},
-    {270, 78}, {280, 76}, {290, 73}, {300, 72}
+    {40, 72}, {50, 79}, {60, 83}, {70, 78},
+    {80, 72}, {90, 79}, {100, 83}, {110, 78},
+    {120, 74}, {130, 81}, {140, 84}, {150, 78},
+    {160, 76}, {170, 79}, {180, 83}, {190, 75},
+    {200, 74}, {210, 78}, {220, 81}, {230, 77},
+    {240, 72}, {250, 67}, {260, 71}, {270, 78},
+    {280, 76}, {290, 73}, {300, 72}
 }
 local lavenderTownLength = 320
 
@@ -669,6 +669,9 @@ local function applyUnmakingToggle(state)
     end
     eldritchUnmakingMode = state
     pings.setEldritchUnmakingMode(state)
+    if state then
+        sounds:playSound("entity.warden.emerge", player:getPos(), 0.62, 0.62, false)
+    end
 end
 
 -- Procedural walking cycle for the legs and feet.
@@ -752,10 +755,16 @@ events.TICK:register(function()
                     math.max(1.55, math.min(2.0, pitch * 5.5)), false)
             end
             if noteIndex % 4 == 0 then
-                sounds:playSound("entity.warden.heartbeat", soundPos, 0.18, 0.62, false)
+                sounds:playSound("entity.warden.heartbeat", soundPos, 0.20, 0.58, false)
             end
             if noteIndex % 7 == 0 then
-                sounds:playSound("entity.warden.ambient", soundPos, 0.12, 0.58, false)
+                sounds:playSound("entity.warden.ambient", soundPos, 0.14, 0.52, false)
+            end
+            if noteIndex % 9 == 0 then
+                sounds:playSound("entity.warden.roar", soundPos, 0.12, 0.58, false)
+            end
+            if noteIndex % 5 == 0 then
+                sounds:playSound("block.sculk_sensor.clicking", soundPos, 0.10, 0.52, false)
             end
         elseif musicTrack == 5 then
             -- Dry square-wave handheld lead, a quiet detuned answer, and a low pulse.
@@ -1523,10 +1532,18 @@ events.RENDER:register(function(delta, context)
     local airStep = math.sin(airMotion)
     local ballWalk = 0.85 * flip * ballMoveBlend * (1 - ballJumpAir)
     local seatedFootSwing = math.sin(ticks * 0.13) * 3.5 * ballSitBlend
-    local leftSwing = (leftStep * 31 * amount + airStep * 13 * airborne
-        + math.sin(ticks * 0.55) * 34 * ballWalk) * crouchScale
-    local rightSwing = (rightStep * 31 * amount - airStep * 13 * airborne
-        + math.sin(ticks * 0.55 + math.pi) * 34 * ballWalk) * crouchScale
+    local leftSwing = math.lerp(
+        (leftStep * 31 * amount + airStep * 13 * airborne
+            + math.sin(ticks * 0.55) * 34 * ballWalk) * crouchScale,
+        math.sin(phase * 0.62 + 0.8) * 15 - 12 + math.sin(ticks * 0.071) * 8,
+        eldritchUnmakingBlend
+    )
+    local rightSwing = math.lerp(
+        (rightStep * 31 * amount - airStep * 13 * airborne
+            + math.sin(ticks * 0.55 + math.pi) * 34 * ballWalk) * crouchScale,
+        math.sin(phase * 1.12 - 1.6) * 33 + 8 + math.sin(ticks * 0.053 + 1) * 11,
+        eldritchUnmakingBlend
+    )
     local verticalSpeed = squassets.verticalVel()
     local airBend = airborne * clamp(-verticalSpeed * 20, -12, 16)
     local tuck = airborne * (8 + math.sin(airMotion + 0.5) * 3)
