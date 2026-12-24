@@ -463,8 +463,11 @@ local idleTapAge = -1
 local idleTapStrength = 1
 local idlePawTapsEnabled = true
 local rootBasePos = Root:getPos()
+local eldritchMode = false
+local eldritchBlend = 0
 
 local Face = Head["Face sculpt"]
+local Jacket = Torso["Jacket_and_ruff"]
 local Muzzle = Face["Rabbit muzzle"]
 local NoseBridge = Face["Nose bridge"]
 
@@ -476,6 +479,10 @@ local function resetMusicPlayback()
     digitalCircusClock = 0
     digitalCircusEventIndex = 1
     rabbitSqueakNext = ticks + 320
+end
+
+function pings.setEldritchMode(state)
+    eldritchMode = state
 end
 
 function pings.setBellSounds(state)
@@ -542,8 +549,16 @@ local function applyJesterEmote(emote, enabled, cardSeed)
         return
     end
 
-    local durations = {bow = 48, tumble = 78, cards = 420}
-    local types = {bow = 1, tumble = 4, cards = 5}
+    local durations = {
+        bow = 48, tumble = 78, cards = 420,
+        eldritch_stare = 108, eldritch_unhinge = 84,
+        eldritch_crawl = 96, eldritch_reach = 88
+    }
+    local types = {
+        bow = 1, tumble = 4, cards = 5,
+        eldritch_stare = 6, eldritch_unhinge = 7,
+        eldritch_crawl = 8, eldritch_reach = 9
+    }
     if emote == "stop" then
         gestureType = 0
         gestureTimer = 0
@@ -577,6 +592,21 @@ local function sendJesterEmote(emote)
     pings.setJesterEmote(emote, enabled, cardSeed)
 end
 
+local function setEldritchMode(state)
+    eldritchMode = state
+    pings.setEldritchMode(state)
+    if not state and gestureType >= 6 then
+        sendJesterEmote("stop")
+    end
+end
+
+local function sendEldritchEmote(emote)
+    if not eldritchMode then
+        setEldritchMode(true)
+    end
+    sendJesterEmote(emote)
+end
+
 -- Procedural walking cycle for the legs and feet.
 local gaitPhase = 0
 local gaitPhaseOld = 0
@@ -595,6 +625,15 @@ end
 
 events.TICK:register(function()
     ticks = ticks + 1
+    eldritchBlend = math.lerp(eldritchBlend, eldritchMode and 1 or 0, 0.10)
+
+    if eldritchMode and ticks % 28 == 0 then
+        particles:newParticle(
+            "dust 0.18 0.015 0.24 0.45",
+            player:getPos() + vec(0, 1.25, 0),
+            vec(0, 0.025, 0)
+        )
+    end
 
     local forward = clamp(squassets.forwardVel(), -1.0, 1.0)
     local vertical = clamp(squassets.verticalVel(), -1.0, 1.0)
@@ -879,6 +918,25 @@ events.RENDER:register(function(delta, context)
     end
 
     local isCrouching = player:getPose() == "CROUCHING"
+
+    -- Dark, bruised-purple palette with a blood-red face accent.
+    -- All multipliers ease back to the original colours when the form is disabled.
+    Root:setColor(
+        math.lerp(1, 0.48, eldritchBlend),
+        math.lerp(1, 0.40, eldritchBlend),
+        math.lerp(1, 0.60, eldritchBlend)
+    )
+    Jacket:setColor(
+        math.lerp(1, 0.58, eldritchBlend),
+        math.lerp(1, 0.38, eldritchBlend),
+        math.lerp(1, 0.66, eldritchBlend)
+    )
+    Face:setColor(
+        math.lerp(1, 0.72, eldritchBlend),
+        math.lerp(1, 0.28, eldritchBlend),
+        math.lerp(1, 0.36, eldritchBlend)
+    )
+
     -- General idle fidgets only run while grounded, still, and outside other emotes.
     local idleBlend = clamp(1 - gaitAmount * 2.5, 0, 1)
     if not player:isOnGround() or isCrouching or gestureType ~= 0
@@ -925,6 +983,15 @@ events.RENDER:register(function(delta, context)
     end
     local bow = gestureType == 1 and gestureEnvelope or 0
     local juggle = gestureType == 2 and 1 or 0
+    local eldritchStare = gestureType == 6 and gestureEnvelope or 0
+    local eldritchUnhinge = gestureType == 7 and gestureEnvelope or 0
+    local eldritchCrawl = gestureType == 8 and gestureEnvelope or 0
+    local eldritchReach = gestureType == 9 and gestureEnvelope or 0
+    local eldritchLean = eldritchBlend * (-4 + math.sin(ticks * 0.035) * 1.5)
+        + eldritchStare * 4 + eldritchUnhinge * 24
+        - eldritchCrawl * 38 - eldritchReach * 30
+    local eldritchRoll = eldritchBlend * math.sin(ticks * 0.023) * 1.4
+        - eldritchUnhinge * 14 + eldritchCrawl * 8
     local cardTrick = gestureType == 5 and (0.88 + 0.12 * math.sin(gestureProgress * math.pi * 2)) or 0
     local cardWave = math.sin(gestureProgress * math.pi * 4)
     local flip = ballTrickBlend
@@ -985,14 +1052,22 @@ events.RENDER:register(function(delta, context)
     else
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos)
-        Root:setOffsetRot(vec(0, 0, 0))
+        Root:setOffsetRot(vec(
+            eldritchBlend * math.sin(ticks * 0.041) * 1.2,
+            0,
+            eldritchBlend * math.sin(ticks * 0.026) * 1.8
+        ))
     end
 
     -- Rotate the pelvis so its child torso AND shoulder/arm anchors move together.
     -- Crouching bends forward at the waist without lowering the model into the floor.
     if isCrouching then
         Body:setPos(0, 0, 0)
-        Pelvis:setOffsetRot(vec(-12 + breath * 0.25, 0, idleSway * 0.2))
+        Pelvis:setOffsetRot(vec(
+            -12 + breath * 0.25 + eldritchLean,
+            0,
+            idleSway * 0.2 + eldritchRoll
+        ))
     else
         Body:setPos(0, 0, 0)
         local ballMomentumLean = -ballMomentum * 8 * flip
@@ -1001,9 +1076,9 @@ events.RENDER:register(function(delta, context)
             + math.sin(ticks * 0.013 + 1.2) * 0.4) * idleBlend
         local idleShoulderSway = math.sin(ticks * 0.021 + 0.8) * 0.65 * idleBlend
         Pelvis:setOffsetRot(vec(
-            breath + landingPulse * 7 - bow * 68 + ballMomentumLean + idleWeightShift,
+            breath + landingPulse * 7 - bow * 68 + ballMomentumLean + idleWeightShift + eldritchLean,
             0,
-            idleSway + juggle * math.sin(ticks * 0.42) * 2 + ballSitShift + idleShoulderSway
+            idleSway + juggle * math.sin(ticks * 0.42) * 2 + ballSitShift + idleShoulderSway + eldritchRoll
         ))
     end
 
@@ -1180,21 +1255,28 @@ events.RENDER:register(function(delta, context)
     local tailFlick = math.sin(ticks * 0.11) * (1 - gaitAmount) * 4
     local ballTailSway = math.sin(ticks * 0.09) * 5 * ballSitBlend
     local ballTailFlick = math.sin(ticks * 0.18 + 0.7) * 3 * ballSitBlend
-    Tail:setOffsetRot(vec(tailPitch + tailWalk + landingPulse * 9,
-        tailYaw + tailIdle + ballTailSway, tailYaw * 0.45 + tailFlick + ballTailFlick))
+    local eldritchTailSway = eldritchBlend * math.sin(ticks * 0.031) * 5
+    Tail:setOffsetRot(vec(
+        tailPitch + tailWalk + landingPulse * 9 + eldritchUnhinge * 10,
+        tailYaw + tailIdle + ballTailSway + eldritchTailSway,
+        tailYaw * 0.45 + tailFlick + ballTailFlick + eldritchBlend * 9 + eldritchCrawl * 18
+    ))
 
     -- Tiny ear asymmetry helps the occasional gesture read as an expression.
     local leftSitTwitch = math.sin(ticks * 0.17) * 2.2 * ballSitBlend
     local rightSitTwitch = math.sin(ticks * 0.17 + 1.15) * 2.6 * ballSitBlend
+    local eldritchEarPulse = eldritchBlend * (3 + math.sin(ticks * 0.043) * 2.2)
     Head.Ear_L:setOffsetRot(vec(
-        juggle * 2 - bow * 1.5 + tumble * 2 + flip * math.sin(gestureProgress * math.pi * 4) * 13 + leftSitTwitch,
+        juggle * 2 - bow * 1.5 + tumble * 2 + flip * math.sin(gestureProgress * math.pi * 4) * 13
+            + leftSitTwitch + eldritchEarPulse + eldritchUnhinge * 15 - eldritchCrawl * 12,
         0,
-        -juggle * 3 - flip * 10 - leftSitTwitch * 0.55
+        -juggle * 3 - flip * 10 - leftSitTwitch * 0.55 - eldritchBlend * 13 - eldritchUnhinge * 16
     ))
     Head.Ear_R:setOffsetRot(vec(
-        juggle * 2 - bow * 1.5 + tumble * 2 - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13 + rightSitTwitch,
+        juggle * 2 - bow * 1.5 + tumble * 2 - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13
+            + rightSitTwitch - eldritchEarPulse * 0.7 - eldritchUnhinge * 11 + eldritchCrawl * 9,
         0,
-        juggle * 3 + flip * 10 + rightSitTwitch * 0.55
+        juggle * 3 + flip * 10 + rightSitTwitch * 0.55 + eldritchBlend * 16 + eldritchUnhinge * 18
     ))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
@@ -1288,6 +1370,9 @@ events.RENDER:register(function(delta, context)
     leftArmX = leftArmX + idleArmDrift * (1 - leftShieldBlend)
     leftArmY = leftArmY + idleArmRelax * (1 - leftShieldBlend)
     leftArmZ = leftArmZ + idleArmRelax * 0.7 * (1 - leftShieldBlend)
+    leftArmX = leftArmX + eldritchStare * 3 + eldritchUnhinge * 10
+        + eldritchCrawl * 54 + eldritchReach * 68
+    leftArmZ = leftArmZ - eldritchUnhinge * 58 - eldritchCrawl * 24 - eldritchReach * 12
     LeftArm:setOffsetRot(vec(leftArmX, leftArmY, leftArmZ))
     local rightArmX = -leftStep * armSwing - armLift + rightAttack + swimRight
         + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12
@@ -1305,22 +1390,35 @@ events.RENDER:register(function(delta, context)
     rightArmX = rightArmX - idleArmDrift * 0.8 * (1 - rightShieldBlend)
     rightArmY = rightArmY - idleArmRelax * 0.55 * (1 - rightShieldBlend)
     rightArmZ = rightArmZ - idleArmRelax * 0.65 * (1 - rightShieldBlend)
+    rightArmX = rightArmX + eldritchStare * 3 + eldritchUnhinge * 10
+        + eldritchCrawl * 54 + eldritchReach * 68
+    rightArmZ = rightArmZ + eldritchUnhinge * 58 + eldritchCrawl * 24 + eldritchReach * 12
     RightArm:setOffsetRot(vec(rightArmX, rightArmY, rightArmZ))
-    LeftArm.Hand_L:setOffsetRot(vec(cardTrick * (16 + cardWave * 7), juggle * 90, -cardTrick * 10))
-    RightArm.Hand_R:setOffsetRot(vec(cardTrick * (16 - cardWave * 7), juggle * -90, cardTrick * 10))
+    LeftArm.Hand_L:setOffsetRot(vec(
+        cardTrick * (16 + cardWave * 7) + eldritchReach * 18,
+        juggle * 90 + eldritchReach * 12,
+        -cardTrick * 10 - eldritchReach * 8
+    ))
+    RightArm.Hand_R:setOffsetRot(vec(
+        cardTrick * (16 - cardWave * 7) + eldritchReach * 18,
+        juggle * -90 - eldritchReach * 12,
+        cardTrick * 10 + eldritchReach * 8
+    ))
 
     -- The flop spreads arms and legs like a face-down snow angel.
     -- Arms stay tucked with the bow and spread wide for the face-down flop.
     -- Legs also fan outward while the root lies over.
     LeftLeg:setOffsetRot(vec(
-        leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 + seatedFootSwing,
+        leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 + seatedFootSwing
+            + eldritchCrawl * 42,
         0,
-        -tumble * 22 - ballSitBlend * 5
+        -tumble * 22 - ballSitBlend * 5 - eldritchCrawl * 28 - eldritchUnhinge * 14
     ))
     RightLeg:setOffsetRot(vec(
-        rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 - seatedFootSwing,
+        rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 - seatedFootSwing
+            + eldritchCrawl * 42,
         0,
-        tumble * 22 + ballSitBlend * 5
+        tumble * 22 + ballSitBlend * 5 + eldritchCrawl * 28 + eldritchUnhinge * 14
     ))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
@@ -1379,6 +1477,52 @@ addEmoteAction("Juggle", "minecraft:slime_ball", "juggle")
 addEmoteAction("Ball Trick (Toggle)", "minecraft:snowball", "hop")
 addEmoteAction("Tumble", "minecraft:rabbit_foot", "tumble")
 addEmoteAction("Card Trick", "minecraft:gold_nugget", "cards")
+
+local eldritchPage = action_wheel:newPage("Eldritch Presence")
+
+emotePage:newAction()
+    :title("Eldritch Form & Emotes")
+    :item("minecraft:ender_eye")
+    :onLeftClick(function()
+        action_wheel:setPage(eldritchPage)
+    end)
+
+eldritchPage:newAction()
+    :title("Eldritch Form: Off")
+    :toggleTitle("Eldritch Form: On")
+    :item("minecraft:ink_sac")
+    :toggleItem("minecraft:fermented_spider_eye")
+    :setOnToggle(function(state)
+        setEldritchMode(state)
+    end)
+
+local function addEldritchAction(title, item, emote)
+    eldritchPage:newAction()
+        :title(title)
+        :item(item)
+        :onLeftClick(function()
+            sendEldritchEmote(emote)
+        end)
+end
+
+addEldritchAction("The Stare", "minecraft:ender_eye", "eldritch_stare")
+addEldritchAction("Unhinge", "minecraft:bone", "eldritch_unhinge")
+addEldritchAction("Spider Crawl", "minecraft:cobweb", "eldritch_crawl")
+addEldritchAction("The Reach", "minecraft:sculk_catalyst", "eldritch_reach")
+
+eldritchPage:newAction()
+    :title("Stop Horror Emote")
+    :item("minecraft:barrier")
+    :onLeftClick(function()
+        sendJesterEmote("stop")
+    end)
+
+eldritchPage:newAction()
+    :title("Back to Jester")
+    :item("minecraft:arrow")
+    :onLeftClick(function()
+        action_wheel:setPage(emotePage)
+    end)
 
 emotePage:newAction()
     :title("Stop Emote")
