@@ -25,18 +25,22 @@ local Torso = Pelvis.Torso
 local Head = Torso.Head
 local Tail = Pelvis.Tail
 
--- Independent eye pupils let the face glance without rotating the whole head.
--- The halo sprites stay hidden in the normal form and build up during Eldritch Form.
+-- Eye pupils are small red overlays centered on the face's existing eye shapes.
+-- The base eye area is dark crimson in the embedded face texture; these are
+-- brighter red centers, with a soft emissive halo during Eldritch Form.
 local eyePupilTexture = textures:newTexture("MorrowbellsEyePupil", 16, 16)
 local eyeHaloTexture = textures:newTexture("MorrowbellsEyeHalo", 16, 16)
 for y = 0, 15 do
     for x = 0, 15 do
-        local dx = (x - 7.5) / 4.2
-        local dy = (y - 7.5) / 6.8
+        local dx = (x - 7.5) / 3.7
+        local dy = (y - 7.5) / 5.6
         local pupilDistance = dx * dx + dy * dy
         if pupilDistance <= 1 then
-            local shade = pupilDistance < 0.32 and 0.18 or 0.62
-            eyePupilTexture:setPixel(x, y, shade, shade, shade, 1)
+            if pupilDistance < 0.18 then
+                eyePupilTexture:setPixel(x, y, 1.0, 0.20, 0.30, 1)
+            else
+                eyePupilTexture:setPixel(x, y, 0.92, 0.035, 0.12, 1)
+            end
         else
             eyePupilTexture:setPixel(x, y, 0, 0, 0, 0)
         end
@@ -44,8 +48,8 @@ for y = 0, 15 do
         local haloX = (x - 7.5) / 7.5
         local haloY = (y - 7.5) / 7.5
         local haloDistance = math.sqrt(haloX * haloX + haloY * haloY)
-        local haloAlpha = math.max(0, 1 - haloDistance) * 0.36
-        eyeHaloTexture:setPixel(x, y, 1, 1, 1, haloAlpha)
+        local haloAlpha = (math.max(0, 1 - haloDistance) ^ 2) * 0.22
+        eyeHaloTexture:setPixel(x, y, 1.0, 0.015, 0.075, haloAlpha)
     end
 end
 
@@ -53,37 +57,37 @@ local EyePupilL = Head:newSprite("MorrowbellsEyePupilL")
 EyePupilL:setTexture(eyePupilTexture, 16, 16)
 EyePupilL:setDimensions(16, 16)
 EyePupilL:setRegion(16, 16)
-EyePupilL:setSize(1.15, 1.75)
+EyePupilL:setSize(0.95, 1.35)
 EyePupilL:setRenderType("CUTOUT")
-EyePupilL:setPos(-2.18, 5.62, -3.84)
+EyePupilL:setPos(-2.99, 4.32, -3.84)
 
 local EyePupilR = Head:newSprite("MorrowbellsEyePupilR")
 EyePupilR:setTexture(eyePupilTexture, 16, 16)
 EyePupilR:setDimensions(16, 16)
 EyePupilR:setRegion(16, 16)
-EyePupilR:setSize(1.15, 1.75)
+EyePupilR:setSize(0.95, 1.35)
 EyePupilR:setRenderType("CUTOUT")
-EyePupilR:setPos(2.18, 5.62, -3.84)
+EyePupilR:setPos(2.99, 4.32, -3.84)
 
 local EyeHaloL = Head:newSprite("MorrowbellsEyeHaloL")
 EyeHaloL:setTexture(eyeHaloTexture, 16, 16)
 EyeHaloL:setDimensions(16, 16)
 EyeHaloL:setRegion(16, 16)
-EyeHaloL:setSize(3.0, 3.7)
+EyeHaloL:setSize(2.65, 3.10)
 EyeHaloL:setRenderType("TRANSLUCENT")
 EyeHaloL:setLight(15, 15)
 EyeHaloL:setVisible(false)
-EyeHaloL:setPos(-2.18, 5.62, -3.79)
+EyeHaloL:setPos(-2.99, 4.32, -3.80)
 
 local EyeHaloR = Head:newSprite("MorrowbellsEyeHaloR")
 EyeHaloR:setTexture(eyeHaloTexture, 16, 16)
 EyeHaloR:setDimensions(16, 16)
 EyeHaloR:setRegion(16, 16)
-EyeHaloR:setSize(3.0, 3.7)
+EyeHaloR:setSize(2.65, 3.10)
 EyeHaloR:setRenderType("TRANSLUCENT")
 EyeHaloR:setLight(15, 15)
 EyeHaloR:setVisible(false)
-EyeHaloR:setPos(2.18, 5.62, -3.79)
+EyeHaloR:setPos(2.99, 4.32, -3.80)
 -- Two matching sets of cubes: one crosses left-to-right, the other right-to-left.
 local juggleCubeA = Torso:newItem("JuggleCubeA"):setItem("minecraft:red_concrete"):setDisplayMode("GROUND")
 local juggleCubeB = Torso:newItem("JuggleCubeB"):setItem("minecraft:yellow_concrete"):setDisplayMode("GROUND")
@@ -1512,34 +1516,26 @@ events.RENDER:register(function(delta, context)
             + math.sin(ticks * 0.19) * renderCache.eldritchProgress * 3.0
     ))
 
-    -- Pupils follow the same smoothed look vector, with a small extra eye-only glance.
-    renderCache.eyeLookX = clamp(renderCache.headLookYaw / 35, -1, 1) * 0.38
-    renderCache.eyeLookY = clamp(-renderCache.headLookPitch / 20, -1, 1) * 0.28
-    EyePupilL:setPos(-2.18 + renderCache.eyeLookX, 5.62 + renderCache.eyeLookY, -3.84)
-    EyePupilR:setPos(2.18 + renderCache.eyeLookX, 5.62 + renderCache.eyeLookY, -3.84)
-    EyePupilL:setColor(
-        math.lerp(0.12, 1.0, renderCache.eldritchProgress),
-        math.lerp(0.08, 0.05, renderCache.eldritchProgress),
-        math.lerp(0.14, 0.18, renderCache.eldritchProgress)
-    )
-    EyePupilR:setColor(
-        math.lerp(0.12, 1.0, renderCache.eldritchProgress),
-        math.lerp(0.08, 0.05, renderCache.eldritchProgress),
-        math.lerp(0.14, 0.18, renderCache.eldritchProgress)
-    )
+    -- Keep the pupils centered inside the existing dark-red eye shapes.
+    -- A small glance is enough; the sprites should never drift to the eye edge.
+    renderCache.eyeLookX = clamp(renderCache.headLookYaw / 35, -1, 1) * 0.12
+    renderCache.eyeLookY = clamp(-renderCache.headLookPitch / 20, -1, 1) * 0.10
+    EyePupilL:setPos(-2.99 + renderCache.eyeLookX, 4.32 + renderCache.eyeLookY, -3.84)
+    EyePupilR:setPos(2.99 + renderCache.eyeLookX, 4.32 + renderCache.eyeLookY, -3.84)
     if renderCache.eldritchProgress > 0.03 then
-        local eyeLight = math.max(1, math.floor(15 * renderCache.eldritchProgress))
-        EyePupilL:setLight(eyeLight, eyeLight)
-        EyePupilR:setLight(eyeLight, eyeLight)
+        -- Full-bright is applied directly to the red pupils and their aura.
+        -- This avoids the weak partial-light fade that made the eyes look unlit.
+        EyePupilL:setLight(15, 15)
+        EyePupilR:setLight(15, 15)
         EyeHaloL:setVisible(true)
         EyeHaloR:setVisible(true)
-        EyeHaloL:setColor(1, 0.025, 0.10)
-        EyeHaloR:setColor(1, 0.025, 0.10)
-        local haloScale = (0.18 + renderCache.eldritchProgress * 0.82) * renderCache.eldritchPulse
+        local haloScale = (0.52 + renderCache.eldritchProgress * 0.48) * renderCache.eldritchPulse
         EyeHaloL:setScale(haloScale, haloScale, 1)
         EyeHaloR:setScale(haloScale, haloScale, 1)
-        EyeHaloL:setPos(-2.18 + renderCache.eyeLookX, 5.62 + renderCache.eyeLookY, -3.79)
-        EyeHaloR:setPos(2.18 + renderCache.eyeLookX, 5.62 + renderCache.eyeLookY, -3.79)
+        EyeHaloL:setLight(15, 15)
+        EyeHaloR:setLight(15, 15)
+        EyeHaloL:setPos(-2.99 + renderCache.eyeLookX, 4.32 + renderCache.eyeLookY, -3.80)
+        EyeHaloR:setPos(2.99 + renderCache.eyeLookX, 4.32 + renderCache.eyeLookY, -3.80)
     else
         EyePupilL:setLight(nil, nil)
         EyePupilR:setLight(nil, nil)
@@ -1683,7 +1679,7 @@ events.RENDER:register(function(delta, context)
         renderCache.walkPhase = math.lerp(gaitPhaseOld, gaitPhase, delta)
         renderCache.walkAmount = math.lerp(gaitAmountOld, gaitAmount, delta)
         renderCache.walkBob = (math.abs(math.sin(renderCache.walkPhase * 2)) ^ 1.35)
-            * 0.72 * renderCache.walkAmount * (1 - renderCache.sitPose)
+            * 0.32 * renderCache.walkAmount * (1 - renderCache.sitPose)
         Root:setPos(
             rootBasePos[1],
             rootBasePos[2] + renderCache.burrowOffset - renderCache.sitPose * 5.5 + renderCache.walkBob,
@@ -1711,10 +1707,10 @@ events.RENDER:register(function(delta, context)
         renderCache.idleShoulderSway = math.sin(ticks * 0.021 + 0.8) * 0.65 * renderCache.idleBlend
         Pelvis:setOffsetRot(vec(
             renderCache.breath + renderCache.landingPulse * 7 - renderCache.bow * 68 + renderCache.ballMomentumLean + renderCache.idleWeightShift - renderCache.sitPose * 6
-                + math.sin(gaitPhase * 2) * 1.8 * gaitAmount + renderCache.eldritchProgress * 1.5,
-            math.sin(gaitPhase) * 1.2 * gaitAmount,
+                + math.sin(gaitPhase * 2) * 0.8 * gaitAmount + renderCache.eldritchProgress * 1.5,
+            math.sin(gaitPhase) * 0.6 * gaitAmount,
             renderCache.idleSway + renderCache.juggle * math.sin(ticks * 0.42) * 2 + renderCache.ballSitShift + renderCache.idleShoulderSway
-                + math.sin(gaitPhase) * 1.8 * gaitAmount + math.sin(ticks * 0.23) * renderCache.eldritchProgress * 2.3
+                + math.sin(gaitPhase) * 0.8 * gaitAmount + math.sin(ticks * 0.23) * renderCache.eldritchProgress * 2.3
         ))
     end
 
@@ -1906,7 +1902,7 @@ events.RENDER:register(function(delta, context)
     renderCache.rightStep = math.sin(renderCache.phase + math.pi)
     renderCache.airStep = math.sin(renderCache.airMotion)
     renderCache.runBlend = player:isSprinting() and 1 or 0
-    renderCache.strideScale = math.lerp(42, 56, renderCache.runBlend)
+    renderCache.strideScale = math.lerp(24, 32, renderCache.runBlend)
     -- Use Minecraft's animated limb rotations as the gait source.
     -- The avatar is hidden, but vanilla model transforms still track the exact
     -- walk/run cadence, including speed changes and sprinting.
@@ -1922,15 +1918,15 @@ events.RENDER:register(function(delta, context)
     -- Smooth, rounded stride: the legs ease through the back swing and lift
     -- more decisively on the forward half, with a shorter, quicker run cycle.
     renderCache.stepLiftL = renderCache.useNativeGait
-        and clamp(renderCache.nativeLeftLegRot.x / 32, 0, 1)
+        and clamp(renderCache.nativeLeftLegRot.x / 38, 0, 1)
         or math.max(0, math.cos(renderCache.phase)) ^ 1.10
     renderCache.stepLiftR = renderCache.useNativeGait
-        and clamp(renderCache.nativeRightLegRot.x / 32, 0, 1)
+        and clamp(renderCache.nativeRightLegRot.x / 38, 0, 1)
         or math.max(0, -math.cos(renderCache.phase)) ^ 1.10
     renderCache.proceduralLeftSwing = renderCache.leftStep * renderCache.strideScale * renderCache.amount
     renderCache.proceduralRightSwing = renderCache.rightStep * renderCache.strideScale * renderCache.amount
-    renderCache.nativeLeftSwing = renderCache.useNativeGait and renderCache.nativeLeftLegRot.x or renderCache.proceduralLeftSwing
-    renderCache.nativeRightSwing = renderCache.useNativeGait and renderCache.nativeRightLegRot.x or renderCache.proceduralRightSwing
+    renderCache.nativeLeftSwing = renderCache.useNativeGait and renderCache.nativeLeftLegRot.x * 0.84 or renderCache.proceduralLeftSwing
+    renderCache.nativeRightSwing = renderCache.useNativeGait and renderCache.nativeRightLegRot.x * 0.84 or renderCache.proceduralRightSwing
     renderCache.leftSwing = (renderCache.nativeLeftSwing + renderCache.airStep * 13 * renderCache.airborne
         + math.sin(ticks * 0.55) * 34 * renderCache.ballWalk) * renderCache.crouchScale
     renderCache.rightSwing = (renderCache.nativeRightSwing - renderCache.airStep * 13 * renderCache.airborne
@@ -1973,7 +1969,7 @@ events.RENDER:register(function(delta, context)
     end
 
     renderCache.armMotion = 1
-    renderCache.armSwing = math.lerp(23, 32, renderCache.runBlend) * renderCache.amount * renderCache.crouchScale * renderCache.armMotion
+    renderCache.armSwing = math.lerp(14, 19, renderCache.runBlend) * renderCache.amount * renderCache.crouchScale * renderCache.armMotion
     renderCache.armRoll = math.lerp(5, 8, renderCache.runBlend) * renderCache.amount * renderCache.crouchScale * renderCache.armMotion
     renderCache.armSway = math.sin(renderCache.phase * 0.5) * 1.2 * renderCache.armMotion
     renderCache.armLift = renderCache.airArmLift * 0.55 * renderCache.armMotion
@@ -1986,16 +1982,16 @@ events.RENDER:register(function(delta, context)
     renderCache.rightAttackYaw = renderCache.attacking and (not renderCache.attackLeft and renderCache.attackYaw or -renderCache.attackYaw * 0.35) or 0
 
     renderCache.leftArmX = (renderCache.useNativeGait and not renderCache.attacking
-        and renderCache.nativeLeftArmRot.x or -renderCache.rightStep * renderCache.armSwing)
+        and renderCache.nativeLeftArmRot.x * 0.84 or -renderCache.rightStep * renderCache.armSwing)
         - renderCache.armLift + renderCache.leftAttack + renderCache.swimLeft
         + renderCache.juggle * (44 + math.sin(ticks * 0.42) * 5) - renderCache.tumble * 12
         + renderCache.flip * (18 + math.sin(renderCache.gestureProgress * math.pi * 4) * 12)
         + renderCache.cardTrick * (24 + renderCache.cardWave * 8)
     renderCache.leftArmY = (renderCache.useNativeGait and not renderCache.attacking
-        and renderCache.nativeLeftArmRot.y or renderCache.armSway)
+        and renderCache.nativeLeftArmRot.y * 0.84 or renderCache.armSway)
         + renderCache.leftAttackYaw + renderCache.cardTrick * (6 + renderCache.cardWave * 4)
     renderCache.leftArmZ = (renderCache.useNativeGait and not renderCache.attacking
-        and renderCache.nativeLeftArmRot.z or renderCache.leftStep * renderCache.armRoll)
+        and renderCache.nativeLeftArmRot.z * 0.84 or renderCache.leftStep * renderCache.armRoll)
         + renderCache.leftAttackRoll - renderCache.tumble * 72 - renderCache.flip * 48
         - renderCache.cardTrick * (22 - renderCache.cardWave * 5)
     -- Raise the shield slightly forward and inward; blend back to normal movement
@@ -2014,22 +2010,22 @@ events.RENDER:register(function(delta, context)
     renderCache.leftArmX = blendNumeric(renderCache.leftArmX, 16, renderCache.sitPose)
     renderCache.leftArmZ = blendNumeric(renderCache.leftArmZ, -2, renderCache.sitPose)
     LeftArm:setOffsetRot(vec(renderCache.leftArmX, renderCache.leftArmY, renderCache.leftArmZ))
-    renderCache.leftElbowFlex = clamp(7 + math.max(0, renderCache.leftArmX) * 0.42
-        + renderCache.runBlend * 9 + renderCache.juggle * 5 + renderCache.cardTrick * 3
+    renderCache.leftElbowFlex = clamp(3 + math.max(0, renderCache.leftArmX) * 0.22
+        + renderCache.runBlend * 4 + renderCache.juggle * 5 + renderCache.cardTrick * 3
         + math.sin(ticks * 0.041 + 0.4) * 1.6 * renderCache.idleBlend, 0, 44)
     LeftElbow:setOffsetRot(vec(renderCache.leftElbowFlex, 0,
         math.sin(ticks * 0.033 + 0.7) * 1.2 * renderCache.idleBlend))
     renderCache.rightArmX = (renderCache.useNativeGait and not renderCache.attacking
-        and renderCache.nativeRightArmRot.x or -renderCache.leftStep * renderCache.armSwing)
+        and renderCache.nativeRightArmRot.x * 0.84 or -renderCache.leftStep * renderCache.armSwing)
         - renderCache.armLift + renderCache.rightAttack + renderCache.swimRight
         + renderCache.juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - renderCache.tumble * 12
         + renderCache.flip * (18 + math.sin(renderCache.gestureProgress * math.pi * 4 + 1.1) * 12)
         + renderCache.cardTrick * (24 - renderCache.cardWave * 6)
     renderCache.rightArmY = (renderCache.useNativeGait and not renderCache.attacking
-        and renderCache.nativeRightArmRot.y or -renderCache.armSway)
+        and renderCache.nativeRightArmRot.y * 0.84 or -renderCache.armSway)
         + renderCache.rightAttackYaw - renderCache.cardTrick * (6 + renderCache.cardWave * 4)
     renderCache.rightArmZ = (renderCache.useNativeGait and not renderCache.attacking
-        and renderCache.nativeRightArmRot.z or -renderCache.rightStep * renderCache.armRoll)
+        and renderCache.nativeRightArmRot.z * 0.84 or -renderCache.rightStep * renderCache.armRoll)
         + renderCache.rightAttackRoll + renderCache.tumble * 72 + renderCache.flip * 48
         + renderCache.cardTrick * (22 + renderCache.cardWave * 5)
     renderCache.rightShieldPose = rightShieldBlend * (1 - renderCache.juggle) * (1 - renderCache.tumble) * (1 - renderCache.flip)
@@ -2044,15 +2040,15 @@ events.RENDER:register(function(delta, context)
     renderCache.rightArmX = blendNumeric(renderCache.rightArmX, 16, renderCache.sitPose)
     renderCache.rightArmZ = blendNumeric(renderCache.rightArmZ, 2, renderCache.sitPose)
     RightArm:setOffsetRot(vec(renderCache.rightArmX, renderCache.rightArmY, renderCache.rightArmZ))
-    renderCache.rightElbowFlex = clamp(7 + math.max(0, renderCache.rightArmX) * 0.42
-        + renderCache.runBlend * 9 + renderCache.juggle * 5 + renderCache.cardTrick * 3
+    renderCache.rightElbowFlex = clamp(3 + math.max(0, renderCache.rightArmX) * 0.22
+        + renderCache.runBlend * 4 + renderCache.juggle * 5 + renderCache.cardTrick * 3
         + math.sin(ticks * 0.041 + 1.8) * 1.6 * renderCache.idleBlend, 0, 44)
     RightElbow:setOffsetRot(vec(renderCache.rightElbowFlex, 0,
         math.sin(ticks * 0.033 + 2.1) * 1.2 * renderCache.idleBlend))
     renderCache.leftWristIdle = math.sin(ticks * 0.038 + 0.8) * 2.0 * renderCache.idleBlend
     renderCache.rightWristIdle = math.sin(ticks * 0.038 + 2.0) * 2.0 * renderCache.idleBlend
-    renderCache.leftWristWalk = math.sin(renderCache.phase + 0.35) * 3.0 * renderCache.amount
-    renderCache.rightWristWalk = math.sin(renderCache.phase + math.pi + 0.35) * 3.0 * renderCache.amount
+    renderCache.leftWristWalk = math.sin(renderCache.phase + 0.35) * 1.4 * renderCache.amount
+    renderCache.rightWristWalk = math.sin(renderCache.phase + math.pi + 0.35) * 1.4 * renderCache.amount
     LeftHand:setOffsetRot(vec(renderCache.cardTrick * (16 + renderCache.cardWave * 7) + renderCache.leftWristIdle + renderCache.leftWristWalk, renderCache.juggle * 90, -renderCache.cardTrick * 10 + renderCache.leftWristIdle * 0.45 + renderCache.leftWristWalk * 0.45))
     RightHand:setOffsetRot(vec(renderCache.cardTrick * (16 - renderCache.cardWave * 7) + renderCache.rightWristIdle + renderCache.rightWristWalk, renderCache.juggle * -90, renderCache.cardTrick * 10 - renderCache.rightWristIdle * 0.45 - renderCache.rightWristWalk * 0.45))
 
@@ -2077,14 +2073,14 @@ events.RENDER:register(function(delta, context)
     -- Counter-rotate the segmented lower leg against the thigh swing, like the
     -- vanilla MC gait: the knee folds on lift, then opens as the paw plants.
     renderCache.leftKneeFlex = renderCache.idleKneeFlex
-        + renderCache.stepLiftL * math.lerp(30, 42, renderCache.runBlend) * renderCache.amount
-        + (renderCache.useNativeGait and math.max(0, -renderCache.nativeLeftSwing) * 0.08
+        + renderCache.stepLiftL * math.lerp(11, 16, renderCache.runBlend) * renderCache.amount
+        + (renderCache.useNativeGait and math.max(0, -renderCache.nativeLeftSwing) * 0.035
             or math.max(0, -renderCache.leftStep) * 5 * renderCache.amount)
         + renderCache.tuck * 0.72 + renderCache.sitPose * 13
         + renderCache.ballSitBlend * 10 + renderCache.tumble * 6
     renderCache.rightKneeFlex = (2.2 + math.sin(ticks * 0.061 + 1.8) * 1.35) * renderCache.idleBlend
-        + renderCache.stepLiftR * math.lerp(30, 42, renderCache.runBlend) * renderCache.amount
-        + (renderCache.useNativeGait and math.max(0, -renderCache.nativeRightSwing) * 0.08
+        + renderCache.stepLiftR * math.lerp(11, 16, renderCache.runBlend) * renderCache.amount
+        + (renderCache.useNativeGait and math.max(0, -renderCache.nativeRightSwing) * 0.035
             or math.max(0, -renderCache.rightStep) * 5 * renderCache.amount)
         + renderCache.tuck * 0.72 + renderCache.sitPose * 13
         + renderCache.ballSitBlend * 10 + renderCache.tumble * 6
@@ -2096,16 +2092,16 @@ events.RENDER:register(function(delta, context)
     -- The ankle/foot group rotates together, including the soft paw sole.
     -- A small lift on the forward half gives each step a visible pick-up
     -- and plant instead of a continuous skating motion.
-    renderCache.leftToe = -renderCache.stepLiftL * math.lerp(13, 18, renderCache.runBlend)
+    renderCache.leftToe = -renderCache.stepLiftL * math.lerp(5, 8, renderCache.runBlend)
         - math.max(0, renderCache.leftSwing) * 0.28 + math.max(0, -renderCache.leftSwing) * 0.12 - renderCache.tuck
-    renderCache.rightToe = -renderCache.stepLiftR * math.lerp(13, 18, renderCache.runBlend)
+    renderCache.rightToe = -renderCache.stepLiftR * math.lerp(5, 8, renderCache.runBlend)
         - math.max(0, renderCache.rightSwing) * 0.28 + math.max(0, -renderCache.rightSwing) * 0.12 - renderCache.tuck
     renderCache.idleFootFidget = math.sin(ticks * 0.041) * 1.15 * renderCache.idleBlend
     renderCache.leftToe = renderCache.leftToe + renderCache.idleFootFidget + renderCache.tapPulse * 2.6 - renderCache.sitPose * 8
     renderCache.leftToe = blendNumeric(renderCache.leftToe, 0, renderCache.sitPose)
     renderCache.rightToe = renderCache.rightToe - renderCache.idleFootFidget * 0.75 - renderCache.tapPulse * 2.6 - renderCache.sitPose * 8
     renderCache.rightToe = blendNumeric(renderCache.rightToe, 0, renderCache.sitPose)
-    renderCache.footRoll = clamp(renderCache.side * 8 * renderCache.amount, -8, 8) * (1 - renderCache.sitPose)
+    renderCache.footRoll = clamp(renderCache.side * 4 * renderCache.amount, -4, 4) * (1 - renderCache.sitPose)
 
     LeftFoot:setOffsetRot(vec(renderCache.leftToe, 0, renderCache.footRoll))
     RightFoot:setOffsetRot(vec(renderCache.rightToe, 0, -renderCache.footRoll))
