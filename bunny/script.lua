@@ -1415,7 +1415,7 @@ events.RENDER:register(function(delta, context)
         renderCache.landingPulse = math.sin(landingAge * 0.85) * math.exp(-landingAge * 0.22)
     end
 
-    -- Tiny breathing bob and a rare nose twitch; no full-head movement is added.
+    -- Tiny breathing bob, a rare nose twitch, and a barely-there idle head settle.
     renderCache.muzzleBreath = math.sin(ticks * 0.055 + 0.6) * 0.22
     renderCache.noseTwitch = math.max(0, math.sin(ticks * 0.019 - 1.4)) ^ 18 * renderCache.idleBlend
     Muzzle:setOffsetRot(vec(renderCache.muzzleBreath + renderCache.noseTwitch * 1.8, 0, 0))
@@ -1891,9 +1891,11 @@ events.RENDER:register(function(delta, context)
     renderCache.leftKneeFlex = renderCache.idleKneeFlex
         + math.max(0, renderCache.leftStep) * 20 * renderCache.amount
         + renderCache.tuck * 0.72 + renderCache.sitPose * 13
+        + renderCache.ballSitBlend * 10 + renderCache.tumble * 6
     renderCache.rightKneeFlex = (2.2 + math.sin(ticks * 0.061 + 1.8) * 1.35) * renderCache.idleBlend
         + math.max(0, renderCache.rightStep) * 20 * renderCache.amount
         + renderCache.tuck * 0.72 + renderCache.sitPose * 13
+        + renderCache.ballSitBlend * 10 + renderCache.tumble * 6
     LeftKnee:setOffsetRot(vec(renderCache.leftKneeFlex, 0,
         math.sin(ticks * 0.034 + 0.2) * 0.8 * renderCache.idleBlend))
     RightKnee:setOffsetRot(vec(renderCache.rightKneeFlex, 0,
