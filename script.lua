@@ -806,7 +806,7 @@ local eldritchHorrorEventIndex = 1
 -- EPIC-inspired note-block arrangements for Morrowbells.
 -- These are original bell/harp interpretations, not note-for-note transcriptions.
 -- Open Arms: warm A-major color, relaxed ~99 BPM pulse, and a lilting mallet feel.
--- Keep Your Friends Close: stormier A-flat-major color, theatrical 80 BPM pulse,
+-- Keep Your Friends Close: A-flat-major color, brisk 160 BPM pulse (80 BPM half-time),
 -- building from a sparse low ostinato into a brighter, denser upper line.
 state.epicMusicTracks = {
     openArms = {
@@ -1153,8 +1153,8 @@ state.epicMusicTracks = {
         {126, 67},
         {126, 68}
         },
-        ticksPerEighth = 20 * 60 / (80 * 2),
-        lengthEighths = 656,
+        ticksPerEighth = 20 * 60 / (160 * 2),
+        lengthEighths = 1312,
         phraseEighths = 128,
         clock = 0,
         elapsed = 0,
