@@ -940,7 +940,7 @@ events.RENDER:register(function(delta, context)
     -- General idle fidgets only run while grounded, still, and outside other emotes.
     local idleBlend = clamp(1 - gaitAmount * 2.5, 0, 1)
     if not player:isOnGround() or isCrouching or gestureType ~= 0
-        or gestureTimer > 0 or ballTrickBlend > 0.01 then
+        or gestureTimer > 0 or ballTrickBlend > 0.01 or eldritchBlend > 0.01 then
         idleBlend = 0
     end
 
