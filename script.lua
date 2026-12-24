@@ -206,6 +206,8 @@ local gestureType = 0
 local gestureTimer = 0
 local gestureDuration = 1
 local lastCardSoundCue = -1
+local lastBoxCue = 0
+local musicBoxExitBlend = 0
 
 -- These are generated once by the performer and shared to every viewer by ping.
 -- Face IDs: 1 = Fool, 2 = Moon, 3 = Hare. Exactly one Hare is always present.
@@ -479,21 +481,6 @@ local eldritchHorrorEvents = {
 }
 local eldritchHorrorLength = 500
 
--- Lavender Town-inspired Game Boy nocturne. The opening uses a short,
--- widely-spaced upward/downward hook, then moves into original minor-key
--- answer phrases. The lead sits in a handheld register at a 120 BPM pulse.
-local lavenderTownEvents = {
-    {0, 72}, {10, 79}, {20, 83}, {30, 78},
-    {40, 72}, {50, 79}, {60, 83}, {70, 78},
-    {80, 72}, {90, 79}, {100, 83}, {110, 78},
-    {120, 74}, {130, 81}, {140, 84}, {150, 78},
-    {160, 76}, {170, 79}, {180, 83}, {190, 75},
-    {200, 74}, {210, 78}, {220, 81}, {230, 77},
-    {240, 72}, {250, 67}, {260, 71}, {270, 78},
-    {280, 76}, {290, 73}, {300, 72}
-}
-local lavenderTownLength = 320
-
 local lastBellBeat = -1
 local idleStillTicks = 0
 local idleTapSide = 0
@@ -539,7 +526,7 @@ function pings.setBellSounds(state)
 end
 
 function pings.setMusicTrack(track)
-    musicTrack = math.max(4, math.min(5, math.floor(track)))
+    musicTrack = math.max(1, math.min(4, math.floor(track)))
     resetMusicPlayback()
 end
 
@@ -598,19 +585,17 @@ local function applyJesterEmote(emote, enabled, cardSeed)
 
     local durations = {
         bow = 48, tumble = 78, cards = 420,
-        eldritch_stare = 108, eldritch_unhinge = 84,
-        eldritch_crawl = 96, eldritch_reach = 88,
-        music_box = 500
+        music_box = 480
     }
     local types = {
         bow = 1, tumble = 4, cards = 5,
-        eldritch_stare = 6, eldritch_unhinge = 7,
-        eldritch_crawl = 8, eldritch_reach = 9,
         music_box = 10
     }
     if emote == "stop" then
         gestureType = 0
         gestureTimer = 0
+        musicBoxExitBlend = 0
+        lastBoxCue = 0
         return
     end
     gestureType = types[emote] or 0
@@ -620,7 +605,9 @@ local function applyJesterEmote(emote, enabled, cardSeed)
     if emote == "cards" then
         makeCardTrickArrangement(cardSeed)
     elseif emote == "music_box" then
-        musicTrack = 5
+        musicTrack = 4
+        musicBoxExitBlend = 0
+        lastBoxCue = 0
         resetMusicPlayback()
     end
 end
@@ -690,14 +677,49 @@ local function clamp(value, minimum, maximum)
     return math.max(minimum, math.min(maximum, value))
 end
 
+local function easeBox(value)
+    value = clamp(value, 0, 1)
+    return value * value * (3 - 2 * value)
+end
+
 events.TICK:register(function()
     ticks = ticks + 1
     eldritchBlend = math.lerp(eldritchBlend, eldritchMode and 1 or 0, 0.10)
     eldritchUnmakingBlend = math.lerp(eldritchUnmakingBlend,
         eldritchUnmakingMode and eldritchBlend or 0, 0.10)
 
-    if gestureType == 10 and gestureTimer == gestureDuration then
-        sounds:playSound("block.chest.open", player:getPos(), 0.78, 0.72, false)
+    if gestureType == 10 then
+        local boxProgress = 1 - gestureTimer / gestureDuration
+        local boxCue = 0
+        if boxProgress >= 0.06 then boxCue = 1 end
+        if boxProgress >= 0.32 then boxCue = 2 end
+        if boxProgress >= 0.56 then boxCue = 3 end
+        if boxProgress >= 0.80 then boxCue = 4 end
+        if boxProgress >= 0.95 then boxCue = 5 end
+        if boxCue > lastBoxCue then
+            if boxCue == 1 then
+                sounds:playSound("block.chest.open", player:getPos(), 0.78, 0.72, false)
+            elseif boxCue == 2 then
+                sounds:playSound("block.wood.hit", player:getPos(), 0.42, 0.72, false)
+            elseif boxCue == 3 then
+                sounds:playSound("block.note_block.pling", player:getPos(), 0.32, 0.62, false)
+            elseif boxCue == 4 then
+                sounds:playSound("entity.player.attack.crit", player:getPos(), 0.36, 0.78, false)
+            elseif boxCue == 5 then
+                sounds:playSound("block.chest.close", player:getPos(), 0.72, 0.82, false)
+            end
+            lastBoxCue = boxCue
+        end
+    else
+        if gestureType == 0 and musicBoxExitBlend == 0 and lastBoxCue > 0 then
+            musicBoxExitBlend = 1
+        end
+        if musicBoxExitBlend > 0.001 then
+            musicBoxExitBlend = math.lerp(musicBoxExitBlend, 0, 0.09)
+        else
+            musicBoxExitBlend = 0
+            lastBoxCue = 0
+        end
     end
 
     if eldritchMode and ticks % 28 == 0 then
@@ -765,23 +787,6 @@ events.TICK:register(function()
             end
             if noteIndex % 5 == 0 then
                 sounds:playSound("block.sculk_sensor.clicking", soundPos, 0.10, 0.52, false)
-            end
-        elseif musicTrack == 5 then
-            -- Dry square-wave handheld lead, a quiet detuned answer, and a low pulse.
-            -- The bell is deliberately not the foreground instrument.
-            sounds:playSound("block.note_block.bit", soundPos, 0.48,
-                math.max(0.55, math.min(2.55, pitch)), false)
-            if noteIndex % 2 == 0 then
-                sounds:playSound("block.note_block.pling", soundPos, 0.13,
-                    math.max(0.60, math.min(2.60, pitch * 1.28)), false)
-            end
-            if noteIndex % 4 == 0 then
-                sounds:playSound("block.note_block.bass", soundPos, 0.22,
-                    math.max(0.50, math.min(0.95, pitch * 0.50)), false)
-            end
-            if noteIndex % 8 == 0 then
-                sounds:playSound("block.note_block.bell", soundPos, 0.10,
-                    math.max(0.65, math.min(1.8, pitch * 1.72)), false)
             end
         else
             sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
@@ -878,19 +883,6 @@ events.TICK:register(function()
                 digitalCircusEventIndex = 1
             end
 
-        elseif musicTrack == 5 then
-            -- Original minor-key handheld-style nocturne, with a slow descending answer.
-            digitalCircusClock = digitalCircusClock + 1
-            while digitalCircusEventIndex <= #lavenderTownEvents do
-                local event = lavenderTownEvents[digitalCircusEventIndex]
-                if event[1] > digitalCircusClock then break end
-                playMusicBell(2 ^ ((event[2] - 66) / 12), digitalCircusEventIndex)
-                digitalCircusEventIndex = digitalCircusEventIndex + 1
-            end
-            if digitalCircusClock >= lavenderTownLength then
-                digitalCircusClock = 0
-                digitalCircusEventIndex = 1
-            end
         end
 
         -- Tiny rabbit footfalls: soft wooden taps, less frequent than real footsteps.
@@ -1137,47 +1129,42 @@ events.RENDER:register(function(delta, context)
     local bow = gestureType == 1 and gestureEnvelope or 0
     local juggle = gestureType == 2 and 1 or 0
     local eldritchPose = {
-        stare = gestureType == 6 and gestureEnvelope or 0,
-        unhinge = gestureType == 7 and gestureEnvelope or 0,
-        crawl = gestureType == 8 and gestureEnvelope or 0,
-        reach = gestureType == 9 and gestureEnvelope or 0,
+        stare = 0,
+        unhinge = 0,
+        crawl = 0,
+        reach = 0,
         unmaking = eldritchUnmakingBlend,
         box = gestureType == 10 and gestureProgress or 0
     }
-    -- The box model remains exactly as built. The avatar rises vertically
-    -- through its lid: ears/head first, hands on the rim, torso, then legs.
-    eldritchPose.boxOpen = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.07) / 0.12)) or 0
-    eldritchPose.boxOpen = eldritchPose.boxOpen * eldritchPose.boxOpen * (3 - 2 * eldritchPose.boxOpen)
-    eldritchPose.boxClose = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.92) / 0.07)) or 0
-    eldritchPose.boxClose = eldritchPose.boxClose * eldritchPose.boxClose * (3 - 2 * eldritchPose.boxClose)
-    eldritchPose.boxOpen = eldritchPose.boxOpen * (1 - eldritchPose.boxClose)
-    eldritchPose.boxPeek = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.16) / 0.16)) or 0
-    eldritchPose.boxPeek = eldritchPose.boxPeek * eldritchPose.boxPeek * (3 - 2 * eldritchPose.boxPeek)
-    eldritchPose.boxReach = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.31) / 0.16)) or 0
-    eldritchPose.boxReach = eldritchPose.boxReach * eldritchPose.boxReach * (3 - 2 * eldritchPose.boxReach)
-    eldritchPose.boxRise = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.43) / 0.39)) or 0
-    eldritchPose.boxRise = eldritchPose.boxRise * eldritchPose.boxRise * (3 - 2 * eldritchPose.boxRise)
-    eldritchPose.boxLegs = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.62) / 0.27)) or 0
-    eldritchPose.boxLegs = eldritchPose.boxLegs * eldritchPose.boxLegs * (3 - 2 * eldritchPose.boxLegs)
-    eldritchPose.boxFold = gestureType == 10 and (1 - math.max(0, math.min(1, gestureProgress / 0.31))) or 0
-    eldritchPose.boxUncoil = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.40) / 0.44)) or 0
-    eldritchPose.boxUncoil = eldritchPose.boxUncoil * eldritchPose.boxUncoil * (3 - 2 * eldritchPose.boxUncoil)
-    eldritchPose.boxSettle = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.88) / 0.10)) or 0
-    eldritchPose.boxSettle = eldritchPose.boxSettle * eldritchPose.boxSettle * (3 - 2 * eldritchPose.boxSettle)
-    eldritchPose.boxLift = 16 * eldritchPose.boxRise * (1 - eldritchPose.boxSettle)
-    eldritchPose.boxLegLift = 16 * eldritchPose.boxLegs * (1 - eldritchPose.boxSettle)
-    eldritchPose.boxForward = 6 * eldritchPose.boxRise * (1 - eldritchPose.boxSettle)
-    eldritchPose.boxKick = eldritchPose.boxRise * (1 - eldritchPose.boxLegs)
-        * math.sin(ticks * 0.43) * 18
+    eldritchPose.boxTuck = gestureType == 10
+        and easeBox((gestureProgress - 0.01) / 0.13)
+            * (1 - easeBox((gestureProgress - 0.29) / 0.13)) or 0
+    eldritchPose.boxOpen = gestureType == 10
+        and easeBox((gestureProgress - 0.035) / 0.15)
+            * (1 - easeBox((gestureProgress - 0.92) / 0.07)) or 0
+    eldritchPose.boxPeek = gestureType == 10 and easeBox((gestureProgress - 0.21) / 0.14) or 0
+    eldritchPose.boxReachL = gestureType == 10 and easeBox((gestureProgress - 0.31) / 0.15) or 0
+    eldritchPose.boxReachR = gestureType == 10 and easeBox((gestureProgress - 0.36) / 0.15) or 0
+    eldritchPose.boxRise = gestureType == 10 and easeBox((gestureProgress - 0.43) / 0.34) or 0
+    eldritchPose.boxLegs = gestureType == 10 and easeBox((gestureProgress - 0.60) / 0.27) or 0
+    eldritchPose.boxExit = gestureType == 10 and easeBox((gestureProgress - 0.76) / 0.17) or 0
+    eldritchPose.boxSettle = gestureType == 10 and easeBox((gestureProgress - 0.89) / 0.10) or 0
+    eldritchPose.boxUncoil = gestureType == 10
+        and easeBox((gestureProgress - 0.39) / 0.46) or 0
+    eldritchPose.boxLift = -9 * eldritchPose.boxTuck
+        + 22 * eldritchPose.boxRise * (1 - eldritchPose.boxSettle)
+    eldritchPose.boxLegLift = -7 * eldritchPose.boxTuck
+        + 17 * eldritchPose.boxLegs * (1 - eldritchPose.boxSettle)
+    eldritchPose.boxForward = 7 * eldritchPose.boxTuck + 14 * eldritchPose.boxExit
+    eldritchPose.boxKick = eldritchPose.boxLegs * (1 - eldritchPose.boxExit)
+        * math.sin(ticks * 0.39) * 22
     eldritchPose.lean = eldritchBlend * (-20 + math.sin(ticks * 0.026) * 4)
-        + eldritchPose.stare * 4 + eldritchPose.unhinge * 24
-        - eldritchPose.crawl * 38 - eldritchPose.reach * 30
         + eldritchPose.unmaking * (58 + math.sin(ticks * 0.035) * 13)
-        + eldritchPose.boxFold * 48 - eldritchPose.boxUncoil * 34
-        + eldritchPose.boxPeek * 18
+        + eldritchPose.boxTuck * 52 - eldritchPose.boxRise * 34
+        + eldritchPose.boxExit * 18 + eldritchPose.boxPeek * 14
     eldritchPose.roll = eldritchBlend * (5 + math.sin(ticks * 0.021) * 2.5)
-        - eldritchPose.unhinge * 14 + eldritchPose.crawl * 8
         + eldritchPose.unmaking * (18 + math.sin(ticks * 0.061) * 9)
+        + eldritchPose.boxTuck * 13
         + eldritchPose.boxUncoil * math.sin(ticks * 0.08) * 7
     -- Add horror offsets on top of SquAPI's live head tracking. When the
     -- mode is off, do not touch these parts at all: normal head tracking wins.
@@ -1185,7 +1172,8 @@ events.RENDER:register(function(delta, context)
         Muzzle:setOffsetRot(Muzzle:getOffsetRot() + vec(
             eldritchBlend * (2 + math.sin(ticks * 0.019) * 1.5)
                 + eldritchPose.unhinge * 32 - eldritchPose.stare * 4
-                + eldritchPose.boxPeek * 10 + eldritchPose.boxReach * 24
+                + eldritchPose.boxPeek * 10 + eldritchPose.boxReachL * 20 + eldritchPose.boxReachR * 20
+                - eldritchPose.boxTuck * 17 + eldritchPose.boxRise * 8
                 + eldritchPose.unmaking * (18 + math.sin(ticks * 0.041) * 9),
             0,
             eldritchBlend * math.sin(ticks * 0.014) * 1.5
@@ -1203,7 +1191,7 @@ events.RENDER:register(function(delta, context)
                 - eldritchPose.stare * 14 - eldritchPose.unhinge * 30
                 + eldritchPose.crawl * 22 - eldritchPose.reach * 18
                 + eldritchPose.unmaking * (42 + math.sin(ticks * 0.027) * 17)
-                - eldritchPose.boxFold * 28 - eldritchPose.boxPeek * 18
+                - eldritchPose.boxTuck * 28 + eldritchPose.boxPeek * 18 - eldritchPose.boxExit * 10
                 - eldritchPose.boxUncoil * 16,
             eldritchBlend * (4 + math.sin(ticks * 0.013) * 3)
                 + eldritchPose.unmaking * (math.sin(ticks * 0.023) * 32
@@ -1215,7 +1203,12 @@ events.RENDER:register(function(delta, context)
     end
     EldritchMusicBox:setVisible(gestureType == 10)
     EldritchMusicBox:setPos(0, 2, -8)
-    MusicBoxLid:setOffsetRot(vec(108 * eldritchPose.boxOpen, 0, 0))
+    MusicBoxLid:setOffsetRot(vec(
+        108 * eldritchPose.boxOpen
+            + math.sin(ticks * 0.31) * 1.5 * eldritchPose.boxOpen
+                * (1 - eldritchPose.boxSettle),
+        0, 0
+    ))
     MusicBoxCrank:setOffsetRot(vec(0, 0, ticks * 1.7 * eldritchPose.box))
 
     local cardTrick = gestureType == 5 and (0.88 + 0.12 * math.sin(gestureProgress * math.pi * 2)) or 0
@@ -1297,18 +1290,21 @@ events.RENDER:register(function(delta, context)
         Body:setPos(
             eldritchPose.unmaking * math.sin(ticks * 0.037) * 1.7,
             eldritchPose.boxLift,
-            -eldritchPose.boxForward + eldritchPose.unmaking * math.sin(ticks * 0.023) * 1.5
+            -eldritchPose.boxForward - musicBoxExitBlend * 12
+                + eldritchPose.unmaking * math.sin(ticks * 0.023) * 1.5
         )
         Pelvis:setOffsetRot(vec(
             -12 + breath * 0.25 + eldritchPose.lean,
-            eldritchPose.unmaking * (math.sin(ticks * 0.029) * 22 + 8),
+            eldritchPose.unmaking * (math.sin(ticks * 0.029) * 22 + 8)
+                + eldritchPose.boxPeek * math.sin(ticks * 0.08) * 8,
             idleSway * 0.2 + eldritchPose.roll
         ))
     else
         Body:setPos(
             eldritchPose.unmaking * math.sin(ticks * 0.037) * 1.7,
             eldritchPose.boxLift,
-            -eldritchPose.boxForward + eldritchPose.unmaking * math.sin(ticks * 0.023) * 1.5
+            -eldritchPose.boxForward - musicBoxExitBlend * 12
+                + eldritchPose.unmaking * math.sin(ticks * 0.023) * 1.5
         )
         local ballMomentumLean = -ballMomentum * 8 * flip
         local ballSitShift = math.sin(ticks * 0.075) * 1.1 * ballSitBlend
@@ -1319,12 +1315,13 @@ events.RENDER:register(function(delta, context)
             breath + landingPulse * 7 - bow * 68 + ballMomentumLean + idleWeightShift
                 + eldritchPose.lean + eldritchPose.boxPeek * 18
                 - eldritchPose.boxUncoil * 18,
-            eldritchPose.unmaking * (math.sin(ticks * 0.029) * 22 + 8),
+            eldritchPose.unmaking * (math.sin(ticks * 0.029) * 22 + 8)
+                + eldritchPose.boxPeek * math.sin(ticks * 0.08) * 8,
             idleSway + juggle * math.sin(ticks * 0.42) * 2 + ballSitShift + idleShoulderSway + eldritchPose.roll
         ))
     end
 
-    -- Restore the original higher, hand-to-hand throw pattern.
+        -- Restore the original higher, hand-to-hand throw pattern.
     -- The second trio follows the same cascade in reverse order and direction.
     local jugglingNow = juggle > 0.01
     for _, item in ipairs({juggleCubeA, juggleCubeB, juggleCubeC, juggleCubeD, juggleCubeE, juggleCubeF}) do
@@ -1552,15 +1549,23 @@ events.RENDER:register(function(delta, context)
     LeftLeg:setPos(boxLegHome.left + vec(
         eldritchPose.unmaking * math.sin(ticks * 0.047) * 0.8,
         eldritchPose.boxLegLift,
-        -eldritchPose.boxForward
+        -eldritchPose.boxForward - musicBoxExitBlend * 11
     ))
     RightLeg:setPos(boxLegHome.right + vec(
         -eldritchPose.unmaking * math.sin(ticks * 0.039 + 1.4) * 0.8,
         eldritchPose.boxLegLift,
-        -eldritchPose.boxForward
+        -eldritchPose.boxForward - musicBoxExitBlend * 11
     ))
-    LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45, 0, 0))
-    RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
+    LeftLeg:setOffsetRot(vec(
+        leftSwing + airBend + tuck * 0.45 + eldritchPose.boxTuck * 30
+            + eldritchPose.boxKick + eldritchPose.boxExit * 10,
+        0, eldritchPose.boxTuck * -12 - eldritchPose.boxExit * 8
+    ))
+    RightLeg:setOffsetRot(vec(
+        rightSwing + airBend + tuck * 0.45 + eldritchPose.boxTuck * 30
+            - eldritchPose.boxKick - eldritchPose.boxExit * 7,
+        0, eldritchPose.boxTuck * 12 + eldritchPose.boxExit * 8
+    ))
 
     -- Scope the temporary arm variables so Figura releases them before foot locals.
     do
@@ -1623,12 +1628,13 @@ events.RENDER:register(function(delta, context)
         + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
         + eldritchPose.unmaking * (82 + math.sin(phase * 2) * 36 * amount)
-        + eldritchPose.boxFold * 22 + eldritchPose.boxReach * 82
-        + eldritchPose.boxUncoil * (28 + math.sin(ticks * 0.34) * 14)
+        + eldritchPose.boxTuck * 22 + eldritchPose.boxReachL * 92
+        - eldritchPose.boxRise * 24 + eldritchPose.boxExit * 12
+        + eldritchPose.boxUncoil * (22 + math.sin(ticks * 0.34) * 12)
         + eldritchPose.unmaking * (92 + math.sin(ticks * 0.031) * 28)
     armPose.leftZ = armPose.leftZ - eldritchBlend * 18 - eldritchPose.unhinge * 58
         - eldritchPose.crawl * 24 - eldritchPose.reach * 12
-        - eldritchPose.unmaking * 48 - eldritchPose.boxReach * 24
+        - eldritchPose.unmaking * 48 - eldritchPose.boxReachL * 20 + eldritchPose.boxReachR * 20
         - eldritchPose.boxUncoil * 28
     LeftArm:setOffsetRot(vec(armPose.leftX, armPose.leftY, armPose.leftZ))
 
@@ -1652,17 +1658,18 @@ events.RENDER:register(function(delta, context)
         + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
         + eldritchPose.unmaking * (82 + math.sin(phase * 2 + math.pi) * 36 * amount)
-        + eldritchPose.boxFold * 22 + eldritchPose.boxReach * 82
-        + eldritchPose.boxUncoil * (28 + math.sin(ticks * 0.34 + math.pi) * 14)
+        + eldritchPose.boxTuck * 22 + eldritchPose.boxReachR * 92
+        - eldritchPose.boxRise * 24 + eldritchPose.boxExit * 12
+        + eldritchPose.boxUncoil * (22 + math.sin(ticks * 0.34 + math.pi) * 12)
         + eldritchPose.unmaking * (34 + math.sin(ticks * 0.057 + 1.3) * 68)
     armPose.rightZ = armPose.rightZ + eldritchBlend * 18 + eldritchPose.unhinge * 58
         + eldritchPose.crawl * 24 + eldritchPose.reach * 12
-        + eldritchPose.unmaking * 52 + eldritchPose.boxReach * 24
+        + eldritchPose.unmaking * 52 + eldritchPose.boxReachL * 20 + eldritchPose.boxReachR * 20
         + eldritchPose.boxUncoil * 28
     RightArm:setOffsetRot(vec(armPose.rightX, armPose.rightY, armPose.rightZ))
     LeftArm.Hand_L:setOffsetRot(vec(
         cardTrick * (16 + cardWave * 7) + eldritchBlend * 24 + eldritchPose.reach * 24
-            + eldritchPose.unmaking * 32 + eldritchPose.boxReach * 28
+            + eldritchPose.unmaking * 32 + eldritchPose.boxReachL * 24 + eldritchPose.boxReachR * 24
             + eldritchPose.boxUncoil * 34,
         juggle * 90 + eldritchPose.reach * 12 + eldritchPose.unmaking * 22,
         -cardTrick * 10 - eldritchBlend * 16 - eldritchPose.reach * 8
@@ -1670,7 +1677,7 @@ events.RENDER:register(function(delta, context)
     ))
     RightArm.Hand_R:setOffsetRot(vec(
         cardTrick * (16 - cardWave * 6) + eldritchBlend * 24 + eldritchPose.reach * 24
-            + eldritchPose.unmaking * 32 + eldritchPose.boxReach * 28
+            + eldritchPose.unmaking * 32 + eldritchPose.boxReachL * 24 + eldritchPose.boxReachR * 24
             + eldritchPose.boxUncoil * 34,
         juggle * -90 - eldritchPose.reach * 12 - eldritchPose.unmaking * 22,
         cardTrick * 10 + eldritchBlend * 16 + eldritchPose.reach * 8
@@ -1685,7 +1692,7 @@ events.RENDER:register(function(delta, context)
         leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 + seatedFootSwing
             + eldritchBlend * 9 + eldritchPose.crawl * 42
             + eldritchPose.unmaking * (70 + math.sin(ticks * 0.043) * 35)
-            + eldritchPose.boxFold * 38 + eldritchPose.boxKick + eldritchPose.boxLegs * 12,
+            + eldritchPose.boxTuck * 38 + eldritchPose.boxKick + eldritchPose.boxLegs * 12,
         0,
         -tumble * 22 - ballSitBlend * 5 - eldritchBlend * 7
             - eldritchPose.crawl * 28 - eldritchPose.unhinge * 14
@@ -1695,7 +1702,7 @@ events.RENDER:register(function(delta, context)
         rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 - seatedFootSwing
             + eldritchBlend * 9 + eldritchPose.crawl * 42
             + eldritchPose.unmaking * (-24 + math.sin(ticks * 0.051 + 2) * 28)
-            + eldritchPose.boxFold * 38 - eldritchPose.boxKick + eldritchPose.boxLegs * 12,
+            + eldritchPose.boxTuck * 38 - eldritchPose.boxKick + eldritchPose.boxLegs * 12,
         0,
         tumble * 22 + ballSitBlend * 5 + eldritchBlend * 7
             + eldritchPose.crawl * 28 + eldritchPose.unhinge * 14
@@ -1764,7 +1771,7 @@ addEmoteAction("Card Trick", "minecraft:gold_nugget", "cards")
 local eldritchPage = action_wheel:newPage("Eldritch Presence")
 
 emotePage:newAction()
-    :title("Eldritch Form & Emotes")
+    :title("Eldritch Form & Music Box")
     :item("minecraft:ender_eye")
     :onLeftClick(function()
         action_wheel:setPage(eldritchPage)
@@ -1779,23 +1786,16 @@ eldritchPage:newAction()
         setEldritchMode(state)
     end)
 
-local function addEldritchAction(title, item, emote)
-    eldritchPage:newAction()
-        :title(title)
-        :item(item)
-        :onLeftClick(function()
-            sendEldritchEmote(emote)
-        end)
-end
-
-addEldritchAction("The Stare", "minecraft:ender_eye", "eldritch_stare")
-addEldritchAction("Unhinge", "minecraft:bone", "eldritch_unhinge")
-addEldritchAction("The Reach", "minecraft:sculk_catalyst", "eldritch_reach")
-addEldritchAction("Music Box Emergence", "minecraft:jukebox", "music_box")
+eldritchPage:newAction()
+    :title("Climb Out of the Music Box")
+    :item("minecraft:jukebox")
+    :onLeftClick(function()
+        sendEldritchEmote("music_box")
+    end)
 
 eldritchPage:newAction()
-    :title("The Unmaking: Off")
-    :toggleTitle("The Unmaking: On")
+    :title("Unmaking Movement: Off")
+    :toggleTitle("Unmaking Movement: On")
     :item("minecraft:bone")
     :toggleItem("minecraft:sculk_shrieker")
     :setOnToggle(function(state)
@@ -1803,7 +1803,7 @@ eldritchPage:newAction()
     end)
 
 eldritchPage:newAction()
-    :title("Stop Horror Emote")
+    :title("Stop Music Box Performance")
     :item("minecraft:barrier")
     :onLeftClick(function()
         sendJesterEmote("stop")
@@ -1859,7 +1859,6 @@ addMusicChoice("Pop Goes the Weasel", "minecraft:clock", 1)
 addMusicChoice("Gravity Falls", "minecraft:emerald", 2)
 addMusicChoice("The Amazing Digital Circus", "minecraft:firework_rocket", 3)
 addMusicChoice("ELDRITCH HORROR", "minecraft:sculk_catalyst", 4)
-addMusicChoice("Lavender Town — Haunted Handheld", "minecraft:amethyst_shard", 5)
 
 musicPage:newAction()
     :title("Back to Emotes")
