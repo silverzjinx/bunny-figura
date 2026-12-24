@@ -600,7 +600,7 @@ local function applyJesterEmote(emote, enabled, cardSeed)
         bow = 48, tumble = 78, cards = 420,
         eldritch_stare = 108, eldritch_unhinge = 84,
         eldritch_crawl = 96, eldritch_reach = 88,
-        music_box = 360
+        music_box = 500
     }
     local types = {
         bow = 1, tumble = 4, cards = 5,
@@ -1083,8 +1083,16 @@ events.RENDER:register(function(delta, context)
         local phase = ticks * 0.085 - i * 0.55
         local idle = math.sin(phase) * 0.35 + idleEarFidget * (1 - i * 0.08)
         local idle2 = math.sin(phase + 0.75) * 0.35 + idleEarFidget * (0.75 - i * 0.06)
-        leftFlex[i]:setRot(earX[i] + idle, 0, earZ[i])
-        rightFlex[i]:setRot(earX[i] + idle2, 0, -earZ[i])
+        leftFlex[i]:setRot(
+            earX[i] + idle + eldritchUnmakingBlend * math.sin(ticks * 0.13 + i * 0.8) * (7 + i * 2),
+            0,
+            earZ[i] + eldritchUnmakingBlend * math.sin(ticks * 0.16 + i) * (5 + i)
+        )
+        rightFlex[i]:setRot(
+            earX[i] + idle2 + eldritchUnmakingBlend * math.sin(ticks * 0.15 + i * 1.1 + 1) * (8 + i * 2),
+            0,
+            -earZ[i] + eldritchUnmakingBlend * math.sin(ticks * 0.12 + i * 0.7) * (6 + i)
+        )
     end
 
     -- Gentle breathing, idle sway, and a little landing bounce.
@@ -1123,63 +1131,73 @@ events.RENDER:register(function(delta, context)
         unmaking = eldritchUnmakingBlend,
         box = gestureType == 10 and gestureProgress or 0
     }
-    -- The box stays visually unchanged; only its existing lid and crank animate.
-    -- The avatar's emergence is staged: peek, reach, drag the torso clear, pull legs out.
-    eldritchPose.boxOpen = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.06) / 0.12)) or 0
+    -- The box model remains exactly as built. The avatar rises vertically
+    -- through its lid: ears/head first, hands on the rim, torso, then legs.
+    eldritchPose.boxOpen = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.07) / 0.12)) or 0
     eldritchPose.boxOpen = eldritchPose.boxOpen * eldritchPose.boxOpen * (3 - 2 * eldritchPose.boxOpen)
-    eldritchPose.boxClose = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.86) / 0.12)) or 0
+    eldritchPose.boxClose = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.92) / 0.07)) or 0
     eldritchPose.boxClose = eldritchPose.boxClose * eldritchPose.boxClose * (3 - 2 * eldritchPose.boxClose)
     eldritchPose.boxOpen = eldritchPose.boxOpen * (1 - eldritchPose.boxClose)
-    eldritchPose.boxPeek = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.17) / 0.14)) or 0
+    eldritchPose.boxPeek = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.16) / 0.16)) or 0
     eldritchPose.boxPeek = eldritchPose.boxPeek * eldritchPose.boxPeek * (3 - 2 * eldritchPose.boxPeek)
-    eldritchPose.boxReach = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.30) / 0.16)) or 0
+    eldritchPose.boxReach = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.31) / 0.16)) or 0
     eldritchPose.boxReach = eldritchPose.boxReach * eldritchPose.boxReach * (3 - 2 * eldritchPose.boxReach)
-    eldritchPose.boxDrag = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.43) / 0.30)) or 0
-    eldritchPose.boxDrag = eldritchPose.boxDrag * eldritchPose.boxDrag * (3 - 2 * eldritchPose.boxDrag)
-    eldritchPose.boxLegs = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.67) / 0.17)) or 0
+    eldritchPose.boxRise = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.43) / 0.39)) or 0
+    eldritchPose.boxRise = eldritchPose.boxRise * eldritchPose.boxRise * (3 - 2 * eldritchPose.boxRise)
+    eldritchPose.boxLegs = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.62) / 0.27)) or 0
     eldritchPose.boxLegs = eldritchPose.boxLegs * eldritchPose.boxLegs * (3 - 2 * eldritchPose.boxLegs)
-    eldritchPose.boxFold = gestureType == 10 and (1 - math.max(0, math.min(1, gestureProgress / 0.34))) or 0
-    eldritchPose.boxKick = eldritchPose.boxDrag * (1 - eldritchPose.boxLegs)
-        * math.sin(ticks * 0.43) * 16
-    eldritchPose.boxCrawl = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.43) / 0.34)) or 0
-    eldritchPose.boxCrawl = eldritchPose.boxCrawl * eldritchPose.boxCrawl * (3 - 2 * eldritchPose.boxCrawl)
-    -- A slow backbend walk/run when toggled; the box escape is a separate low crawl.
-    eldritchPose.lean = eldritchBlend * (-16 + math.sin(ticks * 0.026) * 2)
+    eldritchPose.boxFold = gestureType == 10 and (1 - math.max(0, math.min(1, gestureProgress / 0.31))) or 0
+    eldritchPose.boxUncoil = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.40) / 0.44)) or 0
+    eldritchPose.boxUncoil = eldritchPose.boxUncoil * eldritchPose.boxUncoil * (3 - 2 * eldritchPose.boxUncoil)
+    eldritchPose.boxSettle = gestureType == 10 and math.max(0, math.min(1, (gestureProgress - 0.88) / 0.10)) or 0
+    eldritchPose.boxSettle = eldritchPose.boxSettle * eldritchPose.boxSettle * (3 - 2 * eldritchPose.boxSettle)
+    eldritchPose.boxLift = 16 * eldritchPose.boxRise * (1 - eldritchPose.boxSettle)
+    eldritchPose.boxLegLift = 16 * eldritchPose.boxLegs * (1 - eldritchPose.boxSettle)
+    eldritchPose.boxForward = 6 * eldritchPose.boxRise * (1 - eldritchPose.boxSettle)
+    eldritchPose.boxKick = eldritchPose.boxRise * (1 - eldritchPose.boxLegs)
+        * math.sin(ticks * 0.43) * 18
+    eldritchPose.lean = eldritchBlend * (-20 + math.sin(ticks * 0.026) * 4)
         + eldritchPose.stare * 4 + eldritchPose.unhinge * 24
         - eldritchPose.crawl * 38 - eldritchPose.reach * 30
-        + eldritchPose.backbend * 96
-        - eldritchPose.boxFold * 42 - eldritchPose.boxCrawl * 58
-        + eldritchPose.boxPeek * 14
-    eldritchPose.roll = eldritchBlend * (3 + math.sin(ticks * 0.021) * 1.8)
+        + eldritchPose.unmaking * (58 + math.sin(ticks * 0.035) * 13)
+        + eldritchPose.boxFold * 48 - eldritchPose.boxUncoil * 34
+        + eldritchPose.boxPeek * 18
+    eldritchPose.roll = eldritchBlend * (5 + math.sin(ticks * 0.021) * 2.5)
         - eldritchPose.unhinge * 14 + eldritchPose.crawl * 8
-        + eldritchPose.backbend * 5
-        + eldritchPose.boxCrawl * math.sin(ticks * 0.08) * 7
+        + eldritchPose.unmaking * (18 + math.sin(ticks * 0.061) * 9)
+        + eldritchPose.boxUncoil * math.sin(ticks * 0.08) * 7
     -- Add horror offsets on top of SquAPI's live head tracking. When the
     -- mode is off, do not touch these parts at all: normal head tracking wins.
     if eldritchBlend > 0.001 then
         Muzzle:setOffsetRot(Muzzle:getOffsetRot() + vec(
             eldritchBlend * (2 + math.sin(ticks * 0.019) * 1.5)
                 + eldritchPose.unhinge * 32 - eldritchPose.stare * 4
-                + eldritchPose.boxPeek * 10 + eldritchPose.boxReach * 24,
+                + eldritchPose.boxPeek * 10 + eldritchPose.boxReach * 24
+                + eldritchPose.unmaking * (18 + math.sin(ticks * 0.041) * 9),
             0,
             eldritchBlend * math.sin(ticks * 0.014) * 1.5
+                + eldritchPose.unmaking * math.sin(ticks * 0.027) * 4
         ))
         NoseBridge:setOffsetRot(NoseBridge:getOffsetRot() + vec(
-            -eldritchBlend * (2 + math.sin(ticks * 0.027) * 1.5),
+            -eldritchBlend * (2 + math.sin(ticks * 0.027) * 1.5)
+                - eldritchPose.unmaking * 9,
             0,
             eldritchBlend * math.sin(ticks * 0.021 + 1) * 2
+                + eldritchPose.unmaking * math.sin(ticks * 0.033) * 7
         ))
         Head:setOffsetRot(Head:getOffsetRot() + vec(
-            eldritchBlend * (16 + math.sin(ticks * 0.018) * 2)
+            eldritchBlend * (20 + math.sin(ticks * 0.018) * 3)
                 - eldritchPose.stare * 14 - eldritchPose.unhinge * 30
                 + eldritchPose.crawl * 22 - eldritchPose.reach * 18
-                + eldritchPose.backbend * 128 - eldritchPose.boxFold * 28
-                - eldritchPose.boxPeek * 18 - eldritchPose.boxCrawl * 16,
+                + eldritchPose.unmaking * (42 + math.sin(ticks * 0.027) * 17)
+                - eldritchPose.boxFold * 28 - eldritchPose.boxPeek * 18
+                - eldritchPose.boxUncoil * 16,
             eldritchBlend * (4 + math.sin(ticks * 0.013) * 3)
-                + eldritchPose.backbend * 9,
+                + eldritchPose.unmaking * (math.sin(ticks * 0.023) * 32
+                    + math.max(0, math.sin(ticks * 0.091)) ^ 8 * 24),
             eldritchBlend * (12 + math.sin(ticks * 0.024) * 2)
                 + eldritchPose.stare * 8 - eldritchPose.unhinge * 18
-                + eldritchPose.backbend * 16
+                + eldritchPose.unmaking * (math.sin(ticks * 0.019 + 1) * 22 + 10)
         ))
     end
     EldritchMusicBox:setVisible(gestureType == 10)
@@ -1263,22 +1281,32 @@ events.RENDER:register(function(delta, context)
     -- Rotate the pelvis so its child torso AND shoulder/arm anchors move together.
     -- Crouching bends forward at the waist without lowering the model into the floor.
     if isCrouching then
-        Body:setPos(0, -eldritchPose.boxDrag * 4.0, -eldritchPose.boxDrag * 12.0)
+        Body:setPos(
+            eldritchPose.unmaking * math.sin(ticks * 0.037) * 1.7,
+            eldritchPose.boxLift,
+            -eldritchPose.boxForward + eldritchPose.unmaking * math.sin(ticks * 0.023) * 1.5
+        )
         Pelvis:setOffsetRot(vec(
             -12 + breath * 0.25 + eldritchPose.lean,
-            0,
+            eldritchPose.unmaking * (math.sin(ticks * 0.029) * 22 + 8),
             idleSway * 0.2 + eldritchPose.roll
         ))
     else
-        Body:setPos(0, -eldritchPose.boxDrag * 2.6, -eldritchPose.boxDrag * 6.5)
+        Body:setPos(
+            eldritchPose.unmaking * math.sin(ticks * 0.037) * 1.7,
+            eldritchPose.boxLift,
+            -eldritchPose.boxForward + eldritchPose.unmaking * math.sin(ticks * 0.023) * 1.5
+        )
         local ballMomentumLean = -ballMomentum * 8 * flip
         local ballSitShift = math.sin(ticks * 0.075) * 1.1 * ballSitBlend
         local idleWeightShift = (math.sin(ticks * 0.028) * 0.85
             + math.sin(ticks * 0.013 + 1.2) * 0.4) * idleBlend
         local idleShoulderSway = math.sin(ticks * 0.021 + 0.8) * 0.65 * idleBlend
         Pelvis:setOffsetRot(vec(
-            breath + landingPulse * 7 - bow * 68 + ballMomentumLean + idleWeightShift + eldritchPose.lean,
-            0,
+            breath + landingPulse * 7 - bow * 68 + ballMomentumLean + idleWeightShift
+                + eldritchPose.lean + eldritchPose.boxPeek * 18
+                - eldritchPose.boxUncoil * 18,
+            eldritchPose.unmaking * (math.sin(ticks * 0.029) * 22 + 8),
             idleSway + juggle * math.sin(ticks * 0.42) * 2 + ballSitShift + idleShoulderSway + eldritchPose.roll
         ))
     end
@@ -1472,18 +1500,18 @@ events.RENDER:register(function(delta, context)
     Head.Ear_L:setOffsetRot(vec(
         juggle * 2 - bow * 1.5 + tumble * 2 + flip * math.sin(gestureProgress * math.pi * 4) * 13
             + leftSitTwitch + eldritchPose.earPulse + eldritchPose.unhinge * 18 - eldritchPose.crawl * 12
-            + eldritchPose.backbend * 22 + eldritchPose.boxOpen * 14,
+            + eldritchPose.unmaking * 22 + eldritchPose.boxOpen * 14,
         0,
         -juggle * 3 - flip * 10 - leftSitTwitch * 0.55 - eldritchBlend * 29
-            - eldritchPose.unhinge * 16 - eldritchPose.backbend * 36
+            - eldritchPose.unhinge * 16 - eldritchPose.unmaking * 36
     ))
     Head.Ear_R:setOffsetRot(vec(
         juggle * 2 - bow * 1.5 + tumble * 2 - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13
             + rightSitTwitch - eldritchPose.earPulse * 0.7 - eldritchPose.unhinge * 14
-            + eldritchPose.crawl * 9 + eldritchPose.backbend * 18 - eldritchPose.boxOpen * 11,
+            + eldritchPose.crawl * 9 + eldritchPose.unmaking * 18 - eldritchPose.boxOpen * 11,
         0,
         juggle * 3 + flip * 10 + rightSitTwitch * 0.55 + eldritchBlend * 34
-            + eldritchPose.unhinge * 18 + eldritchPose.backbend * 42
+            + eldritchPose.unhinge * 18 + eldritchPose.unmaking * 42
     ))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
@@ -1512,8 +1540,16 @@ events.RENDER:register(function(delta, context)
     local tuck = airborne * (8 + math.sin(airMotion + 0.5) * 3)
     local airArmLift = airborne * (13 + math.sin(airMotion) * 2)
 
-    LeftLeg:setPos(boxLegHome.left + vec(0, -eldritchPose.boxLegs * 2.5, -eldritchPose.boxLegs * 8.0))
-    RightLeg:setPos(boxLegHome.right + vec(0, -eldritchPose.boxLegs * 2.5, -eldritchPose.boxLegs * 8.0))
+    LeftLeg:setPos(boxLegHome.left + vec(
+        eldritchPose.unmaking * math.sin(ticks * 0.047) * 0.8,
+        eldritchPose.boxLegLift,
+        -eldritchPose.boxForward
+    ))
+    RightLeg:setPos(boxLegHome.right + vec(
+        -eldritchPose.unmaking * math.sin(ticks * 0.039 + 1.4) * 0.8,
+        eldritchPose.boxLegLift,
+        -eldritchPose.boxForward
+    ))
     LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45, 0, 0))
     RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
 
@@ -1577,13 +1613,14 @@ events.RENDER:register(function(delta, context)
     armPose.leftX = armPose.leftX + eldritchBlend * (18 + math.sin(phase * 0.5) * 4)
         + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
-        + eldritchPose.backbend * (82 + math.sin(phase * 2) * 36 * amount)
+        + eldritchPose.unmaking * (82 + math.sin(phase * 2) * 36 * amount)
         + eldritchPose.boxFold * 22 + eldritchPose.boxReach * 82
-        + eldritchPose.boxCrawl * (58 + math.sin(ticks * 0.34) * 22)
+        + eldritchPose.boxUncoil * (28 + math.sin(ticks * 0.34) * 14)
+        + eldritchPose.unmaking * (92 + math.sin(ticks * 0.031) * 28)
     armPose.leftZ = armPose.leftZ - eldritchBlend * 18 - eldritchPose.unhinge * 58
         - eldritchPose.crawl * 24 - eldritchPose.reach * 12
-        - eldritchPose.backbend * 34 - eldritchPose.boxReach * 24
-        - eldritchPose.boxCrawl * 28
+        - eldritchPose.unmaking * 48 - eldritchPose.boxReach * 24
+        - eldritchPose.boxUncoil * 28
     LeftArm:setOffsetRot(vec(armPose.leftX, armPose.leftY, armPose.leftZ))
 
     armPose.rightX = -leftStep * armPose.swing - armPose.lift + armPose.rightAttack + armPose.swimRight
@@ -1605,29 +1642,30 @@ events.RENDER:register(function(delta, context)
     armPose.rightX = armPose.rightX + eldritchBlend * (18 + math.sin(phase * 0.5 + 1.2) * 4)
         + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
-        + eldritchPose.backbend * (82 + math.sin(phase * 2 + math.pi) * 36 * amount)
+        + eldritchPose.unmaking * (82 + math.sin(phase * 2 + math.pi) * 36 * amount)
         + eldritchPose.boxFold * 22 + eldritchPose.boxReach * 82
-        + eldritchPose.boxCrawl * (58 + math.sin(ticks * 0.34 + math.pi) * 22)
+        + eldritchPose.boxUncoil * (28 + math.sin(ticks * 0.34 + math.pi) * 14)
+        + eldritchPose.unmaking * (34 + math.sin(ticks * 0.057 + 1.3) * 68)
     armPose.rightZ = armPose.rightZ + eldritchBlend * 18 + eldritchPose.unhinge * 58
         + eldritchPose.crawl * 24 + eldritchPose.reach * 12
-        + eldritchPose.backbend * 34 + eldritchPose.boxReach * 24
-        + eldritchPose.boxCrawl * 28
+        + eldritchPose.unmaking * 52 + eldritchPose.boxReach * 24
+        + eldritchPose.boxUncoil * 28
     RightArm:setOffsetRot(vec(armPose.rightX, armPose.rightY, armPose.rightZ))
     LeftArm.Hand_L:setOffsetRot(vec(
         cardTrick * (16 + cardWave * 7) + eldritchBlend * 24 + eldritchPose.reach * 24
-            + eldritchPose.backbend * 32 + eldritchPose.boxReach * 28
-            + eldritchPose.boxCrawl * 34,
-        juggle * 90 + eldritchPose.reach * 12 + eldritchPose.backbend * 22,
+            + eldritchPose.unmaking * 32 + eldritchPose.boxReach * 28
+            + eldritchPose.boxUncoil * 34,
+        juggle * 90 + eldritchPose.reach * 12 + eldritchPose.unmaking * 22,
         -cardTrick * 10 - eldritchBlend * 16 - eldritchPose.reach * 8
-            - eldritchPose.backbend * 42 - eldritchPose.boxCrawl * 34
+            - eldritchPose.unmaking * 42 - eldritchPose.boxUncoil * 34
     ))
     RightArm.Hand_R:setOffsetRot(vec(
         cardTrick * (16 - cardWave * 6) + eldritchBlend * 24 + eldritchPose.reach * 24
-            + eldritchPose.backbend * 32 + eldritchPose.boxReach * 28
-            + eldritchPose.boxCrawl * 34,
-        juggle * -90 - eldritchPose.reach * 12 - eldritchPose.backbend * 22,
+            + eldritchPose.unmaking * 32 + eldritchPose.boxReach * 28
+            + eldritchPose.boxUncoil * 34,
+        juggle * -90 - eldritchPose.reach * 12 - eldritchPose.unmaking * 22,
         cardTrick * 10 + eldritchBlend * 16 + eldritchPose.reach * 8
-            + eldritchPose.backbend * 42 + eldritchPose.boxCrawl * 34
+            + eldritchPose.unmaking * 42 + eldritchPose.boxUncoil * 34
     ))
     end -- arm pose scope uses one local table
 
@@ -1637,22 +1675,22 @@ events.RENDER:register(function(delta, context)
     LeftLeg:setOffsetRot(vec(
         leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 + seatedFootSwing
             + eldritchBlend * 9 + eldritchPose.crawl * 42
-            + eldritchPose.backbend * (74 + math.sin(phase * 2 + math.pi) * 38 * amount)
+            + eldritchPose.unmaking * (70 + math.sin(ticks * 0.043) * 35)
             + eldritchPose.boxFold * 38 + eldritchPose.boxKick + eldritchPose.boxLegs * 12,
         0,
         -tumble * 22 - ballSitBlend * 5 - eldritchBlend * 7
             - eldritchPose.crawl * 28 - eldritchPose.unhinge * 14
-            - eldritchPose.backbend * 26
+            - eldritchPose.unmaking * 30
     ))
     RightLeg:setOffsetRot(vec(
         rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 - seatedFootSwing
             + eldritchBlend * 9 + eldritchPose.crawl * 42
-            + eldritchPose.backbend * (74 + math.sin(phase * 2) * 38 * amount)
+            + eldritchPose.unmaking * (-24 + math.sin(ticks * 0.051 + 2) * 28)
             + eldritchPose.boxFold * 38 - eldritchPose.boxKick + eldritchPose.boxLegs * 12,
         0,
         tumble * 22 + ballSitBlend * 5 + eldritchBlend * 7
             + eldritchPose.crawl * 28 + eldritchPose.unhinge * 14
-            + eldritchPose.backbend * 26
+            + eldritchPose.unmaking * 38
     ))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
@@ -1662,9 +1700,9 @@ events.RENDER:register(function(delta, context)
     local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16 - tuck
     local idleFootFidget = math.sin(ticks * 0.041) * 1.15 * idleBlend
     leftToe = leftToe + idleFootFidget + tapPulse * 2.6 - eldritchBlend * 13
-        + eldritchPose.backbend * (30 + math.sin(phase * 2) * 14 * amount)
+        + eldritchPose.unmaking * (30 + math.sin(phase * 2) * 14 * amount)
     rightToe = rightToe - idleFootFidget * 0.75 - tapPulse * 2.6 - eldritchBlend * 13
-        + eldritchPose.backbend * (30 + math.sin(phase * 2 + math.pi) * 14 * amount)
+        + eldritchPose.unmaking * (30 + math.sin(phase * 2 + math.pi) * 14 * amount)
     local footRoll = clamp(side * 8 * amount, -8, 8)
 
     LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
