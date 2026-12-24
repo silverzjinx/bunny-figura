@@ -715,7 +715,7 @@ events.TICK:register(function()
             musicBoxExitBlend = 1
         end
         if musicBoxExitBlend > 0.001 then
-            musicBoxExitBlend = math.lerp(musicBoxExitBlend, 0, 0.09)
+            musicBoxExitBlend = math.lerp(musicBoxExitBlend, 0, 0.045)
         else
             musicBoxExitBlend = 0
             lastBoxCue = 0
