@@ -1,7 +1,7 @@
 -- MORROWBELLS
 
 -- Shared state table keeps callbacks below Figura's local/upvalue limit.
-MORROWBELLS_STATE = {}
+local MORROWBELLS_STATE = {}
 -- Native player rig, smooth head movement, and floppy rope ears.
 
 vanilla_model.PLAYER:setVisible(false)
