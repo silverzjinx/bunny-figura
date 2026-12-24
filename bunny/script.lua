@@ -109,6 +109,16 @@ jesterBall:setScale(1.1, 1.1, 1.1)
 jesterBall:setRot(0, 0, 0)
 jesterBall:setVisible(false)
 
+-- Prop-built music box for the eldritch emergence performance.
+local eldritchMusicBoxProps = {
+    Root:newItem("EldritchMusicBoxBase"):setItem("minecraft:jukebox"):setDisplayMode("GROUND"),
+    Root:newItem("EldritchMusicBoxLid"):setItem("minecraft:dark_oak_trapdoor"):setDisplayMode("GROUND"),
+    Root:newItem("EldritchMusicBoxWinder"):setItem("minecraft:amethyst_shard"):setDisplayMode("GROUND")
+}
+for _, prop in ipairs(eldritchMusicBoxProps) do
+    prop:setScale(0.78, 0.78, 0.78)
+    prop:setVisible(false)
+end
 
 local LeftLeg = Root.LeftLeg
 local RightLeg = Root.RightLeg
@@ -455,6 +465,17 @@ local digitalCircusTempo = 115
 local digitalCircusClock = 0
 local digitalCircusEventIndex = 1
 
+-- Original minor-key music-box melody: slow, uneven, and deliberately unsettling.
+-- Event positions are ticks at 20 TPS; pitches are MIDI note numbers.
+local eldritchBoxEvents = {
+    {0, 74}, {12, 69}, {24, 65}, {36, 63},
+    {48, 64}, {60, 69}, {72, 77}, {84, 76},
+    {96, 73}, {108, 69}, {120, 70}, {132, 65},
+    {144, 74}, {156, 69}, {168, 65}, {180, 62},
+    {192, 63}, {204, 69}, {216, 73}, {228, 74}
+}
+local eldritchBoxLength = 240
+
 local lastBellBeat = -1
 local idleStillTicks = 0
 local idleTapSide = 0
@@ -465,6 +486,8 @@ local idlePawTapsEnabled = true
 local rootBasePos = Root:getPos()
 local eldritchMode = false
 local eldritchBlend = 0
+local eldritchSpiderMode = false
+local eldritchSpiderBlend = 0
 
 local Face = Head["Face sculpt"]
 local Jacket = Torso["Jacket_and_ruff"]
@@ -485,6 +508,10 @@ function pings.setEldritchMode(state)
     eldritchMode = state
 end
 
+function pings.setEldritchSpiderMode(state)
+    eldritchSpiderMode = state
+end
+
 function pings.setBellSounds(state)
     bellSoundsEnabled = state
     bellSoundCooldown = 0
@@ -492,7 +519,7 @@ function pings.setBellSounds(state)
 end
 
 function pings.setMusicTrack(track)
-    musicTrack = math.max(1, math.min(3, math.floor(track)))
+    musicTrack = math.max(1, math.min(4, math.floor(track)))
     resetMusicPlayback()
 end
 
@@ -552,12 +579,14 @@ local function applyJesterEmote(emote, enabled, cardSeed)
     local durations = {
         bow = 48, tumble = 78, cards = 420,
         eldritch_stare = 108, eldritch_unhinge = 84,
-        eldritch_crawl = 96, eldritch_reach = 88
+        eldritch_crawl = 96, eldritch_reach = 88,
+        music_box = 280
     }
     local types = {
         bow = 1, tumble = 4, cards = 5,
         eldritch_stare = 6, eldritch_unhinge = 7,
-        eldritch_crawl = 8, eldritch_reach = 9
+        eldritch_crawl = 8, eldritch_reach = 9,
+        music_box = 10
     }
     if emote == "stop" then
         gestureType = 0
@@ -570,6 +599,9 @@ local function applyJesterEmote(emote, enabled, cardSeed)
     lastCardSoundCue = -1
     if emote == "cards" then
         makeCardTrickArrangement(cardSeed)
+    elseif emote == "music_box" then
+        musicTrack = 4
+        resetMusicPlayback()
     end
 end
 
@@ -607,6 +639,14 @@ local function sendEldritchEmote(emote)
     sendJesterEmote(emote)
 end
 
+local function applySpiderCrawlToggle(state)
+    if state and not eldritchMode then
+        setEldritchMode(true)
+    end
+    eldritchSpiderMode = state
+    pings.setEldritchSpiderMode(state)
+end
+
 -- Procedural walking cycle for the legs and feet.
 local gaitPhase = 0
 local gaitPhaseOld = 0
@@ -626,6 +666,12 @@ end
 events.TICK:register(function()
     ticks = ticks + 1
     eldritchBlend = math.lerp(eldritchBlend, eldritchMode and 1 or 0, 0.10)
+    eldritchSpiderBlend = math.lerp(eldritchSpiderBlend,
+        eldritchSpiderMode and eldritchBlend or 0, 0.14)
+
+    if gestureType == 10 and gestureTimer == gestureDuration then
+        sounds:playSound("block.chest.open", player:getPos(), 0.78, 0.72, false)
+    end
 
     if eldritchMode and ticks % 28 == 0 then
         particles:newParticle(
@@ -668,11 +714,19 @@ events.TICK:register(function()
     -- This keeps the rabbit's little music-box sound full without overpowering it.
     local function playMusicBell(pitch, noteIndex)
         local soundPos = player:getPos() + vec(0, 1.65, 0)
-        sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
-        if noteIndex % 8 == 0 then
-            sounds:playSound("block.note_block.chime", soundPos, 0.26, math.min(pitch * 2, 2.0), false)
-        elseif noteIndex % 4 == 0 then
-            sounds:playSound("block.note_block.harp", soundPos, 0.30, pitch * 0.5, false)
+        if musicTrack == 4 then
+            -- Iron xylophone gives the original tune a delicate mechanical music-box timbre.
+            sounds:playSound("block.note_block.iron_xylophone", soundPos, 0.34, pitch, false)
+            if noteIndex % 4 == 0 then
+                sounds:playSound("block.note_block.bass", soundPos, 0.11, pitch * 0.5, false)
+            end
+        else
+            sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
+            if noteIndex % 8 == 0 then
+                sounds:playSound("block.note_block.chime", soundPos, 0.26, math.min(pitch * 2, 2.0), false)
+            elseif noteIndex % 4 == 0 then
+                sounds:playSound("block.note_block.harp", soundPos, 0.30, pitch * 0.5, false)
+            end
         end
     end
 
@@ -696,7 +750,7 @@ events.TICK:register(function()
 
     -- Songs advance during ordinary walking, sprinting, and jumps.
     -- They pause when the player is standing still, then resume at the same spot.
-    local musicMoving = speed > 0.025 or not onGround
+    local musicMoving = speed > 0.025 or not onGround or gestureType == 10
     if bellSoundsEnabled and musicMoving and gestureType ~= 5 then
         if musicTrack == 2 then
             -- Gravity Falls: exact event positions from the public NBS arrangement.
@@ -741,6 +795,20 @@ events.TICK:register(function()
                 digitalCircusEventIndex = digitalCircusEventIndex + 1
             end
             if digitalCircusClock >= digitalCircusLength * 120 / digitalCircusTempo then
+                digitalCircusClock = 0
+                digitalCircusEventIndex = 1
+            end
+
+        elseif musicTrack == 4 then
+            -- Loop the new original haunted music-box melody.
+            digitalCircusClock = digitalCircusClock + 1
+            while digitalCircusEventIndex <= #eldritchBoxEvents do
+                local event = eldritchBoxEvents[digitalCircusEventIndex]
+                if event[1] > digitalCircusClock then break end
+                playMusicBell(2 ^ ((event[2] - 66) / 12), digitalCircusEventIndex)
+                digitalCircusEventIndex = digitalCircusEventIndex + 1
+            end
+            if digitalCircusClock >= eldritchBoxLength then
                 digitalCircusClock = 0
                 digitalCircusEventIndex = 1
             end
@@ -987,14 +1055,22 @@ events.RENDER:register(function(delta, context)
         stare = gestureType == 6 and gestureEnvelope or 0,
         unhinge = gestureType == 7 and gestureEnvelope or 0,
         crawl = gestureType == 8 and gestureEnvelope or 0,
-        reach = gestureType == 9 and gestureEnvelope or 0
+        reach = gestureType == 9 and gestureEnvelope or 0,
+        spider = eldritchSpiderBlend,
+        box = gestureType == 10 and gestureProgress or 0
     }
-    -- A permanently hunched, off-centre silhouette with slow uneven motion.
+    eldritchPose.boxOpen = math.min(1, eldritchPose.box * 2.1)
+    eldritchPose.boxFold = 1 - math.min(1, eldritchPose.box * 3.2)
+    -- The creature arches backward into the spider gait. The box emote folds
+    -- forward at first, then unfolds into the same inhuman backbend.
     eldritchPose.lean = eldritchBlend * (-16 + math.sin(ticks * 0.026) * 2)
         + eldritchPose.stare * 4 + eldritchPose.unhinge * 24
         - eldritchPose.crawl * 38 - eldritchPose.reach * 30
+        + eldritchPose.spider * 96
+        - eldritchPose.boxFold * 58 + eldritchPose.boxOpen * 82
     eldritchPose.roll = eldritchBlend * (3 + math.sin(ticks * 0.021) * 1.8)
         - eldritchPose.unhinge * 14 + eldritchPose.crawl * 8
+        + eldritchPose.spider * 5
     Muzzle:setOffsetRot(vec(
         eldritchBlend * (2 + math.sin(ticks * 0.019) * 1.5)
             + eldritchPose.unhinge * 32 - eldritchPose.stare * 4,
@@ -1009,11 +1085,24 @@ events.RENDER:register(function(delta, context)
     Head:setOffsetRot(vec(
         eldritchBlend * (16 + math.sin(ticks * 0.018) * 2)
             - eldritchPose.stare * 14 - eldritchPose.unhinge * 30
-            + eldritchPose.crawl * 22 - eldritchPose.reach * 18,
-        eldritchBlend * (4 + math.sin(ticks * 0.013) * 3),
+            + eldritchPose.crawl * 22 - eldritchPose.reach * 18
+            + eldritchPose.spider * 128 - eldritchPose.boxFold * 52
+            + eldritchPose.boxOpen * 74,
+        eldritchBlend * (4 + math.sin(ticks * 0.013) * 3)
+            + eldritchPose.spider * 9,
         eldritchBlend * (12 + math.sin(ticks * 0.024) * 2)
             + eldritchPose.stare * 8 - eldritchPose.unhinge * 18
+            + eldritchPose.spider * 16
     ))
+    for i, prop in ipairs(eldritchMusicBoxProps) do
+        prop:setVisible(gestureType == 10)
+    end
+    eldritchMusicBoxProps[1]:setPos(0, -13, -9)
+    eldritchMusicBoxProps[2]:setPos(0, -7, -9)
+    eldritchMusicBoxProps[2]:setRot(-92 * eldritchPose.boxOpen, 0, 0)
+    eldritchMusicBoxProps[3]:setPos(0, -7, -10)
+    eldritchMusicBoxProps[3]:setRot(0, 0, ticks * 1.4 * eldritchPose.box)
+
     local cardTrick = gestureType == 5 and (0.88 + 0.12 * math.sin(gestureProgress * math.pi * 2)) or 0
     local cardWave = math.sin(gestureProgress * math.pi * 4)
     local flip = ballTrickBlend
@@ -1071,6 +1160,17 @@ events.RENDER:register(function(delta, context)
         local wobble = math.sin(gestureProgress * math.pi * 4) * 18
         Root:setPos(rootBasePos[1], rootBasePos[2] + lift, rootBasePos[3])
         Root:setOffsetRot(vec(spinProgress * 720, wobble, wobble * 0.55))
+    elseif gestureType == 10 then
+        -- Fold into the music box, then uncurl out in one deliberate performance.
+        Root:setOffsetPivot(0, 8, 0)
+        Root:setPos(rootBasePos[1],
+            rootBasePos[2] - 2 + math.sin(gestureProgress * math.pi) * 3,
+            rootBasePos[3])
+        Root:setOffsetRot(vec(
+            -24 * eldritchPose.boxFold + 14 * eldritchPose.boxOpen,
+            0,
+            math.sin(gestureProgress * math.pi * 2) * 7
+        ))
     else
         Root:setOffsetPivot(0, 0, 0)
         Root:setPos(rootBasePos)
@@ -1292,18 +1392,19 @@ events.RENDER:register(function(delta, context)
     eldritchPose.earPulse = eldritchBlend * (3 + math.sin(ticks * 0.043) * 2.2)
     Head.Ear_L:setOffsetRot(vec(
         juggle * 2 - bow * 1.5 + tumble * 2 + flip * math.sin(gestureProgress * math.pi * 4) * 13
-            + leftSitTwitch + eldritchPose.earPulse + eldritchPose.unhinge * 18 - eldritchPose.crawl * 12,
+            + leftSitTwitch + eldritchPose.earPulse + eldritchPose.unhinge * 18 - eldritchPose.crawl * 12
+            + eldritchPose.spider * 22 + eldritchPose.boxOpen * 14,
         0,
         -juggle * 3 - flip * 10 - leftSitTwitch * 0.55 - eldritchBlend * 29
-            - eldritchPose.unhinge * 16
+            - eldritchPose.unhinge * 16 - eldritchPose.spider * 36
     ))
     Head.Ear_R:setOffsetRot(vec(
         juggle * 2 - bow * 1.5 + tumble * 2 - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13
             + rightSitTwitch - eldritchPose.earPulse * 0.7 - eldritchPose.unhinge * 14
-            + eldritchPose.crawl * 9,
+            + eldritchPose.crawl * 9 + eldritchPose.spider * 18 - eldritchPose.boxOpen * 11,
         0,
         juggle * 3 + flip * 10 + rightSitTwitch * 0.55 + eldritchBlend * 34
-            + eldritchPose.unhinge * 18
+            + eldritchPose.unhinge * 18 + eldritchPose.spider * 42
     ))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
@@ -1400,8 +1501,11 @@ events.RENDER:register(function(delta, context)
     leftArmX = leftArmX + eldritchBlend * (18 + math.sin(phase * 0.5) * 4)
         + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
+        + eldritchPose.spider * (82 + math.sin(phase * 2) * 36 * amount)
+        + eldritchPose.boxFold * 28 + eldritchPose.boxOpen * 44
     leftArmZ = leftArmZ - eldritchBlend * 18 - eldritchPose.unhinge * 58
         - eldritchPose.crawl * 24 - eldritchPose.reach * 12
+        - eldritchPose.spider * 34 - eldritchPose.boxOpen * 22
     LeftArm:setOffsetRot(vec(leftArmX, leftArmY, leftArmZ))
     local rightArmX = -leftStep * armSwing - armLift + rightAttack + swimRight
         + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12
@@ -1422,18 +1526,25 @@ events.RENDER:register(function(delta, context)
     rightArmX = rightArmX + eldritchBlend * (18 + math.sin(phase * 0.5 + 1.2) * 4)
         + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
         + eldritchPose.crawl * 54 + eldritchPose.reach * 68
+        + eldritchPose.spider * (82 + math.sin(phase * 2 + math.pi) * 36 * amount)
+        + eldritchPose.boxFold * 28 + eldritchPose.boxOpen * 44
     rightArmZ = rightArmZ + eldritchBlend * 18 + eldritchPose.unhinge * 58
         + eldritchPose.crawl * 24 + eldritchPose.reach * 12
+        + eldritchPose.spider * 34 + eldritchPose.boxOpen * 22
     RightArm:setOffsetRot(vec(rightArmX, rightArmY, rightArmZ))
     LeftArm.Hand_L:setOffsetRot(vec(
-        cardTrick * (16 + cardWave * 7) + eldritchBlend * 24 + eldritchPose.reach * 24,
-        juggle * 90 + eldritchPose.reach * 12,
+        cardTrick * (16 + cardWave * 7) + eldritchBlend * 24 + eldritchPose.reach * 24
+            + eldritchPose.spider * 32 + eldritchPose.boxOpen * 18,
+        juggle * 90 + eldritchPose.reach * 12 + eldritchPose.spider * 22,
         -cardTrick * 10 - eldritchBlend * 16 - eldritchPose.reach * 8
+            - eldritchPose.spider * 42
     ))
     RightArm.Hand_R:setOffsetRot(vec(
-        cardTrick * (16 - cardWave * 7) + eldritchBlend * 24 + eldritchPose.reach * 24,
-        juggle * -90 - eldritchPose.reach * 12,
+        cardTrick * (16 - cardWave * 7) + eldritchBlend * 24 + eldritchPose.reach * 24
+            + eldritchPose.spider * 32 + eldritchPose.boxOpen * 18,
+        juggle * -90 - eldritchPose.reach * 12 - eldritchPose.spider * 22,
         cardTrick * 10 + eldritchBlend * 16 + eldritchPose.reach * 8
+            + eldritchPose.spider * 42
     ))
 
     -- The flop spreads arms and legs like a face-down snow angel.
@@ -1441,17 +1552,23 @@ events.RENDER:register(function(delta, context)
     -- Legs also fan outward while the root lies over.
     LeftLeg:setOffsetRot(vec(
         leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 + seatedFootSwing
-            + eldritchBlend * 9 + eldritchPose.crawl * 42,
+            + eldritchBlend * 9 + eldritchPose.crawl * 42
+            + eldritchPose.spider * (74 + math.sin(phase * 2 + math.pi) * 38 * amount)
+            + eldritchPose.boxFold * 34 - eldritchPose.boxOpen * 10,
         0,
         -tumble * 22 - ballSitBlend * 5 - eldritchBlend * 7
             - eldritchPose.crawl * 28 - eldritchPose.unhinge * 14
+            - eldritchPose.spider * 26
     ))
     RightLeg:setOffsetRot(vec(
         rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 - seatedFootSwing
-            + eldritchBlend * 9 + eldritchPose.crawl * 42,
+            + eldritchBlend * 9 + eldritchPose.crawl * 42
+            + eldritchPose.spider * (74 + math.sin(phase * 2) * 38 * amount)
+            + eldritchPose.boxFold * 34 - eldritchPose.boxOpen * 10,
         0,
         tumble * 22 + ballSitBlend * 5 + eldritchBlend * 7
             + eldritchPose.crawl * 28 + eldritchPose.unhinge * 14
+            + eldritchPose.spider * 26
     ))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
@@ -1461,7 +1578,9 @@ events.RENDER:register(function(delta, context)
     local rightToe = -math.max(0, rightSwing) * 0.62 + math.max(0, -rightSwing) * 0.16 - tuck
     local idleFootFidget = math.sin(ticks * 0.041) * 1.15 * idleBlend
     leftToe = leftToe + idleFootFidget + tapPulse * 2.6 - eldritchBlend * 13
+        + eldritchPose.spider * (30 + math.sin(phase * 2) * 14 * amount)
     rightToe = rightToe - idleFootFidget * 0.75 - tapPulse * 2.6 - eldritchBlend * 13
+        + eldritchPose.spider * (30 + math.sin(phase * 2 + math.pi) * 14 * amount)
     local footRoll = clamp(side * 8 * amount, -8, 8)
 
     LeftFoot:setOffsetRot(vec(leftToe, 0, footRoll))
@@ -1540,8 +1659,17 @@ end
 
 addEldritchAction("The Stare", "minecraft:ender_eye", "eldritch_stare")
 addEldritchAction("Unhinge", "minecraft:bone", "eldritch_unhinge")
-addEldritchAction("Spider Crawl", "minecraft:cobweb", "eldritch_crawl")
 addEldritchAction("The Reach", "minecraft:sculk_catalyst", "eldritch_reach")
+addEldritchAction("Music Box Emergence", "minecraft:jukebox", "music_box")
+
+eldritchPage:newAction()
+    :title("Spider Crawl: Off")
+    :toggleTitle("Spider Crawl: On")
+    :item("minecraft:spider_eye")
+    :toggleItem("minecraft:fermented_spider_eye")
+    :setOnToggle(function(state)
+        applySpiderCrawlToggle(state)
+    end)
 
 eldritchPage:newAction()
     :title("Stop Horror Emote")
@@ -1599,6 +1727,7 @@ end
 addMusicChoice("Pop Goes the Weasel", "minecraft:rabbit_foot", 1)
 addMusicChoice("Gravity Falls", "minecraft:spyglass", 2)
 addMusicChoice("Amazing Digital Circus (melody)", "minecraft:firework_rocket", 3)
+addMusicChoice("Haunted Music Box (original)", "minecraft:jukebox", 4)
 
 musicPage:newAction()
     :title("Back to Emotes")
