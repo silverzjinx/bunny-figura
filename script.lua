@@ -382,6 +382,9 @@ local state = {
     ballMomentum = 0,
     bellSoundsEnabled = false,
     eyeGlowEnabled = false,
+    critCoachEnabled = false,
+    critCuePlayed = false,
+    critTarget = nil,
     musicTrack = 1,
     bellSoundCooldown = 0,
     rabbitSqueakNext = 320,
@@ -885,6 +888,11 @@ function pings.setEyeGlow(enabled)
     state.eyeGlowEnabled = enabled
 end
 
+function pings.setCritCoach(enabled)
+    state.critCoachEnabled = enabled
+    state.critCuePlayed = false
+end
+
 function pings.setFloatingCards(state)
     floatingCardsEnabled = state
 end
@@ -1012,6 +1020,38 @@ end
 
 events.TICK:register(function()
     state.ticks = state.ticks + 1
+
+    -- Crit Coach: one cue per jump, only when a crit is actually available.
+    if not player:isFalling() then
+        state.critCuePlayed = false
+    elseif state.critCoachEnabled and host:isHost() and not state.critCuePlayed
+        and not player:isSprinting()
+        and not player:isInWater()
+        and not player:isClimbing()
+        and not player:isGliding()
+        and not player:getVehicle()
+        and not host:isFlying()
+        and host:getAttackCharge() >= 0.848 then
+        state.critTarget = player:getTargetedEntity(host:getReachDistance())
+        if state.critTarget and state.critTarget:isLiving() and state.critTarget:isAlive() then
+            do
+                local critBlockedEffect = false
+                for _, effect in pairs(host:getStatusEffects()) do
+                    local effectName = string.lower(tostring(effect.name or ""))
+                    if effectName:find("slow_falling", 1, true)
+                        or effectName:find("blindness", 1, true)
+                        or effectName:find("levitation", 1, true) then
+                        critBlockedEffect = true
+                        break
+                    end
+                end
+                if not critBlockedEffect then
+                    sounds:playSound("block.note_block.pling", player:getPos(), 0.58, 1.65, false)
+                    state.critCuePlayed = true
+                end
+            end
+        end
+    end
 
     -- Chest audio and the one-shot jumpscare are synchronized to the lid.
     if state.gestureType == 10 then
@@ -2361,6 +2401,13 @@ modesPage:newAction()
     :item("minecraft:redstone_torch")
     :toggleItem("minecraft:glowstone")
     :setOnToggle(pings.setEyeGlow)
+
+modesPage:newAction()
+    :title("Crit Coach: Off")
+    :toggleTitle("Crit Coach: On")
+    :item("minecraft:amethyst_shard")
+    :toggleItem("minecraft:bell")
+    :setOnToggle(pings.setCritCoach)
 
 modesPage:newAction()
     :title("Floating Cards: Off")
