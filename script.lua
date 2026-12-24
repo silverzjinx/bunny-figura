@@ -381,6 +381,7 @@ local state = {
     ballRollAngle = 0,
     ballMomentum = 0,
     bellSoundsEnabled = false,
+    eyeGlowEnabled = false,
     musicTrack = 1,
     bellSoundCooldown = 0,
     rabbitSqueakNext = 320,
@@ -880,6 +881,10 @@ function pings.setEldritch(state)
     eldritchEnabled = state
 end
 
+function pings.setEyeGlow(enabled)
+    state.eyeGlowEnabled = enabled
+end
+
 function pings.setFloatingCards(state)
     floatingCardsEnabled = state
 end
@@ -1141,7 +1146,7 @@ events.TICK:register(function()
     bunnyGaze:setTargetOverride(eyeGazeTarget)
 
     if eldritchEnabled then
-        eldritchAge = math.min(eldritchAge + 1, 240)
+        eldritchAge = math.min(eldritchAge + 4, 240)
     else
         eldritchAge = math.max(eldritchAge - 2, 0)
     end
@@ -1604,25 +1609,36 @@ Head:setVisible(context ~= "FIRST_PERSON" and (context ~= "OTHER" or not rendere
     renderCache.headLookYaw = clamp(renderCache.lookRot.y, -35, 35)
     renderCache.headLookRoll = clamp(renderCache.lookRot.z, -8, 8)
     renderCache.eldritchProgress = clamp(eldritchAge / 240, 0, 1) * eldritchBlend
-    renderCache.eldritchPulse = 0.78 + 0.22 * math.sin(renderCache.time * 0.12)
-    renderCache.eldritchJitter = 0
+    renderCache.eldritchPulse = 0.55 + 0.45 * (0.5 + 0.5 * math.sin(renderCache.time * 0.15))
+    -- A rare, sharp head snap breaks the otherwise slow, unnatural movement.
+    renderCache.eldritchSnap = math.max(0, math.sin(renderCache.time * 0.043 + 0.8)) ^ 24
+    renderCache.eldritchJitter = (math.sin(renderCache.time * 0.37) * 2.2
+        + math.sin(renderCache.time * 0.91 + 1.8) * 1.3
+        + math.sin(renderCache.time * 1.73 + 0.3) * 0.75
+        + renderCache.eldritchSnap * 18) * renderCache.eldritchProgress
     Head:setOffsetRot(vec(
-        renderCache.headLookPitch + renderCache.idleHeadPitch + renderCache.eldritchJitter,
-        renderCache.headLookYaw,
+        renderCache.headLookPitch + renderCache.idleHeadPitch + renderCache.eldritchJitter
+            - renderCache.eldritchProgress * 4 - renderCache.eldritchSnap * 7,
+        renderCache.headLookYaw + math.sin(renderCache.time * 0.13) * renderCache.eldritchProgress * 6
+            + math.sin(renderCache.time * 0.031) * renderCache.eldritchSnap * 17,
         renderCache.headLookRoll + renderCache.idleHeadRoll
+            + math.sin(renderCache.time * 0.19) * renderCache.eldritchProgress * 5
+            + math.sin(renderCache.time * 0.041 + 1.2) * renderCache.eldritchSnap * 24
     ))
 
     -- FOX Gaze updates the pupil ModelParts from the real look direction.
-    if renderCache.eldritchProgress > 0.03 then
-        -- Full-bright is applied directly to the red pupils and their aura.
-        -- This avoids the weak partial-light fade that made the eyes look unlit.
+    if renderCache.eldritchProgress > 0.03 or state.eyeGlowEnabled then
+        -- The standalone toggle gives a restrained glow; Eldritch Form takes over
+        -- with a much stronger, unstable red aura.
         EyePupilSpriteL:setLight(15, 15)
         EyePupilSpriteR:setLight(15, 15)
         EyeHaloL:setVisible(true)
         EyeHaloR:setVisible(true)
-        local haloScale = (0.52 + renderCache.eldritchProgress * 0.48) * renderCache.eldritchPulse
-        EyeHaloL:setScale(haloScale, haloScale, 1)
-        EyeHaloR:setScale(haloScale, haloScale, 1)
+        renderCache.haloScale = renderCache.eldritchProgress > 0.03
+            and (0.82 + renderCache.eldritchProgress * 0.22) * renderCache.eldritchPulse
+            or 0.40 + math.sin(renderCache.time * 0.08) * 0.035
+        EyeHaloL:setScale(renderCache.haloScale, renderCache.haloScale, 1)
+        EyeHaloR:setScale(renderCache.haloScale, renderCache.haloScale, 1)
         EyeHaloL:setLight(15, 15)
         EyeHaloR:setLight(15, 15)
         EyeHaloL:setPos(0, 0, 0.02)
@@ -1635,10 +1651,10 @@ Head:setVisible(context ~= "FIRST_PERSON" and (context ~= "OTHER" or not rendere
         EyeHaloL:setScale(0, 0, 1)
         EyeHaloR:setScale(0, 0, 1)
     end
-    local formShade = 1 - renderCache.eldritchProgress * 0.34
-    Body:setColor(formShade, formShade * (1 - renderCache.eldritchProgress * 0.16), formShade * (1 - renderCache.eldritchProgress * 0.08))
-    LeftLeg:setColor(formShade, formShade * (1 - renderCache.eldritchProgress * 0.16), formShade * (1 - renderCache.eldritchProgress * 0.08))
-    RightLeg:setColor(formShade, formShade * (1 - renderCache.eldritchProgress * 0.16), formShade * (1 - renderCache.eldritchProgress * 0.08))
+    local formShade = 1 - renderCache.eldritchProgress * 0.48
+    Body:setColor(formShade, formShade * (1 - renderCache.eldritchProgress * 0.42), formShade * (1 - renderCache.eldritchProgress * 0.25))
+    LeftLeg:setColor(formShade, formShade * (1 - renderCache.eldritchProgress * 0.42), formShade * (1 - renderCache.eldritchProgress * 0.25))
+    RightLeg:setColor(formShade, formShade * (1 - renderCache.eldritchProgress * 0.42), formShade * (1 - renderCache.eldritchProgress * 0.25))
     renderCache.landingPulse = 0
     if state.landingAge >= 0 then
         renderCache.landingPulse = math.sin(state.landingAge * 0.85) * math.exp(-state.landingAge * 0.22)
@@ -1788,7 +1804,11 @@ Head:setVisible(context ~= "FIRST_PERSON" and (context ~= "OTHER" or not rendere
     -- Crouching bends forward at the waist without lowering the model into the floor.
     if renderCache.isCrouching then
         Body:setPos(0, 0, 0)
-        Pelvis:setOffsetRot(vec(-12 + renderCache.breath * 0.25, 0, renderCache.idleSway * 0.2))
+        Pelvis:setOffsetRot(vec(
+            -12 + renderCache.breath * 0.25 - renderCache.eldritchProgress * 6,
+            math.sin(renderCache.time * 0.29) * renderCache.eldritchProgress * 3,
+            renderCache.idleSway * 0.2 + renderCache.eldritchSnap * 9
+        ))
     else
         Body:setPos(0, 0, 0)
         renderCache.ballMomentumLean = -state.ballMomentum * 8 * renderCache.flip
@@ -1798,10 +1818,14 @@ Head:setVisible(context ~= "FIRST_PERSON" and (context ~= "OTHER" or not rendere
         renderCache.idleShoulderSway = math.sin(renderCache.time * 0.021 + 0.8) * 0.65 * renderCache.idleBlend
         Pelvis:setOffsetRot(vec(
             renderCache.breath + renderCache.landingPulse * 7 - renderCache.bow * 68 + renderCache.ballMomentumLean + renderCache.idleWeightShift - renderCache.sitPose * 6
-                + math.sin(renderCache.gaitPhase * 2) * 0.35 * renderCache.amount + renderCache.eldritchProgress * 0.5,
-            math.sin(renderCache.gaitPhase) * 0.25 * renderCache.amount,
+                + math.sin(renderCache.gaitPhase * 2) * 0.35 * renderCache.amount
+                + renderCache.eldritchProgress * 6 + math.sin(renderCache.time * 0.17) * renderCache.eldritchProgress * 2.5,
+            math.sin(renderCache.gaitPhase) * 0.25 * renderCache.amount
+                + math.sin(renderCache.time * 0.29) * renderCache.eldritchProgress * 3,
             renderCache.idleSway + renderCache.juggle * math.sin(renderCache.time * 0.42) * 2 + renderCache.ballSitShift + renderCache.idleShoulderSway
                 + math.sin(renderCache.gaitPhase) * 0.35 * renderCache.amount
+                + math.sin(renderCache.time * 0.21) * renderCache.eldritchProgress * 5
+                + renderCache.eldritchSnap * 9
         ))
     end
 
@@ -2246,10 +2270,13 @@ Head:setVisible(context ~= "FIRST_PERSON" and (context ~= "OTHER" or not rendere
         RightFoot:setOffsetRot(vec(-12 * renderCache.boxTuck - renderCache.boxKick * 0.25, 0, 5 * renderCache.boxExit))
     else
         Head:setOffsetRot(vec(
-            renderCache.headLookPitch + renderCache.idleHeadPitch + renderCache.eldritchJitter,
-            renderCache.headLookYaw,
+            renderCache.headLookPitch + renderCache.idleHeadPitch + renderCache.eldritchJitter
+                - renderCache.eldritchProgress * 4 - renderCache.eldritchSnap * 7,
+            renderCache.headLookYaw + math.sin(renderCache.time * 0.13) * renderCache.eldritchProgress * 6
+                + math.sin(renderCache.time * 0.031) * renderCache.eldritchSnap * 17,
             renderCache.headLookRoll + renderCache.idleHeadRoll
-                + math.sin(renderCache.time * 0.19) * renderCache.eldritchProgress * 3.0
+                + math.sin(renderCache.time * 0.19) * renderCache.eldritchProgress * 5
+                + math.sin(renderCache.time * 0.041 + 1.2) * renderCache.eldritchSnap * 24
         ))
     end
 end)
@@ -2327,6 +2354,13 @@ modesPage:newAction()
     :item("minecraft:ender_eye")
     :toggleItem("minecraft:sculk_catalyst")
     :setOnToggle(pings.setEldritch)
+
+modesPage:newAction()
+    :title("Eye Glow: Off")
+    :toggleTitle("Eye Glow: On")
+    :item("minecraft:redstone_torch")
+    :toggleItem("minecraft:glowstone")
+    :setOnToggle(pings.setEyeGlow)
 
 modesPage:newAction()
     :title("Floating Cards: Off")
