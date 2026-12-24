@@ -983,15 +983,17 @@ events.RENDER:register(function(delta, context)
     end
     local bow = gestureType == 1 and gestureEnvelope or 0
     local juggle = gestureType == 2 and 1 or 0
-    local eldritchStare = gestureType == 6 and gestureEnvelope or 0
-    local eldritchUnhinge = gestureType == 7 and gestureEnvelope or 0
-    local eldritchCrawl = gestureType == 8 and gestureEnvelope or 0
-    local eldritchReach = gestureType == 9 and gestureEnvelope or 0
-    local eldritchLean = eldritchBlend * (-4 + math.sin(ticks * 0.035) * 1.5)
-        + eldritchStare * 4 + eldritchUnhinge * 24
-        - eldritchCrawl * 38 - eldritchReach * 30
-    local eldritchRoll = eldritchBlend * math.sin(ticks * 0.023) * 1.4
-        - eldritchUnhinge * 14 + eldritchCrawl * 8
+    local eldritchPose = {
+        stare = gestureType == 6 and gestureEnvelope or 0,
+        unhinge = gestureType == 7 and gestureEnvelope or 0,
+        crawl = gestureType == 8 and gestureEnvelope or 0,
+        reach = gestureType == 9 and gestureEnvelope or 0
+    }
+    eldritchPose.lean = eldritchBlend * (-4 + math.sin(ticks * 0.035) * 1.5)
+        + eldritchPose.stare * 4 + eldritchPose.unhinge * 24
+        - eldritchPose.crawl * 38 - eldritchPose.reach * 30
+    eldritchPose.roll = eldritchBlend * math.sin(ticks * 0.023) * 1.4
+        - eldritchPose.unhinge * 14 + eldritchPose.crawl * 8
     local cardTrick = gestureType == 5 and (0.88 + 0.12 * math.sin(gestureProgress * math.pi * 2)) or 0
     local cardWave = math.sin(gestureProgress * math.pi * 4)
     local flip = ballTrickBlend
@@ -1064,9 +1066,9 @@ events.RENDER:register(function(delta, context)
     if isCrouching then
         Body:setPos(0, 0, 0)
         Pelvis:setOffsetRot(vec(
-            -12 + breath * 0.25 + eldritchLean,
+            -12 + breath * 0.25 + eldritchPose.lean,
             0,
-            idleSway * 0.2 + eldritchRoll
+            idleSway * 0.2 + eldritchPose.roll
         ))
     else
         Body:setPos(0, 0, 0)
@@ -1076,9 +1078,9 @@ events.RENDER:register(function(delta, context)
             + math.sin(ticks * 0.013 + 1.2) * 0.4) * idleBlend
         local idleShoulderSway = math.sin(ticks * 0.021 + 0.8) * 0.65 * idleBlend
         Pelvis:setOffsetRot(vec(
-            breath + landingPulse * 7 - bow * 68 + ballMomentumLean + idleWeightShift + eldritchLean,
+            breath + landingPulse * 7 - bow * 68 + ballMomentumLean + idleWeightShift + eldritchPose.lean,
             0,
-            idleSway + juggle * math.sin(ticks * 0.42) * 2 + ballSitShift + idleShoulderSway + eldritchRoll
+            idleSway + juggle * math.sin(ticks * 0.42) * 2 + ballSitShift + idleShoulderSway + eldritchPose.roll
         ))
     end
 
@@ -1255,28 +1257,28 @@ events.RENDER:register(function(delta, context)
     local tailFlick = math.sin(ticks * 0.11) * (1 - gaitAmount) * 4
     local ballTailSway = math.sin(ticks * 0.09) * 5 * ballSitBlend
     local ballTailFlick = math.sin(ticks * 0.18 + 0.7) * 3 * ballSitBlend
-    local eldritchTailSway = eldritchBlend * math.sin(ticks * 0.031) * 5
+    eldritchPose.tailSway = eldritchBlend * math.sin(ticks * 0.031) * 5
     Tail:setOffsetRot(vec(
-        tailPitch + tailWalk + landingPulse * 9 + eldritchUnhinge * 10,
-        tailYaw + tailIdle + ballTailSway + eldritchTailSway,
-        tailYaw * 0.45 + tailFlick + ballTailFlick + eldritchBlend * 9 + eldritchCrawl * 18
+        tailPitch + tailWalk + landingPulse * 9 + eldritchPose.unhinge * 10,
+        tailYaw + tailIdle + ballTailSway + eldritchPose.tailSway,
+        tailYaw * 0.45 + tailFlick + ballTailFlick + eldritchBlend * 9 + eldritchPose.crawl * 18
     ))
 
     -- Tiny ear asymmetry helps the occasional gesture read as an expression.
     local leftSitTwitch = math.sin(ticks * 0.17) * 2.2 * ballSitBlend
     local rightSitTwitch = math.sin(ticks * 0.17 + 1.15) * 2.6 * ballSitBlend
-    local eldritchEarPulse = eldritchBlend * (3 + math.sin(ticks * 0.043) * 2.2)
+    eldritchPose.earPulse = eldritchBlend * (3 + math.sin(ticks * 0.043) * 2.2)
     Head.Ear_L:setOffsetRot(vec(
         juggle * 2 - bow * 1.5 + tumble * 2 + flip * math.sin(gestureProgress * math.pi * 4) * 13
-            + leftSitTwitch + eldritchEarPulse + eldritchUnhinge * 15 - eldritchCrawl * 12,
+            + leftSitTwitch + eldritchPose.earPulse + eldritchPose.unhinge * 15 - eldritchPose.crawl * 12,
         0,
-        -juggle * 3 - flip * 10 - leftSitTwitch * 0.55 - eldritchBlend * 13 - eldritchUnhinge * 16
+        -juggle * 3 - flip * 10 - leftSitTwitch * 0.55 - eldritchBlend * 13 - eldritchPose.unhinge * 16
     ))
     Head.Ear_R:setOffsetRot(vec(
         juggle * 2 - bow * 1.5 + tumble * 2 - flip * math.sin(gestureProgress * math.pi * 4 + 0.8) * 13
-            + rightSitTwitch - eldritchEarPulse * 0.7 - eldritchUnhinge * 11 + eldritchCrawl * 9,
+            + rightSitTwitch - eldritchPose.earPulse * 0.7 - eldritchPose.unhinge * 11 + eldritchPose.crawl * 9,
         0,
-        juggle * 3 + flip * 10 + rightSitTwitch * 0.55 + eldritchBlend * 16 + eldritchUnhinge * 18
+        juggle * 3 + flip * 10 + rightSitTwitch * 0.55 + eldritchBlend * 16 + eldritchPose.unhinge * 18
     ))
 
     -- A slightly quicker, more deliberate stride to stop the feet looking like
@@ -1370,9 +1372,9 @@ events.RENDER:register(function(delta, context)
     leftArmX = leftArmX + idleArmDrift * (1 - leftShieldBlend)
     leftArmY = leftArmY + idleArmRelax * (1 - leftShieldBlend)
     leftArmZ = leftArmZ + idleArmRelax * 0.7 * (1 - leftShieldBlend)
-    leftArmX = leftArmX + eldritchStare * 3 + eldritchUnhinge * 10
-        + eldritchCrawl * 54 + eldritchReach * 68
-    leftArmZ = leftArmZ - eldritchUnhinge * 58 - eldritchCrawl * 24 - eldritchReach * 12
+    leftArmX = leftArmX + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
+        + eldritchPose.crawl * 54 + eldritchPose.reach * 68
+    leftArmZ = leftArmZ - eldritchPose.unhinge * 58 - eldritchPose.crawl * 24 - eldritchPose.reach * 12
     LeftArm:setOffsetRot(vec(leftArmX, leftArmY, leftArmZ))
     local rightArmX = -leftStep * armSwing - armLift + rightAttack + swimRight
         + juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - tumble * 12
@@ -1390,19 +1392,19 @@ events.RENDER:register(function(delta, context)
     rightArmX = rightArmX - idleArmDrift * 0.8 * (1 - rightShieldBlend)
     rightArmY = rightArmY - idleArmRelax * 0.55 * (1 - rightShieldBlend)
     rightArmZ = rightArmZ - idleArmRelax * 0.65 * (1 - rightShieldBlend)
-    rightArmX = rightArmX + eldritchStare * 3 + eldritchUnhinge * 10
-        + eldritchCrawl * 54 + eldritchReach * 68
-    rightArmZ = rightArmZ + eldritchUnhinge * 58 + eldritchCrawl * 24 + eldritchReach * 12
+    rightArmX = rightArmX + eldritchPose.stare * 3 + eldritchPose.unhinge * 10
+        + eldritchPose.crawl * 54 + eldritchPose.reach * 68
+    rightArmZ = rightArmZ + eldritchPose.unhinge * 58 + eldritchPose.crawl * 24 + eldritchPose.reach * 12
     RightArm:setOffsetRot(vec(rightArmX, rightArmY, rightArmZ))
     LeftArm.Hand_L:setOffsetRot(vec(
-        cardTrick * (16 + cardWave * 7) + eldritchReach * 18,
-        juggle * 90 + eldritchReach * 12,
-        -cardTrick * 10 - eldritchReach * 8
+        cardTrick * (16 + cardWave * 7) + eldritchPose.reach * 18,
+        juggle * 90 + eldritchPose.reach * 12,
+        -cardTrick * 10 - eldritchPose.reach * 8
     ))
     RightArm.Hand_R:setOffsetRot(vec(
-        cardTrick * (16 - cardWave * 7) + eldritchReach * 18,
-        juggle * -90 - eldritchReach * 12,
-        cardTrick * 10 + eldritchReach * 8
+        cardTrick * (16 - cardWave * 7) + eldritchPose.reach * 18,
+        juggle * -90 - eldritchPose.reach * 12,
+        cardTrick * 10 + eldritchPose.reach * 8
     ))
 
     -- The flop spreads arms and legs like a face-down snow angel.
@@ -1410,15 +1412,15 @@ events.RENDER:register(function(delta, context)
     -- Legs also fan outward while the root lies over.
     LeftLeg:setOffsetRot(vec(
         leftSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 + seatedFootSwing
-            + eldritchCrawl * 42,
+            + eldritchPose.crawl * 42,
         0,
-        -tumble * 22 - ballSitBlend * 5 - eldritchCrawl * 28 - eldritchUnhinge * 14
+        -tumble * 22 - ballSitBlend * 5 - eldritchPose.crawl * 28 - eldritchPose.unhinge * 14
     ))
     RightLeg:setOffsetRot(vec(
         rightSwing + airBend + tuck * 0.45 + tumble * 22 + ballSitBlend * 68 - seatedFootSwing
-            + eldritchCrawl * 42,
+            + eldritchPose.crawl * 42,
         0,
-        tumble * 22 + ballSitBlend * 5 + eldritchCrawl * 28 + eldritchUnhinge * 14
+        tumble * 22 + ballSitBlend * 5 + eldritchPose.crawl * 28 + eldritchPose.unhinge * 14
     ))
 
     -- The ankle/foot group rotates together, including the soft paw sole.
