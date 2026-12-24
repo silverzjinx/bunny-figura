@@ -386,6 +386,7 @@ local state = {
     critCuePlayed = false,
     critTarget = nil,
     musicTrack = 1,
+    epicMusicPlaying = false,
     bellSoundCooldown = 0,
     rabbitSqueakNext = 320,
 }
@@ -806,7 +807,7 @@ local eldritchHorrorEventIndex = 1
 -- EPIC-inspired note-block arrangements for Morrowbells.
 -- These are original bell/harp interpretations, not note-for-note transcriptions.
 -- Open Arms: warm A-major color, relaxed ~99 BPM pulse, and a lilting mallet feel.
--- Keep Your Friends Close: A-flat-major color, brisk 160 BPM pulse (80 BPM half-time),
+-- Keep Your Friends Close: F-minor color, 80 BPM pulse,
 -- building from a sparse low ostinato into a brighter, denser upper line.
 state.epicMusicTracks = {
     openArms = {
@@ -1153,8 +1154,8 @@ state.epicMusicTracks = {
         {126, 67},
         {126, 68}
         },
-        ticksPerEighth = 20 * 60 / (160 * 2),
-        lengthEighths = 1312,
+        ticksPerEighth = 20 * 60 / (80 * 2),
+        lengthEighths = 656,
         phraseEighths = 128,
         clock = 0,
         elapsed = 0,
@@ -1227,6 +1228,12 @@ end
 
 function pings.setMusicTrack(track)
     state.musicTrack = math.max(1, math.min(8, math.floor(track)))
+    state.epicMusicPlaying = state.musicTrack == 7 or state.musicTrack == 8
+    resetMusicPlayback()
+end
+
+function pings.stopEpicMusic()
+    state.epicMusicPlaying = false
     resetMusicPlayback()
 end
 
@@ -1343,6 +1350,7 @@ local function applyJesterEmote(emote, enabled, cardSeed)
         state.ballJumpAge = -1
         state.ballJumpLocked = false
         state.musicTrack = 5 -- Lavender Town plays from the box by default.
+        state.epicMusicPlaying = false
         resetMusicPlayback()
         MusicBox.lastCue = 0
         MusicBox.scarePlayed = false
@@ -1657,10 +1665,14 @@ events.TICK:register(function()
         return 2 ^ (offset / 12)
     end
 
-    -- Songs advance during ordinary walking, sprinting, and jumps.
-    -- They pause when the player is standing still, then resume at the same spot.
+    -- The six original tracks remain movement-gated by Ear Bells.
+    -- EPIC tracks 7 and 8 start when selected and continue through standing,
+    -- walking, sprinting, and jumping until Stop EPIC Music is selected.
     local musicMoving = speed > 0.025 or not onGround or state.gestureType == 10
-    if (state.bellSoundsEnabled or state.gestureType == 10) and musicMoving and state.gestureType ~= 5 then
+        or ((state.musicTrack == 7 or state.musicTrack == 8) and state.epicMusicPlaying)
+    if (((state.bellSoundsEnabled and state.musicTrack ~= 7 and state.musicTrack ~= 8)
+        or state.gestureType == 10 or state.epicMusicPlaying)
+        and musicMoving and state.gestureType ~= 5) then
         if state.musicTrack == 2 then
             -- Gravity Falls: exact event positions from the public NBS arrangement.
             gravityFallsClock = gravityFallsClock + gravityFallsTempo / 20
@@ -2981,6 +2993,13 @@ addMusicChoice("Amazing Digital Circus (melody)", "minecraft:firework_rocket", 3
 addMusicChoice("Entry of the Gladiators", "minecraft:music_disc_13", 4)
 addMusicChoice("Lavender Town", "minecraft:amethyst_shard", 5)
 addMusicChoice("ELDRITCH HORROR", "minecraft:sculk_catalyst", 6)
+
+settingsPage:newAction()
+    :title("Stop EPIC Music")
+    :item("minecraft:barrier")
+    :onLeftClick(function()
+        pings.stopEpicMusic()
+    end)
 
 settingsPage:newAction()
     :title("Back to Emotes")
