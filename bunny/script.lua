@@ -218,7 +218,7 @@ local ballWasAscending = false
 local ballRollAngle = 0
 local ballMomentum = 0
 local bellSoundsEnabled = false
-local musicTrack = 1
+local musicTrack = 4
 local bellSoundCooldown = 0
 local rabbitSqueakNext = 320
 -- Gravity Falls melody transcribed from the public NBS arrangement.
