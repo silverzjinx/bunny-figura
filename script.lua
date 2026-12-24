@@ -975,9 +975,14 @@ state.epicMusicTracks = {
         {126, 73}
         },
         ticksPerEighth = 20 * 60 / (99 * 2),
-        lengthEighths = 128,
+        lengthEighths = 660,
+        phraseEighths = 128,
         clock = 0,
-        eventIndex = 1
+        elapsed = 0,
+        eventIndex = 1,
+        section = 0,
+        step = 0,
+        lastStep = -1
     },
     keepFriendsClose = {
         events = {
@@ -1149,9 +1154,14 @@ state.epicMusicTracks = {
         {126, 68}
         },
         ticksPerEighth = 20 * 60 / (80 * 2),
-        lengthEighths = 128,
+        lengthEighths = 656,
+        phraseEighths = 128,
         clock = 0,
-        eventIndex = 1
+        elapsed = 0,
+        eventIndex = 1,
+        section = 0,
+        step = 0,
+        lastStep = -1
     }
 }
 
@@ -1195,9 +1205,17 @@ local function resetMusicPlayback()
     eldritchHorrorClock = 0
     eldritchHorrorEventIndex = 1
     state.epicMusicTracks.openArms.clock = 0
+    state.epicMusicTracks.openArms.elapsed = 0
     state.epicMusicTracks.openArms.eventIndex = 1
+    state.epicMusicTracks.openArms.section = 0
+    state.epicMusicTracks.openArms.step = 0
+    state.epicMusicTracks.openArms.lastStep = -1
     state.epicMusicTracks.keepFriendsClose.clock = 0
+    state.epicMusicTracks.keepFriendsClose.elapsed = 0
     state.epicMusicTracks.keepFriendsClose.eventIndex = 1
+    state.epicMusicTracks.keepFriendsClose.section = 0
+    state.epicMusicTracks.keepFriendsClose.step = 0
+    state.epicMusicTracks.keepFriendsClose.lastStep = -1
     state.rabbitSqueakNext = state.ticks + 320
 end
 
@@ -1559,15 +1577,65 @@ events.TICK:register(function()
         end
     end
 
-    -- Bell notes get a soft plucked-harp backing and an occasional high chime.
-    -- This keeps the rabbit's little music-box sound full without overpowering it.
+    -- The EPIC-inspired tracks use separate note-block instruments as voices.
+    -- Other tracks retain their original bell/chime sound.
     local function playMusicBell(pitch, noteIndex)
         local soundPos = player:getPos() + vec(0, 1.65, 0)
-        sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
-        if noteIndex % 8 == 0 then
-            sounds:playSound("block.note_block.chime", soundPos, 0.26, math.min(pitch * 2, 2.0), false)
-        elseif noteIndex % 4 == 0 then
-            sounds:playSound("block.note_block.harp", soundPos, 0.30, pitch * 0.5, false)
+        if state.musicTrack == 7 then
+            -- Open Arms: warm harp foundation, guitar harmony, flute melody,
+            -- and bright bell/chime accents that build through later sections.
+            sounds:playSound("block.note_block.harp", soundPos, 0.38, pitch, false)
+            if pitch < 0.58 then
+                sounds:playSound("block.note_block.bass", soundPos, 0.30,
+                    math.min(math.max(pitch * 2, 0.5), 2.0), false)
+            elseif pitch < 1.25 then
+                sounds:playSound("block.note_block.guitar", soundPos, 0.19, pitch, false)
+            else
+                sounds:playSound("block.note_block.flute", soundPos, 0.27, pitch, false)
+            end
+            if noteIndex % 4 == 0 then
+                sounds:playSound("block.note_block.chime", soundPos, 0.17,
+                    math.min(pitch * 1.5, 2.0), false)
+            elseif noteIndex % 3 == 0 then
+                sounds:playSound("block.note_block.bell", soundPos, 0.18, pitch, false)
+            end
+            if state.epicMusicTracks.openArms.section >= 3
+                and pitch > 1.3 and noteIndex % 2 == 0 then
+                sounds:playSound("block.note_block.pling", soundPos, 0.11, pitch, false)
+            end
+        elseif state.musicTrack == 8 then
+            -- Keep Your Friends Close: banjo/guitar drive, deep didgeridoo and
+            -- bass, with iron-xylophone and cowbell accents for a nautical,
+            -- theatrical ensemble texture.
+            sounds:playSound("block.note_block.banjo", soundPos, 0.34, pitch, false)
+            if pitch < 0.58 then
+                sounds:playSound("block.note_block.didgeridoo", soundPos, 0.25,
+                    math.min(math.max(pitch * 2, 0.5), 2.0), false)
+                sounds:playSound("block.note_block.bass", soundPos, 0.22,
+                    math.min(math.max(pitch * 2, 0.5), 2.0), false)
+            elseif pitch < 1.25 then
+                sounds:playSound("block.note_block.guitar", soundPos, 0.18, pitch, false)
+            else
+                sounds:playSound("block.note_block.iron_xylophone", soundPos, 0.28, pitch, false)
+            end
+            if noteIndex % 4 == 0 then
+                sounds:playSound("block.note_block.cow_bell", soundPos, 0.18, pitch, false)
+            elseif noteIndex % 3 == 0 then
+                sounds:playSound("block.note_block.bell", soundPos, 0.18, pitch, false)
+            end
+            if state.epicMusicTracks.keepFriendsClose.section >= 2
+                and pitch > 1.25 and noteIndex % 2 == 0 then
+                sounds:playSound("block.note_block.chime", soundPos, 0.13,
+                    math.min(pitch * 1.5, 2.0), false)
+            end
+        else
+            sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
+            if noteIndex % 8 == 0 then
+                sounds:playSound("block.note_block.chime", soundPos, 0.26,
+                    math.min(pitch * 2, 2.0), false)
+            elseif noteIndex % 4 == 0 then
+                sounds:playSound("block.note_block.harp", soundPos, 0.30, pitch * 0.5, false)
+            end
         end
     end
 
@@ -1682,6 +1750,33 @@ events.TICK:register(function()
 
         elseif state.musicTrack == 7 then
             state.epicMusicTracks.openArms.clock = state.epicMusicTracks.openArms.clock + 1
+            state.epicMusicTracks.openArms.elapsed = state.epicMusicTracks.openArms.elapsed + 1
+            if state.epicMusicTracks.openArms.clock
+                >= state.epicMusicTracks.openArms.phraseEighths * state.epicMusicTracks.openArms.ticksPerEighth then
+                state.epicMusicTracks.openArms.clock = 0
+                state.epicMusicTracks.openArms.eventIndex = 1
+                state.epicMusicTracks.openArms.section = state.epicMusicTracks.openArms.section + 1
+                state.epicMusicTracks.openArms.lastStep = -1
+            end
+            state.epicMusicTracks.openArms.step =
+                math.floor(state.epicMusicTracks.openArms.clock / state.epicMusicTracks.openArms.ticksPerEighth)
+            if state.epicMusicTracks.openArms.step > state.epicMusicTracks.openArms.lastStep then
+                state.epicMusicTracks.openArms.lastStep = state.epicMusicTracks.openArms.step
+                if state.epicMusicTracks.openArms.step % 2 == 0 then
+                    sounds:playSound("block.note_block.hat", player:getPos(), 0.085, 1.12, false)
+                end
+                if state.epicMusicTracks.openArms.step % 8 == 0
+                    or state.epicMusicTracks.openArms.step % 8 == 4 then
+                    sounds:playSound("block.note_block.basedrum", player:getPos(), 0.22, 0.92, false)
+                elseif state.epicMusicTracks.openArms.step % 8 == 2
+                    or state.epicMusicTracks.openArms.step % 8 == 6 then
+                    sounds:playSound("block.note_block.snare", player:getPos(), 0.11, 1.08, false)
+                end
+                if state.epicMusicTracks.openArms.section >= 2
+                    and state.epicMusicTracks.openArms.step % 16 == 15 then
+                    sounds:playSound("block.note_block.chime", player:getPos(), 0.16, 1.45, false)
+                end
+            end
             while state.epicMusicTracks.openArms.eventIndex <= #state.epicMusicTracks.openArms.events do
                 if state.epicMusicTracks.openArms.events[state.epicMusicTracks.openArms.eventIndex][1]
                     * state.epicMusicTracks.openArms.ticksPerEighth > state.epicMusicTracks.openArms.clock then break end
@@ -1691,14 +1786,43 @@ events.TICK:register(function()
                 )
                 state.epicMusicTracks.openArms.eventIndex = state.epicMusicTracks.openArms.eventIndex + 1
             end
-            if state.epicMusicTracks.openArms.clock >= state.epicMusicTracks.openArms.lengthEighths
+            if state.epicMusicTracks.openArms.elapsed >= state.epicMusicTracks.openArms.lengthEighths
                 * state.epicMusicTracks.openArms.ticksPerEighth then
                 state.epicMusicTracks.openArms.clock = 0
+                state.epicMusicTracks.openArms.elapsed = 0
                 state.epicMusicTracks.openArms.eventIndex = 1
+                state.epicMusicTracks.openArms.section = 0
+                state.epicMusicTracks.openArms.step = 0
+                state.epicMusicTracks.openArms.lastStep = -1
             end
 
         elseif state.musicTrack == 8 then
             state.epicMusicTracks.keepFriendsClose.clock = state.epicMusicTracks.keepFriendsClose.clock + 1
+            state.epicMusicTracks.keepFriendsClose.elapsed = state.epicMusicTracks.keepFriendsClose.elapsed + 1
+            if state.epicMusicTracks.keepFriendsClose.clock
+                >= state.epicMusicTracks.keepFriendsClose.phraseEighths * state.epicMusicTracks.keepFriendsClose.ticksPerEighth then
+                state.epicMusicTracks.keepFriendsClose.clock = 0
+                state.epicMusicTracks.keepFriendsClose.eventIndex = 1
+                state.epicMusicTracks.keepFriendsClose.section = state.epicMusicTracks.keepFriendsClose.section + 1
+                state.epicMusicTracks.keepFriendsClose.lastStep = -1
+            end
+            state.epicMusicTracks.keepFriendsClose.step =
+                math.floor(state.epicMusicTracks.keepFriendsClose.clock / state.epicMusicTracks.keepFriendsClose.ticksPerEighth)
+            if state.epicMusicTracks.keepFriendsClose.step > state.epicMusicTracks.keepFriendsClose.lastStep then
+                state.epicMusicTracks.keepFriendsClose.lastStep = state.epicMusicTracks.keepFriendsClose.step
+                sounds:playSound("block.note_block.hat", player:getPos(), 0.10, 1.18, false)
+                if state.epicMusicTracks.keepFriendsClose.step % 8 == 0
+                    or state.epicMusicTracks.keepFriendsClose.step % 8 == 4 then
+                    sounds:playSound("block.note_block.basedrum", player:getPos(), 0.25, 0.86, false)
+                elseif state.epicMusicTracks.keepFriendsClose.step % 8 == 2
+                    or state.epicMusicTracks.keepFriendsClose.step % 8 == 6 then
+                    sounds:playSound("block.note_block.snare", player:getPos(), 0.16, 1.02, false)
+                end
+                if state.epicMusicTracks.keepFriendsClose.section >= 1
+                    and state.epicMusicTracks.keepFriendsClose.step % 8 == 7 then
+                    sounds:playSound("block.note_block.cow_bell", player:getPos(), 0.15, 1.32, false)
+                end
+            end
             while state.epicMusicTracks.keepFriendsClose.eventIndex <= #state.epicMusicTracks.keepFriendsClose.events do
                 if state.epicMusicTracks.keepFriendsClose.events[state.epicMusicTracks.keepFriendsClose.eventIndex][1]
                     * state.epicMusicTracks.keepFriendsClose.ticksPerEighth > state.epicMusicTracks.keepFriendsClose.clock then break end
@@ -1708,10 +1832,14 @@ events.TICK:register(function()
                 )
                 state.epicMusicTracks.keepFriendsClose.eventIndex = state.epicMusicTracks.keepFriendsClose.eventIndex + 1
             end
-            if state.epicMusicTracks.keepFriendsClose.clock >= state.epicMusicTracks.keepFriendsClose.lengthEighths
+            if state.epicMusicTracks.keepFriendsClose.elapsed >= state.epicMusicTracks.keepFriendsClose.lengthEighths
                 * state.epicMusicTracks.keepFriendsClose.ticksPerEighth then
                 state.epicMusicTracks.keepFriendsClose.clock = 0
+                state.epicMusicTracks.keepFriendsClose.elapsed = 0
                 state.epicMusicTracks.keepFriendsClose.eventIndex = 1
+                state.epicMusicTracks.keepFriendsClose.section = 0
+                state.epicMusicTracks.keepFriendsClose.step = 0
+                state.epicMusicTracks.keepFriendsClose.lastStep = -1
             end
         end
 
