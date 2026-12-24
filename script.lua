@@ -1201,8 +1201,8 @@ local function resetMusicPlayback()
     state.rabbitSqueakNext = state.ticks + 320
 end
 
-function pings.setBellSounds(state)
-    state.bellSoundsEnabled = state
+function pings.setBellSounds(enabled)
+    state.bellSoundsEnabled = enabled
     state.bellSoundCooldown = 0
     resetMusicPlayback()
 end
