@@ -1907,15 +1907,33 @@ events.RENDER:register(function(delta, context)
     renderCache.airStep = math.sin(renderCache.airMotion)
     renderCache.runBlend = player:isSprinting() and 1 or 0
     renderCache.strideScale = math.lerp(42, 56, renderCache.runBlend)
+    -- Use Minecraft's animated limb rotations as the gait source.
+    -- The avatar is hidden, but vanilla model transforms still track the exact
+    -- walk/run cadence, including speed changes and sprinting.
+    renderCache.nativeLeftLegRot = vanilla_model.LEFT_LEG:getOriginRot()
+    renderCache.nativeRightLegRot = vanilla_model.RIGHT_LEG:getOriginRot()
+    renderCache.nativeLeftArmRot = vanilla_model.LEFT_ARM:getOriginRot()
+    renderCache.nativeRightArmRot = vanilla_model.RIGHT_ARM:getOriginRot()
+    renderCache.nativeGaitStrength = math.abs(renderCache.nativeLeftLegRot.x)
+        + math.abs(renderCache.nativeRightLegRot.x)
+    renderCache.useNativeGait = renderCache.amount > 0.025 and renderCache.nativeGaitStrength > 0.8
     renderCache.ballWalk = 0.85 * renderCache.flip * renderCache.ballMoveBlend * (1 - renderCache.ballJumpAir)
     renderCache.seatedFootSwing = math.sin(ticks * 0.13) * 3.5 * renderCache.ballSitBlend
     -- Smooth, rounded stride: the legs ease through the back swing and lift
     -- more decisively on the forward half, with a shorter, quicker run cycle.
-    renderCache.stepLiftL = math.max(0, math.cos(renderCache.phase)) ^ 1.10
-    renderCache.stepLiftR = math.max(0, -math.cos(renderCache.phase)) ^ 1.10
-    renderCache.leftSwing = (renderCache.leftStep * renderCache.strideScale * renderCache.amount + renderCache.airStep * 13 * renderCache.airborne
+    renderCache.stepLiftL = renderCache.useNativeGait
+        and clamp(renderCache.nativeLeftSwing / 32, 0, 1)
+        or math.max(0, math.cos(renderCache.phase)) ^ 1.10
+    renderCache.stepLiftR = renderCache.useNativeGait
+        and clamp(renderCache.nativeRightSwing / 32, 0, 1)
+        or math.max(0, -math.cos(renderCache.phase)) ^ 1.10
+    renderCache.proceduralLeftSwing = renderCache.leftStep * renderCache.strideScale * renderCache.amount
+    renderCache.proceduralRightSwing = renderCache.rightStep * renderCache.strideScale * renderCache.amount
+    renderCache.nativeLeftSwing = renderCache.useNativeGait and renderCache.nativeLeftLegRot.x or renderCache.proceduralLeftSwing
+    renderCache.nativeRightSwing = renderCache.useNativeGait and renderCache.nativeRightLegRot.x or renderCache.proceduralRightSwing
+    renderCache.leftSwing = (renderCache.nativeLeftSwing + renderCache.airStep * 13 * renderCache.airborne
         + math.sin(ticks * 0.55) * 34 * renderCache.ballWalk) * renderCache.crouchScale
-    renderCache.rightSwing = (renderCache.rightStep * renderCache.strideScale * renderCache.amount - renderCache.airStep * 13 * renderCache.airborne
+    renderCache.rightSwing = (renderCache.nativeRightSwing - renderCache.airStep * 13 * renderCache.airborne
         + math.sin(ticks * 0.55 + math.pi) * 34 * renderCache.ballWalk) * renderCache.crouchScale
     renderCache.verticalSpeed = squassets.verticalVel()
     renderCache.airBend = renderCache.airborne * clamp(-renderCache.verticalSpeed * 20, -12, 16)
@@ -1967,12 +1985,18 @@ events.RENDER:register(function(delta, context)
     renderCache.leftAttackYaw = renderCache.attacking and (renderCache.attackLeft and renderCache.attackYaw or -renderCache.attackYaw * 0.35) or 0
     renderCache.rightAttackYaw = renderCache.attacking and (not renderCache.attackLeft and renderCache.attackYaw or -renderCache.attackYaw * 0.35) or 0
 
-    renderCache.leftArmX = -renderCache.rightStep * renderCache.armSwing - renderCache.armLift + renderCache.leftAttack + renderCache.swimLeft
+    renderCache.leftArmX = (renderCache.useNativeGait and not renderCache.attacking
+        and renderCache.nativeLeftArmRot.x or -renderCache.rightStep * renderCache.armSwing)
+        - renderCache.armLift + renderCache.leftAttack + renderCache.swimLeft
         + renderCache.juggle * (44 + math.sin(ticks * 0.42) * 5) - renderCache.tumble * 12
         + renderCache.flip * (18 + math.sin(renderCache.gestureProgress * math.pi * 4) * 12)
         + renderCache.cardTrick * (24 + renderCache.cardWave * 8)
-    renderCache.leftArmY = renderCache.armSway + renderCache.leftAttackYaw + renderCache.cardTrick * (6 + renderCache.cardWave * 4)
-    renderCache.leftArmZ = renderCache.leftStep * renderCache.armRoll + renderCache.leftAttackRoll - renderCache.tumble * 72 - renderCache.flip * 48
+    renderCache.leftArmY = (renderCache.useNativeGait and not renderCache.attacking
+        and renderCache.nativeLeftArmRot.y or renderCache.armSway)
+        + renderCache.leftAttackYaw + renderCache.cardTrick * (6 + renderCache.cardWave * 4)
+    renderCache.leftArmZ = (renderCache.useNativeGait and not renderCache.attacking
+        and renderCache.nativeLeftArmRot.z or renderCache.leftStep * renderCache.armRoll)
+        + renderCache.leftAttackRoll - renderCache.tumble * 72 - renderCache.flip * 48
         - renderCache.cardTrick * (22 - renderCache.cardWave * 5)
     -- Raise the shield slightly forward and inward; blend back to normal movement
     -- when it leaves the offhand. Existing emotes still take priority.
@@ -1995,12 +2019,18 @@ events.RENDER:register(function(delta, context)
         + math.sin(ticks * 0.041 + 0.4) * 1.6 * renderCache.idleBlend, 0, 44)
     LeftElbow:setOffsetRot(vec(renderCache.leftElbowFlex, 0,
         math.sin(ticks * 0.033 + 0.7) * 1.2 * renderCache.idleBlend))
-    renderCache.rightArmX = -renderCache.leftStep * renderCache.armSwing - renderCache.armLift + renderCache.rightAttack + renderCache.swimRight
+    renderCache.rightArmX = (renderCache.useNativeGait and not renderCache.attacking
+        and renderCache.nativeRightArmRot.x or -renderCache.leftStep * renderCache.armSwing)
+        - renderCache.armLift + renderCache.rightAttack + renderCache.swimRight
         + renderCache.juggle * (44 + math.sin(ticks * 0.42 + 1.2) * 5) - renderCache.tumble * 12
         + renderCache.flip * (18 + math.sin(renderCache.gestureProgress * math.pi * 4 + 1.1) * 12)
         + renderCache.cardTrick * (24 - renderCache.cardWave * 6)
-    renderCache.rightArmY = -renderCache.armSway + renderCache.rightAttackYaw - renderCache.cardTrick * (6 + renderCache.cardWave * 4)
-    renderCache.rightArmZ = -renderCache.rightStep * renderCache.armRoll + renderCache.rightAttackRoll + renderCache.tumble * 72 + renderCache.flip * 48
+    renderCache.rightArmY = (renderCache.useNativeGait and not renderCache.attacking
+        and renderCache.nativeRightArmRot.y or -renderCache.armSway)
+        + renderCache.rightAttackYaw - renderCache.cardTrick * (6 + renderCache.cardWave * 4)
+    renderCache.rightArmZ = (renderCache.useNativeGait and not renderCache.attacking
+        and renderCache.nativeRightArmRot.z or -renderCache.rightStep * renderCache.armRoll)
+        + renderCache.rightAttackRoll + renderCache.tumble * 72 + renderCache.flip * 48
         + renderCache.cardTrick * (22 + renderCache.cardWave * 5)
     renderCache.rightShieldPose = rightShieldBlend * (1 - renderCache.juggle) * (1 - renderCache.tumble) * (1 - renderCache.flip)
     renderCache.rightArmX = math.lerp(renderCache.rightArmX, 42, renderCache.rightShieldPose)
@@ -2048,12 +2078,14 @@ events.RENDER:register(function(delta, context)
     -- vanilla MC gait: the knee folds on lift, then opens as the paw plants.
     renderCache.leftKneeFlex = renderCache.idleKneeFlex
         + renderCache.stepLiftL * math.lerp(30, 42, renderCache.runBlend) * renderCache.amount
-        + math.max(0, -renderCache.leftStep) * 5 * renderCache.amount
+        + (renderCache.useNativeGait and math.max(0, -renderCache.nativeLeftSwing) * 0.08
+            or math.max(0, -renderCache.leftStep) * 5 * renderCache.amount)
         + renderCache.tuck * 0.72 + renderCache.sitPose * 13
         + renderCache.ballSitBlend * 10 + renderCache.tumble * 6
     renderCache.rightKneeFlex = (2.2 + math.sin(ticks * 0.061 + 1.8) * 1.35) * renderCache.idleBlend
         + renderCache.stepLiftR * math.lerp(30, 42, renderCache.runBlend) * renderCache.amount
-        + math.max(0, -renderCache.rightStep) * 5 * renderCache.amount
+        + (renderCache.useNativeGait and math.max(0, -renderCache.nativeRightSwing) * 0.08
+            or math.max(0, -renderCache.rightStep) * 5 * renderCache.amount)
         + renderCache.tuck * 0.72 + renderCache.sitPose * 13
         + renderCache.ballSitBlend * 10 + renderCache.tumble * 6
     LeftKnee:setOffsetRot(vec(renderCache.leftKneeFlex, 0,
