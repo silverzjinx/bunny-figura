@@ -465,34 +465,38 @@ local digitalCircusEventIndex = 1
 
 -- Original Eldritch Horror score: heavy layered pulses, clashing low intervals,
 -- scraping impacts, and occasional piercing upper notes.
+-- Original Eldritch Horror score: a slow, irregular descent with dissonant
+-- upper stabs, long gaps, and a pulse that never settles into a comfortable beat.
 local eldritchHorrorEvents = {
-    {0, 42}, {6, 54}, {12, 43}, {18, 55},
-    {24, 40}, {30, 52}, {36, 41}, {42, 57},
-    {48, 39}, {54, 51}, {60, 40}, {66, 56},
-    {72, 37}, {78, 49}, {84, 38}, {90, 54},
-    {96, 36}, {102, 48}, {108, 37}, {114, 55},
-    {120, 35}, {126, 47}, {132, 36}, {138, 52},
-    {144, 33}, {150, 45}, {156, 34}, {162, 56},
-    {168, 32}, {174, 44}, {180, 33}, {186, 55},
-    {192, 30}, {198, 42}, {204, 31}, {210, 53},
-    {216, 29}, {222, 41}, {228, 30}, {234, 55}
+    {0, 31}, {12, 43}, {23, 32}, {37, 61},
+    {52, 34}, {64, 46}, {79, 33}, {93, 59},
+    {108, 31}, {121, 44}, {136, 30}, {150, 63},
+    {166, 32}, {179, 45}, {194, 29}, {209, 60},
+    {225, 30}, {240, 47}, {256, 28}, {272, 62},
+    {288, 29}, {304, 43}, {320, 27}, {337, 59},
+    {353, 28}, {369, 49}, {386, 26}, {402, 64},
+    {418, 27}, {434, 55}, {450, 25}, {468, 63}
 }
-local eldritchHorrorLength = 240
+local eldritchHorrorLength = 500
 
--- Original haunted-game ghost-town chiptune. A repeating minor-key figure,
--- chromatic descents, and higher 8-bit notes with bell echoes. This is not the
--- Lavender Town melody, but aims for that lonely, uncanny handheld-game mood.
-local ghostTownEvents = {
-    {0, 78}, {4, 75}, {8, 74}, {12, 70},
-    {16, 71}, {20, 74}, {24, 78}, {28, 82},
-    {32, 80}, {36, 76}, {40, 75}, {44, 71},
-    {48, 72}, {52, 75}, {56, 79}, {60, 83},
-    {64, 81}, {68, 77}, {72, 76}, {76, 72},
-    {80, 73}, {84, 76}, {88, 80}, {92, 84},
-    {96, 82}, {100, 78}, {104, 77}, {108, 73},
-    {112, 74}, {116, 77}, {120, 81}, {124, 85}
+-- Original Lavender-Town-inspired nocturne: a restrained minor-key Game Boy
+-- lead, uneasy descending answers, and a hollow bell/bass shadow underneath.
+-- It uses its own melody and phrasing rather than copying the game's score.
+local lavenderTownEvents = {
+    {0, 75}, {5, 72}, {10, 74}, {15, 70},
+    {21, 72}, {26, 68}, {31, 70}, {37, 74},
+    {43, 75}, {48, 72}, {54, 70}, {60, 67},
+    {66, 68}, {71, 72}, {76, 74}, {82, 70},
+    {88, 68}, {94, 67}, {99, 65}, {105, 68},
+    {111, 70}, {117, 74}, {123, 72}, {129, 68},
+    {135, 67}, {141, 65}, {147, 63}, {153, 65},
+    {159, 68}, {165, 70}, {171, 72}, {177, 68},
+    {183, 67}, {189, 63}, {195, 65}, {201, 68},
+    {207, 70}, {213, 74}, {219, 72}, {225, 68},
+    {231, 65}, {237, 63}, {243, 67}, {249, 70},
+    {255, 68}, {261, 65}, {267, 63}, {273, 67}
 }
-local ghostTownLength = 128
+local lavenderTownLength = 288
 
 local lastBellBeat = -1
 local idleStillTicks = 0
@@ -517,6 +521,7 @@ local function resetMusicPlayback()
     gravityFallsEventIndex = 1
     popGoesClock = 0
     popGoesEventIndex = 1
+    digitalCircusClock = 0
     digitalCircusClock = 0
     digitalCircusEventIndex = 1
     rabbitSqueakNext = ticks + 320
@@ -619,7 +624,7 @@ local function applyJesterEmote(emote, enabled, cardSeed)
     if emote == "cards" then
         makeCardTrickArrangement(cardSeed)
     elseif emote == "music_box" then
-        musicTrack = 4
+        musicTrack = 5
         resetMusicPlayback()
     end
 end
@@ -734,31 +739,41 @@ events.TICK:register(function()
     local function playMusicBell(pitch, noteIndex)
         local soundPos = player:getPos() + vec(0, 1.65, 0)
         if musicTrack == 4 then
-            -- Layered dread: hollow drone, low impact, and an occasional piercing overtone.
-            sounds:playSound("block.note_block.didgeridoo", soundPos, 0.42,
-                math.max(0.50, math.min(1.10, pitch * 2.4)), false)
-            sounds:playSound("block.note_block.bass", soundPos, 0.28,
+            -- Unstable low drone, heartbeat thumps, and rare distant warden-like groans.
+            sounds:playSound("block.note_block.didgeridoo", soundPos, 0.36,
+                math.max(0.50, math.min(1.15, pitch * 2.4)), false)
+            sounds:playSound("block.note_block.bass", soundPos, 0.24,
                 math.max(0.50, math.min(0.95, pitch * 1.7)), false)
             if noteIndex % 2 == 0 then
-                sounds:playSound("block.note_block.basedrum", soundPos, 0.30, 0.58, false)
+                sounds:playSound("block.note_block.basedrum", soundPos, 0.22, 0.52, false)
             end
             if noteIndex % 3 == 0 then
-                sounds:playSound("block.note_block.pling", soundPos, 0.19,
+                sounds:playSound("block.note_block.pling", soundPos, 0.15,
                     math.max(1.55, math.min(2.0, pitch * 5.5)), false)
             end
             if noteIndex % 4 == 0 then
-                sounds:playSound("block.note_block.snare", soundPos, 0.16, 0.62, false)
+                sounds:playSound("entity.warden.heartbeat", soundPos, 0.18, 0.62, false)
+            end
+            if noteIndex % 7 == 0 then
+                sounds:playSound("entity.warden.ambient", soundPos, 0.12, 0.58, false)
             end
         elseif musicTrack == 5 then
-            -- Clearer, higher 8-bit melody with bell echoes and a low bass answer.
-            sounds:playSound("block.note_block.bit", soundPos, 0.43, math.min(pitch, 2.0), false)
+            -- Thin handheld-console lead, slightly late-feeling bell echoes, and soft bass.
+            sounds:playSound("block.note_block.bit", soundPos, 0.40,
+                math.max(0.55, math.min(1.95, pitch)), false)
             if noteIndex % 2 == 0 then
-                sounds:playSound("block.note_block.bell", soundPos, 0.13,
-                    math.min(2.0, pitch * 1.08), false)
+                sounds:playSound("block.note_block.pling", soundPos, 0.12,
+                    math.max(0.75, math.min(2.0, pitch * 1.48)), false)
             end
             if noteIndex % 4 == 0 then
-                sounds:playSound("block.note_block.bass", soundPos, 0.16,
-                    math.max(0.50, pitch * 0.52), false)
+                sounds:playSound("block.note_block.bell", soundPos, 0.10,
+                    math.max(0.65, math.min(1.8, pitch * 1.02)), false)
+                sounds:playSound("block.note_block.bass", soundPos, 0.17,
+                    math.max(0.50, math.min(0.9, pitch * 0.48)), false)
+            end
+            if noteIndex % 8 == 0 then
+                sounds:playSound("block.note_block.harp", soundPos, 0.12,
+                    math.max(0.55, math.min(1.4, pitch * 0.72)), false)
             end
         else
             sounds:playSound("block.note_block.bell", soundPos, 0.48, pitch, false)
@@ -842,12 +857,12 @@ events.TICK:register(function()
             end
 
         elseif musicTrack == 4 then
-            -- Loop the original deep, dissonant Eldritch Horror score.
+            -- Slow, irregular descent; use a low register so the drone has real weight.
             digitalCircusClock = digitalCircusClock + 1
             while digitalCircusEventIndex <= #eldritchHorrorEvents do
                 local event = eldritchHorrorEvents[digitalCircusEventIndex]
                 if event[1] > digitalCircusClock then break end
-                playMusicBell(2 ^ ((event[2] - 66) / 12), digitalCircusEventIndex)
+                playMusicBell(2 ^ ((event[2] - 45) / 12), digitalCircusEventIndex)
                 digitalCircusEventIndex = digitalCircusEventIndex + 1
             end
             if digitalCircusClock >= eldritchHorrorLength then
@@ -856,15 +871,15 @@ events.TICK:register(function()
             end
 
         elseif musicTrack == 5 then
-            -- Loop the original haunted ghost-town chiptune.
+            -- Original minor-key handheld-style nocturne, with a slow descending answer.
             digitalCircusClock = digitalCircusClock + 1
-            while digitalCircusEventIndex <= #ghostTownEvents do
-                local event = ghostTownEvents[digitalCircusEventIndex]
+            while digitalCircusEventIndex <= #lavenderTownEvents do
+                local event = lavenderTownEvents[digitalCircusEventIndex]
                 if event[1] > digitalCircusClock then break end
-                playMusicBell(2 ^ ((event[2] - 66) / 12), digitalCircusEventIndex)
+                playMusicBell(2 ^ ((event[2] - 64) / 12), digitalCircusEventIndex)
                 digitalCircusEventIndex = digitalCircusEventIndex + 1
             end
-            if digitalCircusClock >= ghostTownLength then
+            if digitalCircusClock >= lavenderTownLength then
                 digitalCircusClock = 0
                 digitalCircusEventIndex = 1
             end
@@ -1812,7 +1827,7 @@ local function addMusicChoice(title, item, track)
 end
 
 addMusicChoice("ELDRITCH HORROR", "minecraft:sculk_catalyst", 4)
-addMusicChoice("Ghost Town — Lavender-inspired (original)", "minecraft:amethyst_shard", 5)
+addMusicChoice("Lavender Town — Haunted Handheld (original)", "minecraft:amethyst_shard", 5)
 
 musicPage:newAction()
     :title("Back to Emotes")
