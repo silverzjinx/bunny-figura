@@ -32,7 +32,6 @@ local Tail = Pelvis.Tail
 -- Each pupil lives in a ModelPart pivot so FOX's Gaze API can move it smoothly.
 local eyePupilTexture = textures:newTexture("MorrowbellsEyePupil", 16, 16)
 local eyeHaloTexture = textures:newTexture("MorrowbellsEyeHalo", 16, 16)
-local eyeOutlineTexture = textures:newTexture("MorrowbellsEyeOutline", 16, 16)
 for y = 0, 15 do
     for x = 0, 15 do
         local dx = (x - 7.5) / 5.1
@@ -48,14 +47,6 @@ for y = 0, 15 do
             eyePupilTexture:setPixel(x, y, 0, 0, 0, 0)
         end
 
-        -- Pixel-art black rim; transparent center leaves the existing dark-red eye visible.
-        local ox = (x - 7.5) / 6.7
-        local oy = (y - 7.5) / 7.2
-        local outlineDistance = ox * ox + oy * oy
-        eyeOutlineTexture:setPixel(x, y,
-            0.008, 0.004, 0.009,
-            outlineDistance <= 1 and outlineDistance >= 0.70 and 1 or 0)
-
         local haloX = (x - 7.5) / 7.5
         local haloY = (y - 7.5) / 7.5
         local haloDistance = math.sqrt(haloX * haloX + haloY * haloY)
@@ -63,22 +54,6 @@ for y = 0, 15 do
         eyeHaloTexture:setPixel(x, y, 1.0, 0.015, 0.075, haloAlpha)
     end
 end
-
-local EyeOutlineL = Head:newSprite("MorrowbellsEyeOutlineL")
-EyeOutlineL:setTexture(eyeOutlineTexture, 16, 16)
-EyeOutlineL:setDimensions(16, 16)
-EyeOutlineL:setRegion(16, 16)
-EyeOutlineL:setSize(2.05, 2.55)
-EyeOutlineL:setRenderType("CUTOUT")
-EyeOutlineL:setPos(-2.99, 4.32, -3.87)
-
-local EyeOutlineR = Head:newSprite("MorrowbellsEyeOutlineR")
-EyeOutlineR:setTexture(eyeOutlineTexture, 16, 16)
-EyeOutlineR:setDimensions(16, 16)
-EyeOutlineR:setRegion(16, 16)
-EyeOutlineR:setSize(2.05, 2.55)
-EyeOutlineR:setRenderType("CUTOUT")
-EyeOutlineR:setPos(2.99, 4.32, -3.87)
 
 local EyePivotL = Head:newPart("MorrowbellsEyePivotL")
 EyePivotL:setPos(-2.99, 4.32, -3.90)
@@ -1479,6 +1454,13 @@ end
 
 events.RENDER:register(function(delta, context)
     renderCache.time = ticks - 1 + delta
+    -- Cache interpolation values before any render logic uses them.
+    -- This avoids nil reads and keeps torso/idle motion in sync with the gait.
+    renderCache.gaitPhase = math.lerp(gaitPhaseOld, gaitPhase, delta)
+    renderCache.amount = math.lerp(gaitAmountOld, gaitAmount, delta)
+    renderCache.side = math.lerp(gaitSideOld, gaitSide, delta)
+    renderCache.airborne = math.lerp(jumpBlendOld, jumpBlend, delta)
+    renderCache.airMotion = math.lerp(airPhaseOld, airPhase, delta)
     -- The custom arms normally stay in the model's manually animated rig.
     -- In first person, temporarily attach them to Figura's vanilla arm pivots,
     -- cancelling their Blockbench world-space pivot so the first-person arm
@@ -1548,7 +1530,7 @@ events.RENDER:register(function(delta, context)
     sitBlend = math.lerp(sitBlend, sitEnabled and 1 or 0, 0.16)
 
     -- General idle fidgets only run while grounded, still, and outside other emotes.
-    renderCache.idleBlend = clamp(1 - gaitAmount * 2.5, 0, 1)
+    renderCache.idleBlend = clamp(1 - renderCache.amount * 2.5, 0, 1)
     if not player:isOnGround() or renderCache.isCrouching or gestureType ~= 0
         or gestureTimer > 0 or ballTrickBlend > 0.01 then
         renderCache.idleBlend = 0
@@ -1667,7 +1649,7 @@ events.RENDER:register(function(delta, context)
     -- Flop down quickly, then stay sprawled until the timed emote ends.
     renderCache.tumble = gestureType == 4 and math.min(1, renderCache.gestureProgress * 4) or 0
     renderCache.sitPose = sitBlend * (1 - burrowBlend)
-        * (1 - clamp(renderCache.amount / 0.12, 0, 1)) * (1 - jumpBlend)
+        * (1 - clamp(renderCache.amount / 0.12, 0, 1)) * (1 - renderCache.airborne)
         * (burrowStage == 0 and not renderCache.isCrouching and gestureType == 0
             and gestureTimer <= 0 and ballTrickBlend <= 0.01 and player:isOnGround() and 1 or 0)
     local showSitStool = sitEnabled and burrowStage == 0 and not renderCache.boxPlaying
@@ -1761,10 +1743,10 @@ events.RENDER:register(function(delta, context)
         renderCache.idleShoulderSway = math.sin(renderCache.time * 0.021 + 0.8) * 0.65 * renderCache.idleBlend
         Pelvis:setOffsetRot(vec(
             renderCache.breath + renderCache.landingPulse * 7 - renderCache.bow * 68 + renderCache.ballMomentumLean + renderCache.idleWeightShift - renderCache.sitPose * 6
-                + math.sin(renderCache.phase * 2) * 0.35 * gaitAmount + renderCache.eldritchProgress * 0.5,
-            math.sin(renderCache.phase) * 0.25 * gaitAmount,
+                + math.sin(renderCache.gaitPhase * 2) * 0.35 * renderCache.amount + renderCache.eldritchProgress * 0.5,
+            math.sin(renderCache.gaitPhase) * 0.25 * renderCache.amount,
             renderCache.idleSway + renderCache.juggle * math.sin(renderCache.time * 0.42) * 2 + renderCache.ballSitShift + renderCache.idleShoulderSway
-                + math.sin(renderCache.phase) * 0.35 * gaitAmount
+                + math.sin(renderCache.gaitPhase) * 0.35 * renderCache.amount
         ))
     end
 
@@ -1932,7 +1914,7 @@ events.RENDER:register(function(delta, context)
     end -- card trick local scope
 
     -- Tail wag follows the walk cycle, with a slower idle swish.
-    renderCache.tailWalk = math.sin(gaitPhase * 0.5) * gaitAmount * 12
+    renderCache.tailWalk = math.sin(renderCache.gaitPhase * 0.5) * renderCache.amount * 12
     renderCache.tailIdle = math.sin(renderCache.time * 0.12) * (1 - renderCache.amount) * 7
     renderCache.tailFlick = math.sin(renderCache.time * 0.11) * (1 - renderCache.amount) * 4
     renderCache.ballTailSway = math.sin(renderCache.time * 0.09) * 5 * renderCache.ballSitBlend
@@ -1946,7 +1928,7 @@ events.RENDER:register(function(delta, context)
     renderCache.crouchScale = 1
     -- Arm shoulder anchors handle the vanilla crouch pose; no extra crouch
     -- rotation is applied here.
-    renderCache.phase = math.lerp(gaitPhaseOld, gaitPhase, delta)
+    renderCache.phase = renderCache.gaitPhase
     renderCache.amount = math.lerp(gaitAmountOld, gaitAmount, delta)
     renderCache.side = math.lerp(gaitSideOld, gaitSide, delta)
     renderCache.airborne = math.lerp(jumpBlendOld, jumpBlend, delta)
