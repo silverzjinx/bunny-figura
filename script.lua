@@ -520,13 +520,14 @@ local function resetMusicPlayback()
     digitalCircusClock = 0
     digitalCircusEventIndex = 1
     rabbitSqueakNext = ticks + 320
+    lastBellBeat = -1
 end
 
 function pings.setEldritchMode(state)
     eldritchMode = state
 end
 
-function pings.setEldritchSpiderMode(state)
+function pings.setEldritchBackbendMode(state)
     eldritchBackbendMode = state
 end
 
@@ -662,7 +663,7 @@ local function applyBackbendStalkToggle(state)
         setEldritchMode(true)
     end
     eldritchBackbendMode = state
-    pings.setEldritchSpiderMode(state)
+    pings.setEldritchBackbendMode(state)
 end
 
 -- Procedural walking cycle for the legs and feet.
@@ -790,7 +791,9 @@ events.TICK:register(function()
     -- Songs advance during ordinary walking, sprinting, and jumps.
     -- They pause when the player is standing still, then resume at the same spot.
     local musicMoving = speed > 0.025 or not onGround or gestureType == 10
-    if (bellSoundsEnabled or gestureType == 10) and musicMoving and gestureType ~= 5 then
+    if (bellSoundsEnabled or gestureType == 10) and musicMoving
+        and gestureType ~= 5 and lastBellBeat ~= ticks then
+        lastBellBeat = ticks
         if musicTrack == 2 then
             -- Gravity Falls: exact event positions from the public NBS arrangement.
             gravityFallsClock = gravityFallsClock + gravityFallsTempo / 20
@@ -1263,7 +1266,7 @@ events.RENDER:register(function(delta, context)
     -- Rotate the pelvis so its child torso AND shoulder/arm anchors move together.
     -- Crouching bends forward at the waist without lowering the model into the floor.
     if isCrouching then
-        Body:setPos(0, -eldritchPose.boxDrag * 2.6, -eldritchPose.boxDrag * 6.5)
+        Body:setPos(0, -eldritchPose.boxDrag * 4.0, -eldritchPose.boxDrag * 12.0)
         Pelvis:setOffsetRot(vec(
             -12 + breath * 0.25 + eldritchPose.lean,
             0,
@@ -1512,8 +1515,8 @@ events.RENDER:register(function(delta, context)
     local tuck = airborne * (8 + math.sin(airMotion + 0.5) * 3)
     local airArmLift = airborne * (13 + math.sin(airMotion) * 2)
 
-    LeftLeg:setPos(boxLegHome.left + vec(0, -eldritchPose.boxLegs * 1.8, -eldritchPose.boxLegs * 4.5))
-    RightLeg:setPos(boxLegHome.right + vec(0, -eldritchPose.boxLegs * 1.8, -eldritchPose.boxLegs * 4.5))
+    LeftLeg:setPos(boxLegHome.left + vec(0, -eldritchPose.boxLegs * 2.5, -eldritchPose.boxLegs * 8.0))
+    RightLeg:setPos(boxLegHome.right + vec(0, -eldritchPose.boxLegs * 2.5, -eldritchPose.boxLegs * 8.0))
     LeftLeg:setOffsetRot(vec(leftSwing + airBend + tuck * 0.45, 0, 0))
     RightLeg:setOffsetRot(vec(rightSwing + airBend + tuck * 0.45, 0, 0))
 
@@ -1749,8 +1752,8 @@ addEldritchAction("Music Box Emergence", "minecraft:jukebox", "music_box")
 eldritchPage:newAction()
     :title("The Bent Stalk: Off")
     :toggleTitle("The Bent Stalk: On")
-    :item("minecraft:spider_eye")
-    :toggleItem("minecraft:fermented_spider_eye")
+    :item("minecraft:bone")
+    :toggleItem("minecraft:sculk_shrieker")
     :setOnToggle(function(state)
         applyBackbendStalkToggle(state)
     end)
