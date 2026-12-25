@@ -15,10 +15,62 @@ jobs:
       - name: Parse all Lua files
         run: |
           find bunny -type f -name '*.lua' -print0 | xargs -0 -n1 luac5.4 -p
-      - name: Check main script size
+      - name: Check strict script size limit
         run: |
           bytes=$(wc -c < bunny/script.lua)
           echo "Main script bytes: $bytes"
-          test "$bytes" -lt 65536
-      - name: Validate model JSON
-        run: python3 -m json.tool bunny/model.bbmodel > /dev/null
+          test "$bytes" -lt 64000
+      - name: Validate modules and model hierarchy
+        run: |
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+
+          base = Path("bunny")
+          script = (base / "script.lua").read_text()
+          required = re.findall(r'require\(["\']([^"\']+)["\']\)', script)
+          missing_modules = [name for name in required if not (base / (name + ".lua")).is_file()]
+          assert not missing_modules, f"Missing required modules: {missing_modules}"
+
+          model = json.loads((base / "model.bbmodel").read_text())
+          def group_map(nodes, prefix=""):
+              found = {}
+              for node in nodes:
+                  if not isinstance(node, dict):
+                      continue
+                  path = f"{prefix}.{node['name']}" if prefix else node["name"]
+                  found[path] = node
+                  found.update(group_map(node.get("children", []), path))
+              return found
+
+          groups = group_map(model["outliner"])
+          expected = [
+              "Morrowbells", "Morrowbells.Body", "Morrowbells.Body.Pelvis",
+              "Morrowbells.Body.Pelvis.Torso", "Morrowbells.Body.Pelvis.Torso.Head",
+              "Morrowbells.Body.Pelvis.LeftArm", "Morrowbells.Body.Pelvis.RightArm",
+              "Morrowbells.Body.Pelvis.LeftArm.Hand_L",
+              "Morrowbells.Body.Pelvis.RightArm.Hand_R",
+              "Morrowbells.LeftLeg", "Morrowbells.RightLeg",
+              "Morrowbells.LeftLeg.Foot_L", "Morrowbells.RightLeg.Foot_R",
+              "Morrowbells.SitStool", "Morrowbells.EldritchMusicBox",
+              "Morrowbells.EldritchMusicBox.MusicBoxLid",
+              "Morrowbells.EldritchMusicBox.Crank",
+              "Morrowbells.Body.Pelvis.Torso.Head.Ear_L.EarHat_L.EarChain_L.EarFlex_L_01",
+              "Morrowbells.Body.Pelvis.Torso.Head.Ear_R.EarHat_R.EarChain_R.EarFlex_R_01",
+          ]
+          missing_groups = [name for name in expected if name not in groups]
+          assert not missing_groups, f"Missing model groups: {missing_groups}"
+          forbidden = ["LeftKnee", "RightKnee", "LeftElbow", "RightElbow", "Muzzle", "NoseBridge"]
+          still_used = [name for name in forbidden if re.search(r"\b" + name + r"\b", script)]
+          assert not still_used, f"References to absent model parts remain: {still_used}"
+          assert "function M.updateBunnyEars" in (base / "MorrowbellsHelpers.lua").read_text()
+          assert "MorrowbellsActionWheel" in script
+          wheel = (base / "MorrowbellsActionWheel.lua").read_text()
+          for track in ["Pop Goes the Weasel", "Gravity Falls", "Amazing Digital Circus",
+                        "Entry of the Gladiators", "Lavender Town", "ELDRITCH HORROR"]:
+              assert track in wheel, f"Missing music selection: {track}"
+          full_text = script + wheel + (base / "MorrowbellsMusic.lua").read_text()
+          assert "keep your friends close" not in full_text.lower()
+          assert "midi" not in full_text.lower()
+          print("Module paths and model references passed.")
+          PY
