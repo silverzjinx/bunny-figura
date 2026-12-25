@@ -1611,8 +1611,8 @@ events.RENDER:register(function(delta, context)
     -- In first person, temporarily attach them to Figura's vanilla arm pivots,
     -- cancelling their Blockbench world-space pivot so the first-person arm
     -- transform places them in front of the camera.
-renderCache.firstPerson = context == "FIRST_PERSON" or renderer:isFirstPerson()
-Head:setVisible(not renderCache.firstPerson)
+renderCache.firstPerson = context == "FIRST_PERSON"
+Head:setVisible(context ~= "FIRST_PERSON" and (context ~= "OTHER" or not renderer:isFirstPerson()))
     if renderCache.firstPerson ~= armsInFirstPerson then
         if renderCache.firstPerson then
             LeftArm:setParentType("LeftArm")
