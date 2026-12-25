@@ -1,0 +1,9 @@
+{
+  "name": "bunny",
+  "description": "Bunny Jester",
+  "authors": [""],
+  "color": "#f16436",
+  "autoScripts": [
+    "script"
+  ]
+}
