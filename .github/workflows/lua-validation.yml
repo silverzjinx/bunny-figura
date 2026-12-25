@@ -1,0 +1,24 @@
+name: Lua validation
+on:
+  push:
+    branches:
+      - compact-pre-closer-fixed
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4
+      - name: Parse all Lua files
+        run: |
+          find bunny -type f -name '*.lua' -print0 | xargs -0 -n1 luac5.4 -p
+      - name: Check main script size
+        run: |
+          bytes=$(wc -c < bunny/script.lua)
+          echo "Main script bytes: $bytes"
+          test "$bytes" -lt 65536
+      - name: Validate model JSON
+        run: python3 -m json.tool bunny/model.bbmodel > /dev/null
