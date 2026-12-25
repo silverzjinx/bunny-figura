@@ -4,7 +4,7 @@ local function safePlay(sounds,soundName,soundPos,volume,pitch,loop)
     pitch=tonumber(pitch) or 1
     pitch=math.max(0.5,math.min(2.0,pitch))
     local ok,err=pcall(function()
-        safePlay(sounds,soundName,soundPos,volume,pitch,loop==true)
+        sounds:playSound(soundName,soundPos,volume,pitch,loop==true)
     end)
     if not ok and not musicSoundFailureLogged then
         musicSoundFailureLogged=true
