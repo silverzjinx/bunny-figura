@@ -1,0 +1,28 @@
+name: Validate Morrowbells avatar
+on:
+  push:
+    branches:
+      - music-safe-fix-2026-12-24
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4
+      - name: Parse every Lua file
+        run: |
+          find bunny -type f -name '*.lua' -print0 | xargs -0 -n1 luac5.4 -p
+      - name: Check Figura script size and required assets
+        run: |
+          test "$(wc -c < bunny/script.lua)" -lt 65536
+          test -f bunny/MorrowbellsMusic.lua
+          test -f bunny/MorrowbellsHelpers.lua
+          test -f bunny/MorrowbellsActionWheel.lua
+          test -f bunny/Gaze.lua
+          test -f bunny/jester_cards.png
+          test -f bunny/model.bbmodel
